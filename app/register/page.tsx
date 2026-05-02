@@ -503,9 +503,9 @@ export default function RegisterPage() {
 
             <p className="text-center text-xs text-gray-400 mt-3">
               By creating an account you agree to our{" "}
-              <a href="#" className="underline hover:text-gray-600">Terms of Service</a>{" "}
+              <Link href="/terms-of-service" className="underline hover:text-gray-600">Terms of Service</Link>{" "}
               and{" "}
-              <a href="#" className="underline hover:text-gray-600">Privacy Policy</a>.
+              <Link href="/privacy-policy" className="underline hover:text-gray-600">Privacy Policy</Link>.
             </p>
           </div>
         </div>
