@@ -477,11 +477,9 @@ export default function Home() {
           <div className="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <p>© 2026 WinkGetJob. All rights reserved.</p>
             <div className="flex items-center gap-6">
-              {["Privacy Policy", "Terms of Service", "Support"].map((link) => (
-                <a key={link} href="#" className="hover:text-green-400 transition-colors">
-                  {link}
-                </a>
-              ))}
+              <Link href="/privacy-policy" className="hover:text-green-400 transition-colors">Privacy Policy</Link>
+              <Link href="/terms-of-service" className="hover:text-green-400 transition-colors">Terms of Service</Link>
+              <Link href="/support" className="hover:text-green-400 transition-colors">Support</Link>
             </div>
           </div>
         </div>

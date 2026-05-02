@@ -808,6 +808,55 @@ export default function JobsPage() {
           </main>
         </div>
       </div>
+
+      {/* Footer */}
+      <footer className="bg-gray-950 text-gray-400 py-10 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+            <div className="col-span-2 md:col-span-1">
+              <Link href="/" className="flex items-center gap-2 mb-3">
+                <div className="w-7 h-7 rounded-lg bg-green-600 flex items-center justify-center">
+                  <span className="text-white font-extrabold text-xs">W</span>
+                </div>
+                <span className="text-base font-extrabold text-white">Wink<span className="text-green-500">GetJob</span></span>
+              </Link>
+              <p className="text-sm leading-relaxed">India&apos;s leading freelance hiring platform.</p>
+            </div>
+            <div>
+              <h4 className="text-white font-semibold text-sm mb-3">For Clients</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Browse Jobs</Link></li>
+                <li><Link href="/register" className="hover:text-green-400 transition-colors">Post a Job</Link></li>
+                <li><Link href="/employer" className="hover:text-green-400 transition-colors">Employer Dashboard</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-semibold text-sm mb-3">For Freelancers</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Find Work</Link></li>
+                <li><Link href="/register" className="hover:text-green-400 transition-colors">Create Profile</Link></li>
+                <li><Link href="/dashboard" className="hover:text-green-400 transition-colors">Dashboard</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-semibold text-sm mb-3">Legal & Help</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/support" className="hover:text-green-400 transition-colors">Support</Link></li>
+                <li><Link href="/privacy-policy" className="hover:text-green-400 transition-colors">Privacy Policy</Link></li>
+                <li><Link href="/terms-of-service" className="hover:text-green-400 transition-colors">Terms of Service</Link></li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <p>© 2026 WinkGetJob Technologies Pvt. Ltd. All rights reserved.</p>
+            <div className="flex items-center gap-5">
+              <Link href="/privacy-policy" className="hover:text-green-400 transition-colors">Privacy Policy</Link>
+              <Link href="/terms-of-service" className="hover:text-green-400 transition-colors">Terms of Service</Link>
+              <Link href="/support" className="hover:text-green-400 transition-colors">Support</Link>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

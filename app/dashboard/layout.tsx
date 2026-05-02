@@ -213,6 +213,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           {children}
         </main>
+
+        {/* Footer */}
+        <footer className="border-t border-gray-100 bg-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p className="text-xs text-gray-400">© 2026 WinkGetJob Technologies Pvt. Ltd.</p>
+          <div className="flex items-center gap-5">
+            <Link href="/privacy-policy" className="text-xs text-gray-400 hover:text-green-600 transition-colors">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="text-xs text-gray-400 hover:text-green-600 transition-colors">Terms of Service</Link>
+            <Link href="/support" className="text-xs text-gray-400 hover:text-green-600 transition-colors">Support</Link>
+          </div>
+        </footer>
       </div>
     </div>
   );

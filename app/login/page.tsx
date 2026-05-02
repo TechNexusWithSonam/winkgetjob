@@ -205,6 +205,18 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
+
+      {/* Footer */}
+      <footer className="border-t border-gray-100 bg-gray-50 py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs text-gray-400">© 2026 WinkGetJob Technologies Pvt. Ltd.</p>
+          <div className="flex items-center gap-5">
+            <Link href="/privacy-policy" className="text-xs text-gray-500 hover:text-green-600 transition-colors">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="text-xs text-gray-500 hover:text-green-600 transition-colors">Terms of Service</Link>
+            <Link href="/support" className="text-xs text-gray-500 hover:text-green-600 transition-colors">Support</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
