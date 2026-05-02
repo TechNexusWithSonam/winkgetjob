@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const categories = [
   { name: "Web Development", icon: "💻", count: "12,400+ freelancers", bg: "bg-blue-50", text: "text-blue-600" },
   { name: "UI/UX Design", icon: "🎨", count: "8,200+ freelancers", bg: "bg-purple-50", text: "text-purple-600" },
