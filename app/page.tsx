@@ -57,24 +57,20 @@ export default function Home() {
             </div>
 
             <nav className="hidden md:flex items-center gap-8">
-              {["Find Work", "Hire Talent", "Enterprise", "How It Works"].map((link) => (
-                <a
-                  key={link}
-                  href="#"
-                  className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors"
-                >
-                  {link}
-                </a>
-              ))}
+              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
+              <Link href="/register" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
+              <Link href="/about" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">About Us</Link>
+              <Link href="/blog" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Blog</Link>
+              <Link href="/contact" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Contact</Link>
             </nav>
 
             <div className="flex items-center gap-3">
-              <button className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">
+              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">
                 Sign In
-              </button>
-              <button className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">
+              </Link>
+              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">
                 Post a Job
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -456,24 +452,31 @@ export default function Home() {
               </p>
             </div>
 
-            {[
-              { heading: "For Clients", links: ["How to Hire", "Browse Freelancers", "Post a Job", "Enterprise"] },
-              { heading: "For Freelancers", links: ["Find Work", "Build Profile", "Skills Tests", "Pricing"] },
-              { heading: "Company", links: ["About Us", "Blog", "Careers", "Contact"] },
-            ].map((col) => (
-              <div key={col.heading}>
-                <h4 className="text-white font-semibold text-sm mb-4">{col.heading}</h4>
-                <ul className="space-y-2 text-sm">
-                  {col.links.map((link) => (
-                    <li key={link}>
-                      <a href="#" className="hover:text-green-400 transition-colors">
-                        {link}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <div>
+              <h4 className="text-white font-semibold text-sm mb-4">For Clients</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Browse Freelancers</Link></li>
+                <li><Link href="/register" className="hover:text-green-400 transition-colors">Post a Job</Link></li>
+                <li><Link href="/employer" className="hover:text-green-400 transition-colors">Employer Dashboard</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-semibold text-sm mb-4">For Freelancers</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Find Work</Link></li>
+                <li><Link href="/register" className="hover:text-green-400 transition-colors">Create Profile</Link></li>
+                <li><Link href="/dashboard" className="hover:text-green-400 transition-colors">Dashboard</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-semibold text-sm mb-4">Company</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/about" className="hover:text-green-400 transition-colors">About Us</Link></li>
+                <li><Link href="/blog" className="hover:text-green-400 transition-colors">Blog</Link></li>
+                <li><Link href="/contact" className="hover:text-green-400 transition-colors">Contact</Link></li>
+                <li><Link href="/support" className="hover:text-green-400 transition-colors">Support</Link></li>
+              </ul>
+            </div>
           </div>
 
           <div className="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
