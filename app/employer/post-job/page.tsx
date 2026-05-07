@@ -3,55 +3,90 @@
 import { useState } from "react";
 import Link from "next/link";
 
-type DurationType = "Hourly" | "Weekly" | "Monthly" | "Fixed Price";
-type ExperienceLevel = "Entry Level" | "Mid Level" | "Senior Level" | "Expert";
-type WorkMode = "Remote" | "On-site" | "Hybrid";
+type JobType = "Office" | "Field" | "Hybrid";
+type EmploymentType = "Full Time" | "Part Time" | "Contract" | "Internship";
+type ShiftType = "Day" | "Night" | "Rotational" | "Flexible";
+type GenderPref = "Any" | "Male" | "Female";
+type ExperienceLevel = "Fresher" | "0-1 Years" | "1-2 Years" | "2-5 Years" | "5-10 Years" | "10+ Years";
+type FAQItem = { q: string; a: string };
 
-const SUGGESTED_SKILLS = [
-  "React", "Next.js", "TypeScript", "Node.js", "Python", "Django",
-  "Vue.js", "Angular", "PHP", "Laravel", "MongoDB", "PostgreSQL",
-  "AWS", "Docker", "Figma", "UI/UX", "GraphQL", "REST API",
-  "React Native", "Flutter", "WordPress", "SEO",
+const DEPARTMENTS = [
+  "Engineering", "Design", "Marketing", "Sales", "Finance",
+  "HR", "Operations", "Customer Support", "Legal", "Product",
+  "Data Science", "Other",
 ];
 
-const DURATION_OPTIONS: DurationType[] = ["Hourly", "Weekly", "Monthly", "Fixed Price"];
-const EXPERIENCE_OPTIONS: ExperienceLevel[] = ["Entry Level", "Mid Level", "Senior Level", "Expert"];
-const WORK_MODES: WorkMode[] = ["Remote", "On-site", "Hybrid"];
+const EDUCATION_OPTIONS = [
+  "Any", "10th Pass", "12th Pass", "Diploma", "ITI",
+  "B.Tech / B.E.", "B.Sc", "BCA", "B.Com", "BBA / BMS",
+  "M.Tech / M.E.", "MCA", "MBA / PGDM", "M.Sc", "PhD",
+];
+
+const SUGGESTED_SKILLS = [
+  "React", "Next.js", "TypeScript", "Node.js", "Python",
+  "Java", "PHP", "Laravel", "MongoDB", "PostgreSQL",
+  "AWS", "Docker", "Figma", "UI/UX", "Excel",
+  "Communication", "Leadership", "Sales", "Marketing", "SEO",
+];
+
+const COMPANY = {
+  name: "TechVision Pvt Ltd",
+  initials: "TV",
+  address: "14th Floor, Brigade Gateway, Rajajinagar, Bangalore – 560055, Karnataka",
+  postedBy: "TechVision Pvt Ltd",
+};
 
 export default function PostJobPage() {
+  /* ── form state ── */
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [budget, setBudget] = useState("");
-  const [duration, setDuration] = useState<DurationType>("Hourly");
-  const [experience, setExperience] = useState<ExperienceLevel>("Mid Level");
-  const [workMode, setWorkMode] = useState<WorkMode>("Remote");
-  const [skills, setSkills] = useState<string[]>(["React", "TypeScript"]);
+  const [area, setArea] = useState("");
+  const [department, setDepartment] = useState("Engineering");
+  const [jobRole, setJobRole] = useState("");
+  const [responsibilities, setResponsibilities] = useState("");
+
+  const [salaryMin, setSalaryMin] = useState("");
+  const [salaryMax, setSalaryMax] = useState("");
+  const [salaryType, setSalaryType] = useState<"Monthly" | "Annual" | "Hourly">("Monthly");
+  const [jobType, setJobType] = useState<JobType>("Office");
+  const [employmentType, setEmploymentType] = useState<EmploymentType>("Full Time");
+  const [shift, setShift] = useState<ShiftType>("Day");
+
+  const [experience, setExperience] = useState<ExperienceLevel>("Fresher");
+  const [education, setEducation] = useState("Any");
+  const [skills, setSkills] = useState<string[]>([]);
   const [customSkill, setCustomSkill] = useState("");
+  const [gender, setGender] = useState<GenderPref>("Any");
+
+  const [faqs, setFaqs] = useState<FAQItem[]>([{ q: "", a: "" }]);
   const [submitted, setSubmitted] = useState(false);
-  const [category, setCategory] = useState("Web Development");
 
-  function toggleSkill(skill: string) {
-    setSkills((prev) =>
-      prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
-    );
+  /* ── helpers ── */
+  function toggleSkill(s: string) {
+    setSkills((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
   }
-
   function addCustomSkill() {
     const s = customSkill.trim();
-    if (s && !skills.includes(s)) {
-      setSkills((prev) => [...prev, s]);
-    }
+    if (s && !skills.includes(s)) setSkills((p) => [...p, s]);
     setCustomSkill("");
   }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitted(true);
+  function addFAQ() { setFaqs((p) => [...p, { q: "", a: "" }]); }
+  function removeFAQ(i: number) { setFaqs((p) => p.filter((_, idx) => idx !== i)); }
+  function updateFAQ(i: number, field: "q" | "a", val: string) {
+    setFaqs((p) => p.map((item, idx) => (idx === i ? { ...item, [field]: val } : item)));
   }
 
-  const budgetLabel = duration === "Fixed Price" ? "Project Budget (₹)" : `Rate per ${duration === "Hourly" ? "hour" : duration.toLowerCase()} (₹)`;
-  const budgetPlaceholder = duration === "Hourly" ? "e.g. 2500" : duration === "Fixed Price" ? "e.g. 75000" : "e.g. 45000";
+  /* ── checklist ── */
+  const checks = [
+    { label: "Job title", done: title.length > 3 },
+    { label: "Location / Area", done: area.length > 0 },
+    { label: "Salary set", done: !!salaryMin },
+    { label: "Job role defined", done: jobRole.length > 0 },
+    { label: "Responsibilities (50+ chars)", done: responsibilities.length >= 50 },
+    { label: "Skills added", done: skills.length > 0 },
+  ];
+  const pct = Math.round((checks.filter((c) => c.done).length / checks.length) * 100);
 
+  /* ── success screen ── */
   if (submitted) {
     return (
       <div className="max-w-lg mx-auto mt-16 text-center">
@@ -59,18 +94,15 @@ export default function PostJobPage() {
           <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-4xl mx-auto mb-6">✅</div>
           <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Job Posted!</h2>
           <p className="text-slate-500 mb-8">
-            Your job <strong className="text-slate-800">&ldquo;{title || "Untitled Job"}&rdquo;</strong> has been posted successfully and is now live for freelancers to apply.
+            <strong className="text-slate-800">&ldquo;{title || "Untitled Job"}&rdquo;</strong> is now live. Candidates can start applying right away.
           </p>
           <div className="flex gap-3 justify-center">
-            <Link
-              href="/employer"
-              className="text-sm font-semibold text-slate-700 border border-slate-200 px-5 py-2.5 rounded-lg hover:bg-slate-50 transition-colors"
-            >
+            <Link href="/employer" className="text-sm font-semibold text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors">
               Back to Dashboard
             </Link>
             <button
-              onClick={() => { setSubmitted(false); setTitle(""); setDescription(""); setBudget(""); setSkills(["React", "TypeScript"]); }}
-              className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-lg hover:bg-green-700 transition-colors"
+              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setJobRole(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); }}
+              className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors"
             >
               Post Another Job
             </button>
@@ -81,12 +113,12 @@ export default function PostJobPage() {
   }
 
   return (
-    <div className="max-w-[1100px] space-y-2">
-      {/* Header */}
+    <div className="max-w-[1100px]">
+      {/* ── Header ── */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Post a New Job</h1>
-          <p className="text-sm text-slate-400 mt-0.5">Fill in the details below to attract the right talent</p>
+          <h1 className="text-2xl font-extrabold text-slate-900">Post a Job</h1>
+          <p className="text-sm text-slate-400 mt-0.5">Fill in all details to attract the right candidates</p>
         </div>
         <Link href="/employer" className="text-sm text-slate-500 hover:text-slate-700 flex items-center gap-1.5 transition-colors">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -96,17 +128,30 @@ export default function PostJobPage() {
         </Link>
       </div>
 
-      <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
-        {/* ── Form ── */}
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Section 1 — Basic Info */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="grid lg:grid-cols-[1fr_300px] gap-6 items-start">
+        {/* ════════════════ FORM ════════════════ */}
+        <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }} className="space-y-5">
+
+          {/* ── 1. Job Basics ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">1</div>
-              <h2 className="font-bold text-slate-800 text-sm">Basic Information</h2>
+              <h2 className="font-bold text-slate-800 text-sm">Job Basics</h2>
             </div>
+
+            {/* Company logo strip */}
+            <div className="px-6 pt-5 flex items-center gap-3 pb-4 border-b border-slate-100">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-base shadow shrink-0">
+                {COMPANY.initials}
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-800">{COMPANY.name}</p>
+                <p className="text-xs text-slate-400 mt-0.5">Verified Employer · Bangalore, India</p>
+              </div>
+            </div>
+
             <div className="px-6 py-5 space-y-4">
-              {/* Job Title */}
+              {/* Title */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Job Title <span className="text-red-400">*</span>
@@ -115,171 +160,216 @@ export default function PostJobPage() {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Senior React Developer for E-commerce Platform"
-                  className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                  placeholder="e.g. Senior React Developer"
+                  className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                   required
                 />
-                <p className="text-xs text-slate-400 mt-1">Be specific — good titles attract better candidates</p>
               </div>
 
-              {/* Category */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Category</label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
-                >
-                  {["Web Development", "Mobile Development", "UI/UX Design", "Digital Marketing", "Content Writing", "Data Science", "DevOps & Cloud", "Other"].map(c => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Job Description <span className="text-red-400">*</span>
-                </label>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the project, responsibilities, deliverables, and any other relevant details. Be as specific as possible to receive quality proposals."
-                  rows={6}
-                  className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 resize-none transition-all leading-relaxed"
-                  required
-                />
-                <div className="flex items-center justify-between mt-1">
-                  <p className="text-xs text-slate-400">Minimum 100 characters recommended</p>
-                  <p className="text-xs text-slate-400">{description.length} chars</p>
+              {/* Area + Department */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Area / Location <span className="text-red-400">*</span>
+                  </label>
+                  <div className="relative">
+                    <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <input
+                      type="text"
+                      value={area}
+                      onChange={(e) => setArea(e.target.value)}
+                      placeholder="e.g. Bangalore, Karnataka"
+                      className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                      required
+                    />
+                  </div>
                 </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Department</label>
+                  <select
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                    className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
+                  >
+                    {DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              {/* Job Role */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Job Role</label>
+                <input
+                  type="text"
+                  value={jobRole}
+                  onChange={(e) => setJobRole(e.target.value)}
+                  placeholder="e.g. Frontend Developer, Sales Executive, Content Writer"
+                  className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                />
               </div>
             </div>
           </div>
 
-          {/* Section 2 — Budget & Timeline */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          {/* ── 2. Compensation & Job Type ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">2</div>
-              <h2 className="font-bold text-slate-800 text-sm">Budget & Timeline</h2>
+              <h2 className="font-bold text-slate-800 text-sm">Compensation & Job Type</h2>
             </div>
-            <div className="px-6 py-5 space-y-4">
-              {/* Duration type */}
+            <div className="px-6 py-5 space-y-5">
+
+              {/* Salary */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Duration Type</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {DURATION_OPTIONS.map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setDuration(opt)}
-                      className={`py-2.5 px-3 rounded-lg text-sm font-semibold border transition-all ${
-                        duration === opt
-                          ? "bg-green-600 text-white border-green-600 shadow-sm"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-green-400 hover:text-green-700"
-                      }`}
-                    >
-                      {opt}
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Salary (₹)</label>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div className="flex items-center gap-2 flex-1 min-w-[130px]">
+                    <span className="text-slate-500 text-sm font-semibold shrink-0">₹</span>
+                    <input
+                      type="number"
+                      value={salaryMin}
+                      onChange={(e) => setSalaryMin(e.target.value)}
+                      placeholder="Min"
+                      className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                    />
+                  </div>
+                  <span className="text-slate-400 text-sm shrink-0">to</span>
+                  <div className="flex items-center gap-2 flex-1 min-w-[130px]">
+                    <span className="text-slate-500 text-sm font-semibold shrink-0">₹</span>
+                    <input
+                      type="number"
+                      value={salaryMax}
+                      onChange={(e) => setSalaryMax(e.target.value)}
+                      placeholder="Max"
+                      className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                    />
+                  </div>
+                  <div className="flex rounded-xl border border-slate-200 overflow-hidden shrink-0">
+                    {(["Monthly", "Annual", "Hourly"] as const).map((t) => (
+                      <button key={t} type="button" onClick={() => setSalaryType(t)}
+                        className={`px-3 py-2 text-xs font-semibold transition-all ${salaryType === t ? "bg-green-600 text-white" : "bg-white text-slate-500 hover:bg-slate-50"}`}>
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Job Type */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Job Type</label>
+                <div className="flex gap-2 flex-wrap">
+                  {([
+                    { val: "Office", icon: "🏢" },
+                    { val: "Field", icon: "🚗" },
+                    { val: "Hybrid", icon: "🔄" },
+                  ] as { val: JobType; icon: string }[]).map(({ val, icon }) => (
+                    <button key={val} type="button" onClick={() => setJobType(val)}
+                      className={`flex items-center gap-2 py-2.5 px-5 rounded-xl text-sm font-semibold border transition-all ${
+                        jobType === val ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300"
+                      }`}>
+                      <span>{icon}</span>{val}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Budget */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  {budgetLabel} <span className="text-red-400">*</span>
-                </label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-sm">₹</span>
-                  <input
-                    type="number"
-                    value={budget}
-                    onChange={(e) => setBudget(e.target.value)}
-                    placeholder={budgetPlaceholder}
-                    className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-lg pl-8 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
-                    required
-                  />
+              {/* Employment Type + Shift */}
+              <div className="grid sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Employment Type</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["Full Time", "Part Time", "Contract", "Internship"] as const).map((opt) => (
+                      <button key={opt} type="button" onClick={() => setEmploymentType(opt)}
+                        className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                          employmentType === opt ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"
+                        }`}>
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                {duration === "Hourly" && (
-                  <p className="text-xs text-slate-400 mt-1">Typical range: ₹500 – ₹5,000 per hour</p>
-                )}
-              </div>
 
-              {/* Expected duration */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Project Duration</label>
-                <select className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer">
-                  <option>Less than 1 month</option>
-                  <option>1 – 3 months</option>
-                  <option>3 – 6 months</option>
-                  <option>6 – 12 months</option>
-                  <option>More than 12 months</option>
-                  <option>Ongoing / No end date</option>
-                </select>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Work Shift</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([
+                      { val: "Day", label: "☀️ Day" },
+                      { val: "Night", label: "🌙 Night" },
+                      { val: "Rotational", label: "🔁 Rotating" },
+                      { val: "Flexible", label: "🕐 Flexible" },
+                    ] as { val: ShiftType; label: string }[]).map(({ val, label }) => (
+                      <button key={val} type="button" onClick={() => setShift(val)}
+                        className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                          shift === val ? "bg-amber-500 text-white border-amber-500" : "bg-white text-slate-600 border-slate-200 hover:border-amber-300"
+                        }`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Section 3 — Requirements */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          {/* ── 3. Candidate Requirements ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">3</div>
-              <h2 className="font-bold text-slate-800 text-sm">Requirements</h2>
+              <h2 className="font-bold text-slate-800 text-sm">Candidate Requirements</h2>
             </div>
-            <div className="px-6 py-5 space-y-4">
-              {/* Experience Level */}
+            <div className="px-6 py-5 space-y-5">
+
+              {/* Experience */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Experience Level</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {EXPERIENCE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setExperience(opt)}
-                      className={`py-2.5 px-3 rounded-lg text-xs font-semibold border transition-all ${
-                        experience === opt
-                          ? "bg-slate-900 text-white border-slate-900"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-                      }`}
-                    >
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Experience Required</label>
+                <div className="flex flex-wrap gap-2">
+                  {(["Fresher", "0-1 Years", "1-2 Years", "2-5 Years", "5-10 Years", "10+ Years"] as const).map((opt) => (
+                    <button key={opt} type="button" onClick={() => setExperience(opt)}
+                      className={`py-2 px-3.5 rounded-xl text-xs font-semibold border transition-all ${
+                        experience === opt ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                      }`}>
                       {opt}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Work Mode */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Work Mode</label>
-                <div className="flex gap-2 flex-wrap">
-                  {WORK_MODES.map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setWorkMode(opt)}
-                      className={`py-2 px-4 rounded-lg text-sm font-semibold border transition-all flex items-center gap-1.5 ${
-                        workMode === opt
-                          ? "bg-blue-600 text-white border-blue-600"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-blue-400"
-                      }`}
-                    >
-                      <span>{opt === "Remote" ? "🌐" : opt === "On-site" ? "🏢" : "🔄"}</span>
-                      {opt}
-                    </button>
-                  ))}
+              {/* Education + Gender */}
+              <div className="grid sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Education</label>
+                  <select
+                    value={education}
+                    onChange={(e) => setEducation(e.target.value)}
+                    className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
+                  >
+                    {EDUCATION_OPTIONS.map((e) => <option key={e}>{e}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Gender Preference</label>
+                  <div className="flex gap-2">
+                    {(["Any", "Male", "Female"] as const).map((opt) => (
+                      <button key={opt} type="button" onClick={() => setGender(opt)}
+                        className={`flex-1 py-2.5 rounded-xl text-xs font-semibold border transition-all ${
+                          gender === opt ? "bg-purple-600 text-white border-purple-600" : "bg-white text-slate-600 border-slate-200 hover:border-purple-300"
+                        }`}>
+                        {opt === "Male" ? "♂ Male" : opt === "Female" ? "♀ Female" : "⚥ Any"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {/* Skills */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Required Skills <span className="text-red-400">*</span>
-                </label>
-
-                {/* Selected skills */}
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Required Skills</label>
                 {skills.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-3 p-3 bg-slate-50 rounded-lg border border-slate-100 min-h-[44px]">
+                  <div className="flex flex-wrap gap-2 mb-3 p-3 bg-slate-50 rounded-xl border border-slate-100 min-h-[44px]">
                     {skills.map((skill) => (
                       <span key={skill} className="inline-flex items-center gap-1.5 bg-green-100 text-green-800 text-xs font-semibold px-3 py-1.5 rounded-lg border border-green-200">
                         {skill}
@@ -292,23 +382,14 @@ export default function PostJobPage() {
                     ))}
                   </div>
                 )}
-
-                {/* Suggested skills */}
-                <p className="text-xs text-slate-400 mb-2">Click to add suggested skills:</p>
                 <div className="flex flex-wrap gap-1.5 mb-3">
                   {SUGGESTED_SKILLS.filter((s) => !skills.includes(s)).map((skill) => (
-                    <button
-                      key={skill}
-                      type="button"
-                      onClick={() => toggleSkill(skill)}
-                      className="text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:border-green-400 hover:text-green-700 hover:bg-green-50 px-2.5 py-1 rounded-lg transition-all"
-                    >
+                    <button key={skill} type="button" onClick={() => toggleSkill(skill)}
+                      className="text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:border-green-400 hover:text-green-700 hover:bg-green-50 px-2.5 py-1 rounded-lg transition-all">
                       + {skill}
                     </button>
                   ))}
                 </div>
-
-                {/* Custom skill input */}
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -316,13 +397,10 @@ export default function PostJobPage() {
                     onChange={(e) => setCustomSkill(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomSkill(); } }}
                     placeholder="Add a custom skill..."
-                    className="flex-1 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                    className="flex-1 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                   />
-                  <button
-                    type="button"
-                    onClick={addCustomSkill}
-                    className="text-sm font-semibold text-white bg-slate-700 hover:bg-slate-800 px-4 py-2 rounded-lg transition-colors"
-                  >
+                  <button type="button" onClick={addCustomSkill}
+                    className="text-sm font-semibold text-white bg-slate-700 hover:bg-slate-800 px-4 py-2 rounded-xl transition-colors">
                     Add
                   </button>
                 </div>
@@ -330,18 +408,152 @@ export default function PostJobPage() {
             </div>
           </div>
 
-          {/* Submit */}
-          <div className="flex gap-3 justify-end">
-            <Link
-              href="/employer"
-              className="text-sm font-semibold text-slate-600 border border-slate-200 px-6 py-3 rounded-lg hover:bg-slate-50 transition-colors"
-            >
+          {/* ── 4. Responsibilities ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">4</div>
+              <h2 className="font-bold text-slate-800 text-sm">Responsibilities</h2>
+            </div>
+            <div className="px-6 py-5">
+              <textarea
+                value={responsibilities}
+                onChange={(e) => setResponsibilities(e.target.value)}
+                placeholder={"• Develop and maintain React-based web applications\n• Collaborate with designers to implement UI/UX\n• Write clean, scalable, and documented code\n• Participate in code reviews and agile ceremonies"}
+                rows={8}
+                className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 resize-none transition-all leading-relaxed"
+                required
+              />
+              <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
+                <span>Use bullet points (•) for better readability</span>
+                <span>{responsibilities.length} chars</span>
+              </p>
+            </div>
+          </div>
+
+          {/* ── 5. About Company ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">5</div>
+              <h2 className="font-bold text-slate-800 text-sm">About Company</h2>
+            </div>
+            <div className="px-6 py-5 space-y-4">
+
+              {/* Auto-fill notice */}
+              <div className="flex items-center gap-3 p-3.5 bg-blue-50 border border-blue-100 rounded-xl">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-sm shadow shrink-0">
+                  {COMPANY.initials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-blue-800">{COMPANY.name}</p>
+                  <p className="text-[11px] text-blue-500 mt-0.5">Auto-filled from your company profile</p>
+                </div>
+                <Link href="/employer/profile" className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors shrink-0">
+                  Edit →
+                </Link>
+              </div>
+
+              {/* Name */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Company Name</label>
+                <input
+                  type="text"
+                  defaultValue={COMPANY.name}
+                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all"
+                />
+              </div>
+
+              {/* Address */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Address</label>
+                <textarea
+                  defaultValue={COMPANY.address}
+                  rows={2}
+                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 resize-none transition-all leading-relaxed"
+                />
+              </div>
+
+              {/* Posted By */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Posted By</label>
+                <input
+                  type="text"
+                  defaultValue={COMPANY.postedBy}
+                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* ── 6. FAQ ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">6</div>
+                <h2 className="font-bold text-slate-800 text-sm">FAQ</h2>
+              </div>
+              <p className="text-xs text-slate-400">Candidates often ask these questions</p>
+            </div>
+            <div className="px-6 py-5 space-y-4">
+              {faqs.map((faq, i) => (
+                <div key={i} className="border border-slate-200 rounded-xl overflow-hidden">
+                  {/* Question */}
+                  <div className="flex items-start gap-3 px-4 py-3 bg-slate-50/70">
+                    <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                      Q{i + 1}
+                    </span>
+                    <input
+                      type="text"
+                      value={faq.q}
+                      onChange={(e) => updateFAQ(i, "q", e.target.value)}
+                      placeholder="e.g. Is this a work-from-home position?"
+                      className="flex-1 text-sm text-slate-800 bg-transparent outline-none placeholder-slate-400"
+                    />
+                    {faqs.length > 1 && (
+                      <button type="button" onClick={() => removeFAQ(i)}
+                        className="text-slate-300 hover:text-red-400 transition-colors shrink-0">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                  {/* Answer */}
+                  <div className="flex items-start gap-3 px-4 py-3 border-t border-slate-100">
+                    <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                      A
+                    </span>
+                    <textarea
+                      value={faq.a}
+                      onChange={(e) => updateFAQ(i, "a", e.target.value)}
+                      placeholder="Type your answer here..."
+                      rows={2}
+                      className="flex-1 text-sm text-slate-700 bg-transparent outline-none placeholder-slate-400 resize-none leading-relaxed"
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={addFAQ}
+                className="w-full py-3 border-2 border-dashed border-slate-200 rounded-xl text-sm font-semibold text-slate-400 hover:border-green-400 hover:text-green-600 transition-all flex items-center justify-center gap-2"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Add Another FAQ
+              </button>
+            </div>
+          </div>
+
+          {/* Submit row */}
+          <div className="flex gap-3 justify-end pb-8">
+            <Link href="/employer"
+              className="text-sm font-semibold text-slate-600 border border-slate-200 px-6 py-3 rounded-xl hover:bg-slate-50 transition-colors">
               Cancel
             </Link>
-            <button
-              type="submit"
-              className="text-sm font-bold bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg transition-colors shadow-sm flex items-center gap-2"
-            >
+            <button type="submit"
+              className="text-sm font-bold bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-2">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
@@ -350,67 +562,107 @@ export default function PostJobPage() {
           </div>
         </form>
 
-        {/* ── Live Preview ── */}
+        {/* ════════════════ SIDEBAR ════════════════ */}
         <div className="sticky top-24 space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+
+          {/* Live Preview */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
               <h3 className="text-sm font-bold text-slate-700">Live Preview</h3>
             </div>
-            <div className="p-5">
-              {/* Preview card */}
+            <div className="p-4">
               <div className="border border-dashed border-slate-200 rounded-xl p-4 space-y-3">
-                <div>
-                  <p className={`font-semibold text-slate-900 text-base leading-snug ${!title && "text-slate-300 italic"}`}>
-                    {title || "Your job title will appear here"}
-                  </p>
-                  <p className="text-xs text-slate-400 mt-1">TechVision Pvt Ltd · {workMode}</p>
+                {/* Company */}
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-xs shrink-0">
+                    {COMPANY.initials}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-700">{COMPANY.name}</p>
+                    <p className="text-[10px] text-slate-400">{area || "Location not set"}</p>
+                  </div>
                 </div>
 
-                {description && (
-                  <p className="text-xs text-slate-500 leading-relaxed line-clamp-3">{description}</p>
+                {/* Title */}
+                <p className={`font-bold text-sm leading-snug ${title ? "text-slate-900" : "text-slate-300 italic"}`}>
+                  {title || "Your job title here"}
+                </p>
+
+                {/* Dept + Role */}
+                {(department || jobRole) && (
+                  <p className="text-xs text-slate-500">{department}{jobRole ? ` · ${jobRole}` : ""}</p>
                 )}
 
-                <div className="flex items-center gap-2 flex-wrap">
-                  {duration && (
-                    <span className="text-xs font-semibold bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">
-                      {duration}
-                    </span>
-                  )}
-                  {budget && (
-                    <span className="text-xs font-bold text-green-700">
-                      ₹{Number(budget).toLocaleString("en-IN")}
-                      {duration === "Hourly" ? "/hr" : duration === "Fixed Price" ? " fixed" : `/${duration.toLowerCase()}`}
-                    </span>
-                  )}
-                  <span className="text-xs text-slate-400">{experience}</span>
+                {/* Badges */}
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{employmentType}</span>
+                  <span className="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{jobType}</span>
+                  <span className="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">{shift} Shift</span>
+                  <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{experience}</span>
                 </div>
 
+                {/* Salary */}
+                {salaryMin && (
+                  <p className="text-sm font-extrabold text-green-600">
+                    ₹{Number(salaryMin).toLocaleString("en-IN")}
+                    {salaryMax ? ` – ₹${Number(salaryMax).toLocaleString("en-IN")}` : "+"}
+                    <span className="text-xs font-semibold text-slate-400 ml-1">
+                      /{salaryType === "Monthly" ? "mo" : salaryType === "Annual" ? "yr" : "hr"}
+                    </span>
+                  </p>
+                )}
+
+                {/* Skills */}
                 {skills.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {skills.slice(0, 5).map((s) => (
-                      <span key={s} className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">
-                        {s}
-                      </span>
+                  <div className="flex flex-wrap gap-1">
+                    {skills.slice(0, 4).map((s) => (
+                      <span key={s} className="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">{s}</span>
                     ))}
-                    {skills.length > 5 && (
-                      <span className="text-xs text-slate-400">+{skills.length - 5} more</span>
-                    )}
+                    {skills.length > 4 && <span className="text-[10px] text-slate-400">+{skills.length - 4} more</span>}
                   </div>
                 )}
               </div>
             </div>
           </div>
 
+          {/* Completion tracker */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-bold text-slate-700">Completion</p>
+              <span className="text-xs font-extrabold text-green-600">{pct}%</span>
+            </div>
+            <div className="h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+              <div className="h-full bg-green-500 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="space-y-2">
+              {checks.map((item) => (
+                <div key={item.label} className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-all ${item.done ? "bg-green-500" : "bg-slate-100 border border-slate-200"}`}>
+                    {item.done && (
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </div>
+                  <span className={`text-xs transition-colors ${item.done ? "text-green-700 font-medium" : "text-slate-400"}`}>
+                    {item.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Tips */}
-          <div className="bg-amber-50 rounded-xl border border-amber-200 p-4">
-            <p className="text-xs font-bold text-amber-800 mb-2">💡 Tips for better proposals</p>
+          <div className="bg-amber-50 rounded-2xl border border-amber-200 p-4">
+            <p className="text-xs font-bold text-amber-800 mb-2">💡 Tips for better results</p>
             <ul className="space-y-1.5">
               {[
-                "Be specific about deliverables",
-                "Mention tech stack clearly",
-                "Set a realistic budget range",
-                "Describe your team & company",
+                "Be specific about the job role",
+                "Set a realistic salary range",
+                "List clear responsibilities",
+                "Add FAQs candidates often ask",
+                "Mention shift & gender openly",
               ].map((tip) => (
                 <li key={tip} className="text-xs text-amber-700 flex items-start gap-1.5">
                   <span className="text-amber-500 mt-0.5 shrink-0">→</span>
@@ -418,32 +670,6 @@ export default function PostJobPage() {
                 </li>
               ))}
             </ul>
-          </div>
-
-          {/* Checklist */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-            <p className="text-xs font-bold text-slate-700 mb-3">Completion Checklist</p>
-            <div className="space-y-2">
-              {[
-                { label: "Job title", done: title.length > 5 },
-                { label: "Description (100+ chars)", done: description.length >= 100 },
-                { label: "Budget set", done: !!budget },
-                { label: "Skills added", done: skills.length > 0 },
-              ].map((item) => (
-                <div key={item.label} className="flex items-center gap-2">
-                  <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${item.done ? "bg-green-500" : "bg-slate-100 border border-slate-200"}`}>
-                    {item.done && (
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </div>
-                  <span className={`text-xs ${item.done ? "text-green-700 font-medium" : "text-slate-400"}`}>
-                    {item.label}
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       </div>

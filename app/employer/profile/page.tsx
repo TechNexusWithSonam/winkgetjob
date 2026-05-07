@@ -2,6 +2,206 @@
 
 import { useState } from "react";
 
+/* ── Static data ── */
+
+const COMPANY = {
+  name: "TechVision Pvt Ltd",
+  initials: "TV",
+  category: "Software Products & SaaS",
+  subCategory: "B2B Technology",
+  type: "Pvt Ltd",
+  size: "51–200",
+  founded: "2019",
+  headOffice: "Bangalore, Karnataka, India",
+  website: "techvision.co.in",
+  followers: 1284,
+  about:
+    "TechVision Pvt Ltd is a Bangalore-based product company building next-generation B2B SaaS tools for the Indian SME market. Founded in 2019, we serve 500+ businesses with our suite of ERP, CRM, and analytics solutions. We partner with talented freelancers for product development, design, and content — offering long-term engagements, competitive compensation, and a culture of creative freedom.",
+};
+
+const SERVICES = [
+  "SaaS Development",
+  "ERP Solutions",
+  "CRM Integration",
+  "Mobile App Development",
+  "UI/UX Design",
+  "Data Analytics",
+  "Cloud Infrastructure",
+  "API Development",
+];
+
+const SOCIAL_LINKS = [
+  {
+    name: "LinkedIn",
+    label: "in",
+    url: "#",
+    bg: "bg-blue-700",
+    hover: "hover:bg-blue-800",
+    followers: "3.2K",
+  },
+  {
+    name: "Twitter / X",
+    label: "𝕏",
+    url: "#",
+    bg: "bg-slate-900",
+    hover: "hover:bg-black",
+    followers: "1.8K",
+  },
+  {
+    name: "Instagram",
+    label: "▣",
+    url: "#",
+    bg: "bg-gradient-to-br from-purple-500 to-pink-500",
+    hover: "hover:opacity-90",
+    followers: "920",
+  },
+  {
+    name: "YouTube",
+    label: "▶",
+    url: "#",
+    bg: "bg-red-600",
+    hover: "hover:bg-red-700",
+    followers: "480",
+  },
+];
+
+const ACHIEVEMENTS = [
+  {
+    title: "Best B2B SaaS Startup",
+    org: "Nasscom Awards",
+    year: "2024",
+    icon: "🏆",
+    color: "from-amber-50 to-yellow-50 border-amber-200",
+    badge: "bg-amber-100 text-amber-700",
+  },
+  {
+    title: "Top 50 Startups to Watch",
+    org: "Economic Times",
+    year: "2023",
+    icon: "🌟",
+    color: "from-blue-50 to-indigo-50 border-blue-200",
+    badge: "bg-blue-100 text-blue-700",
+  },
+  {
+    title: "ISO 27001 Certified",
+    org: "Bureau Veritas",
+    year: "2022",
+    icon: "🛡️",
+    color: "from-green-50 to-emerald-50 border-green-200",
+    badge: "bg-green-100 text-green-700",
+  },
+  {
+    title: "1 Lakh+ Active Users",
+    org: "Internal Milestone",
+    year: "2025",
+    icon: "🎯",
+    color: "from-purple-50 to-violet-50 border-purple-200",
+    badge: "bg-purple-100 text-purple-700",
+  },
+];
+
+const KEY_PERSONS = [
+  {
+    name: "Arjun Mehta",
+    role: "Founder & CEO",
+    initials: "AM",
+    color: "from-indigo-500 to-blue-600",
+    linkedin: "#",
+  },
+  {
+    name: "Priya Sharma",
+    role: "Chief Technology Officer",
+    initials: "PS",
+    color: "from-purple-500 to-violet-600",
+    linkedin: "#",
+  },
+  {
+    name: "Vikram Nair",
+    role: "Head of Product",
+    initials: "VN",
+    color: "from-teal-500 to-cyan-600",
+    linkedin: "#",
+  },
+  {
+    name: "Divya Patel",
+    role: "VP Engineering",
+    initials: "DP",
+    color: "from-rose-500 to-pink-600",
+    linkedin: "#",
+  },
+];
+
+const POSTS = [
+  {
+    id: 1,
+    date: "April 28, 2026",
+    content:
+      "🚀 We're excited to announce the launch of TechVision CRM 3.0 — now with AI-powered insights and deeper Zoho integration! Check out the release notes on our website.",
+    likes: 48,
+    comments: 12,
+    tag: "Product Update",
+    tagColor: "bg-blue-100 text-blue-700",
+  },
+  {
+    id: 2,
+    date: "April 15, 2026",
+    content:
+      "We're hiring! Looking for talented React & Node.js developers to join our growing team. If you love building scalable SaaS products, apply via WinkGetJob — link in bio.",
+    likes: 74,
+    comments: 23,
+    tag: "Hiring",
+    tagColor: "bg-green-100 text-green-700",
+  },
+  {
+    id: 3,
+    date: "March 30, 2026",
+    content:
+      "Proud to cross the ₹10 Cr ARR milestone! 🎉 Thank you to our incredible team and the 500+ businesses that trust TechVision every day.",
+    likes: 132,
+    comments: 41,
+    tag: "Milestone",
+    tagColor: "bg-amber-100 text-amber-700",
+  },
+];
+
+const HIRING_DEPARTMENTS = [
+  {
+    dept: "Engineering",
+    icon: "💻",
+    roles: ["Frontend Developer", "Backend Engineer", "DevOps", "QA Engineer"],
+    count: 4,
+    active: true,
+  },
+  {
+    dept: "Design",
+    icon: "🎨",
+    roles: ["UI/UX Designer", "Graphic Designer"],
+    count: 2,
+    active: true,
+  },
+  {
+    dept: "Marketing",
+    icon: "📣",
+    roles: ["Content Writer", "SEO Specialist"],
+    count: 2,
+    active: true,
+  },
+  {
+    dept: "Sales",
+    icon: "📊",
+    roles: ["Business Development Manager"],
+    count: 1,
+    active: false,
+  },
+  {
+    dept: "Finance",
+    icon: "💰",
+    roles: ["Accountant", "Financial Analyst"],
+    count: 2,
+    active: false,
+  },
+];
+
 const PAST_JOBS = [
   {
     id: 1,
@@ -110,6 +310,8 @@ const EMPLOYER_RATINGS = [
   { label: "Overall Rating", value: 4.8 },
 ];
 
+/* ── Sub-components ── */
+
 function StarRow({ value }: { value: number }) {
   return (
     <div className="flex items-center gap-3">
@@ -133,49 +335,81 @@ function StarRow({ value }: { value: number }) {
   );
 }
 
+function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "md" }) {
+  const cls = size === "md" ? "w-5 h-5" : "w-3.5 h-3.5";
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <svg
+          key={i}
+          className={`${cls} ${i <= value ? "text-yellow-400" : "text-slate-200"}`}
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+/* ── Main Page ── */
+
 export default function EmployerProfilePage() {
   const [activeTab, setActiveTab] = useState<"jobs" | "reviews">("jobs");
+  const [followed, setFollowed] = useState(false);
+  const [postLikes, setPostLikes] = useState<Record<number, boolean>>({});
+
+  function toggleLike(id: number) {
+    setPostLikes((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
 
   return (
-    <div className="space-y-6 max-w-[900px]">
-      {/* ── Company Card ── */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        {/* Cover */}
-        <div className="h-40 bg-gradient-to-r from-slate-800 via-slate-700 to-indigo-900 relative overflow-hidden">
+    <div className="space-y-5 max-w-[900px]">
+
+      {/* ══ 1. COMPANY HERO CARD ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+        {/* Banner */}
+        <div className="h-44 bg-gradient-to-r from-slate-800 via-slate-700 to-indigo-900 relative overflow-hidden">
           <div
             className="absolute inset-0 opacity-[0.07]"
             style={{
-              backgroundImage: "linear-gradient(45deg, white 25%, transparent 25%), linear-gradient(-45deg, white 25%, transparent 25%), linear-gradient(45deg, transparent 75%, white 75%), linear-gradient(-45deg, transparent 75%, white 75%)",
+              backgroundImage:
+                "linear-gradient(45deg,white 25%,transparent 25%),linear-gradient(-45deg,white 25%,transparent 25%),linear-gradient(45deg,transparent 75%,white 75%),linear-gradient(-45deg,transparent 75%,white 75%)",
               backgroundSize: "20px 20px",
-              backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+              backgroundPosition: "0 0,0 10px,10px -10px,-10px 0px",
             }}
           />
+          {/* edit cover */}
           <button className="absolute top-3 right-3 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
             </svg>
-            Edit Cover
+            Edit Banner
           </button>
         </div>
 
-        {/* Company info */}
         <div className="px-6 pb-6">
+          {/* Logo + name row */}
           <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-10 mb-5">
+
             {/* Logo */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg ring-4 ring-white">
-                TV
+                {COMPANY.initials}
               </div>
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
-                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              <button className="absolute -bottom-1 -right-1 w-6 h-6 bg-white border border-slate-200 rounded-full shadow flex items-center justify-center hover:bg-slate-50 transition-colors">
+                <svg className="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                 </svg>
-              </div>
+              </button>
             </div>
 
+            {/* Name + category */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-extrabold text-slate-900">TechVision Pvt Ltd</h1>
+                <h1 className="text-xl font-extrabold text-slate-900">{COMPANY.name}</h1>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
                   <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
@@ -183,36 +417,75 @@ export default function EmployerProfilePage() {
                   Verified Employer
                 </span>
               </div>
-              <p className="text-sm text-slate-500 mt-1">Software Products & SaaS · B2B Technology</p>
-              <div className="flex items-center gap-4 mt-2 flex-wrap text-xs text-slate-400">
+              <p className="text-sm text-slate-500 mt-0.5 font-medium">
+                {COMPANY.category} · {COMPANY.subCategory}
+              </p>
+
+              {/* Meta row */}
+              <div className="flex items-center gap-3 mt-2 flex-wrap text-xs text-slate-400">
                 <span className="flex items-center gap-1">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                   </svg>
-                  Bangalore, India
+                  {COMPANY.type}
                 </span>
+                <span className="text-slate-200">·</span>
                 <span className="flex items-center gap-1">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
-                  51–200 employees
+                  {COMPANY.size} employees
                 </span>
+                <span className="text-slate-200">·</span>
                 <span className="flex items-center gap-1">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  Member since Aug 2023
+                  Founded {COMPANY.founded}
                 </span>
+                <span className="text-slate-200">·</span>
                 <span className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  {COMPANY.headOffice}
+                </span>
+                <span className="text-slate-200">·</span>
+                <a href="#" className="flex items-center gap-1 text-green-600 hover:underline">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
                   </svg>
-                  techvision.co.in
-                </span>
+                  {COMPANY.website}
+                </a>
               </div>
             </div>
 
+            {/* Action buttons */}
             <div className="flex gap-2 shrink-0">
+              <button
+                onClick={() => setFollowed((f) => !f)}
+                className={`text-sm font-semibold px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+                  followed
+                    ? "bg-green-600 text-white hover:bg-green-700"
+                    : "border border-slate-200 text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {followed ? (
+                  <>
+                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                    Following
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                    Follow
+                  </>
+                )}
+              </button>
               <button className="text-sm font-semibold text-slate-700 border border-slate-200 px-4 py-2 rounded-lg hover:bg-slate-50 transition-colors">
                 Edit Profile
               </button>
@@ -222,19 +495,48 @@ export default function EmployerProfilePage() {
             </div>
           </div>
 
+          {/* Followers count */}
+          <p className="text-xs text-slate-400 mb-4">
+            <span className="font-semibold text-slate-700">{(COMPANY.followers + (followed ? 1 : 0)).toLocaleString()}</span> followers
+          </p>
+
           {/* About */}
           <div className="mb-5">
-            <h3 className="text-sm font-bold text-slate-900 mb-2">About the Company</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              TechVision Pvt Ltd is a Bangalore-based product company building next-generation B2B SaaS tools
-              for the Indian SME market. Founded in 2019, we serve 500+ businesses with our suite of ERP,
-              CRM, and analytics solutions. We partner with talented freelancers for product development,
-              design, and content — offering long-term engagements, competitive compensation, and a culture
-              of creative freedom.
-            </p>
+            <h3 className="text-sm font-bold text-slate-900 mb-1.5">About the Company</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">{COMPANY.about}</p>
           </div>
 
-          {/* Metrics row */}
+          {/* Services */}
+          <div className="mb-5">
+            <h3 className="text-sm font-bold text-slate-900 mb-2">Services</h3>
+            <div className="flex flex-wrap gap-2">
+              {SERVICES.map((s) => (
+                <span key={s} className="text-xs font-medium bg-slate-100 text-slate-700 px-3 py-1 rounded-full border border-slate-200 hover:bg-slate-200 transition-colors cursor-default">
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Social Media */}
+          <div className="mb-5">
+            <h3 className="text-sm font-bold text-slate-900 mb-2">Social Media</h3>
+            <div className="flex flex-wrap gap-3">
+              {SOCIAL_LINKS.map((s) => (
+                <a
+                  key={s.name}
+                  href={s.url}
+                  className={`flex items-center gap-2 ${s.bg} ${s.hover} text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-opacity`}
+                >
+                  <span className="text-sm">{s.label}</span>
+                  <span>{s.name}</span>
+                  <span className="opacity-70 text-[10px] ml-0.5">{s.followers}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {METRICS.map((m) => (
               <div key={m.label} className="bg-slate-50 rounded-xl p-4 text-center border border-slate-100">
@@ -247,22 +549,191 @@ export default function EmployerProfilePage() {
         </div>
       </div>
 
-      {/* ── Employer Ratings ── */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* ══ 2. KEY PERSONS ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Key Persons</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Leadership & management team</p>
+          </div>
+          <button className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Add Person
+          </button>
+        </div>
+        <div className="px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {KEY_PERSONS.map((p) => (
+            <div key={p.name} className="flex flex-col items-center text-center gap-2 p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
+              <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${p.color} flex items-center justify-center text-white font-extrabold text-base shadow`}>
+                {p.initials}
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-800">{p.name}</p>
+                <p className="text-xs text-slate-400 mt-0.5">{p.role}</p>
+              </div>
+              <a href={p.linkedin} className="flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100 hover:bg-blue-100 transition-colors">
+                <span className="font-bold">in</span> LinkedIn
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ══ 3. ACHIEVEMENTS ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Achievements</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Awards, certifications & milestones</p>
+          </div>
+          <button className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Add
+          </button>
+        </div>
+        <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {ACHIEVEMENTS.map((a) => (
+            <div key={a.title} className={`flex items-start gap-4 p-4 rounded-xl border bg-gradient-to-br ${a.color}`}>
+              <div className="text-3xl shrink-0">{a.icon}</div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-slate-800">{a.title}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{a.org}</p>
+                <span className={`inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${a.badge}`}>
+                  {a.year}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ══ 4. HIRING BY DEPARTMENT ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Hiring by Department</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Active departments currently recruiting freelancers</p>
+          </div>
+          <button className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Add Department
+          </button>
+        </div>
+        <div className="divide-y divide-slate-50">
+          {HIRING_DEPARTMENTS.map((d) => (
+            <div key={d.dept} className="flex items-start gap-4 px-6 py-4 hover:bg-slate-50/60 transition-colors">
+              <span className="text-2xl shrink-0 mt-0.5">{d.icon}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <p className="text-sm font-bold text-slate-800">{d.dept}</p>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      d.active
+                        ? "bg-green-100 text-green-700"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {d.active ? "● Actively Hiring" : "Paused"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {d.roles.map((r) => (
+                    <span key={r} className="text-xs bg-white border border-slate-200 text-slate-600 px-2.5 py-0.5 rounded-full">
+                      {r}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-lg font-extrabold text-slate-900">{d.count}</p>
+                <p className="text-[10px] text-slate-400">open role{d.count !== 1 ? "s" : ""}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ══ 5. POSTS ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Posts</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Company updates & announcements</p>
+          </div>
+          <button className="text-sm font-semibold bg-green-600 text-white px-3.5 py-1.5 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            New Post
+          </button>
+        </div>
+        <div className="divide-y divide-slate-50">
+          {POSTS.map((post) => (
+            <div key={post.id} className="px-6 py-5 hover:bg-slate-50/40 transition-colors">
+              <div className="flex items-start gap-3">
+                {/* Company avatar */}
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-xs shrink-0">
+                  {COMPANY.initials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-sm font-bold text-slate-900">{COMPANY.name}</p>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${post.tagColor}`}>
+                      {post.tag}
+                    </span>
+                    <span className="text-xs text-slate-400 ml-auto shrink-0">{post.date}</span>
+                  </div>
+                  <p className="text-sm text-slate-700 leading-relaxed">{post.content}</p>
+                  <div className="flex items-center gap-4 mt-3">
+                    <button
+                      onClick={() => toggleLike(post.id)}
+                      className={`flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+                        postLikes[post.id] ? "text-red-500" : "text-slate-400 hover:text-red-400"
+                      }`}
+                    >
+                      <svg className="w-4 h-4" fill={postLikes[post.id] ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                      </svg>
+                      {post.likes + (postLikes[post.id] ? 1 : 0)}
+                    </button>
+                    <button className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                      </svg>
+                      {post.comments}
+                    </button>
+                    <button className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors ml-auto">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                      </svg>
+                      Share
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ══ 6. EMPLOYER RATINGS ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100">
           <h2 className="font-bold text-slate-900">Employer Ratings</h2>
-          <p className="text-xs text-slate-400 mt-0.5">How freelancers rate working with TechVision</p>
+          <p className="text-xs text-slate-400 mt-0.5">How freelancers rate working with {COMPANY.name}</p>
         </div>
         <div className="px-6 py-5">
           <div className="flex items-center gap-6 flex-wrap">
             <div className="text-center shrink-0">
               <p className="text-5xl font-extrabold text-slate-900">4.8</p>
               <div className="flex items-center gap-0.5 justify-center my-1.5">
-                {[1,2,3,4,5].map(i => (
-                  <svg key={i} className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                ))}
+                <Stars value={5} size="md" />
               </div>
               <p className="text-xs text-slate-400">Based on 14 reviews</p>
             </div>
@@ -278,8 +749,8 @@ export default function EmployerProfilePage() {
         </div>
       </div>
 
-      {/* ── Past Jobs + Reviews Tabs ── */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* ══ 7. PAST JOBS + REVIEWS TABS ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="flex border-b border-slate-100">
           {(["jobs", "reviews"] as const).map((tab) => (
             <button
@@ -289,7 +760,9 @@ export default function EmployerProfilePage() {
                 activeTab === tab ? "text-slate-900" : "text-slate-400 hover:text-slate-600"
               }`}
             >
-              {tab === "jobs" ? `Past Jobs (${PAST_JOBS.length})` : `Freelancer Reviews (${FREELANCER_REVIEWS.length})`}
+              {tab === "jobs"
+                ? `Past Jobs (${PAST_JOBS.length})`
+                : `Freelancer Reviews (${FREELANCER_REVIEWS.length})`}
               {activeTab === tab && (
                 <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 rounded-full" />
               )}
@@ -297,7 +770,7 @@ export default function EmployerProfilePage() {
           ))}
         </div>
 
-        {/* Past Jobs Tab */}
+        {/* Past Jobs */}
         {activeTab === "jobs" && (
           <div className="divide-y divide-slate-50">
             {PAST_JOBS.map((job) => (
@@ -313,18 +786,7 @@ export default function EmployerProfilePage() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm font-bold text-slate-700">{job.budget}</span>
-                  <div className="flex items-center gap-0.5">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <svg
-                        key={i}
-                        className={`w-3.5 h-3.5 ${i <= job.ratingGiven ? "text-yellow-400" : "text-slate-200"}`}
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                      >
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                      </svg>
-                    ))}
-                  </div>
+                  <Stars value={job.ratingGiven} />
                   <span className="text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">
                     {job.status}
                   </span>
@@ -334,7 +796,7 @@ export default function EmployerProfilePage() {
           </div>
         )}
 
-        {/* Reviews Tab */}
+        {/* Reviews */}
         {activeTab === "reviews" && (
           <div className="divide-y divide-slate-50">
             {FREELANCER_REVIEWS.map((r, i) => (
@@ -351,12 +813,8 @@ export default function EmployerProfilePage() {
                       </div>
                       <span className="text-xs text-slate-400">{r.date}</span>
                     </div>
-                    <div className="flex items-center gap-0.5 mb-2">
-                      {[1,2,3,4,5].map(i => (
-                        <svg key={i} className={`w-3.5 h-3.5 ${i <= r.rating ? "text-yellow-400" : "text-slate-200"}`} fill="currentColor" viewBox="0 0 20 20">
-                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                        </svg>
-                      ))}
+                    <div className="mb-2">
+                      <Stars value={r.rating} />
                     </div>
                     <p className="text-sm text-slate-600 leading-relaxed">{r.text}</p>
                   </div>
