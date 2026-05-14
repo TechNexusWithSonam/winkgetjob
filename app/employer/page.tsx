@@ -537,9 +537,9 @@ export default function EmployerDashboard() {
             <h2 className="font-bold text-slate-900">Ongoing Jobs</h2>
             <p className="text-xs text-slate-400 mt-0.5">{ONGOING_JOBS.length} jobs in progress</p>
           </div>
-          <a href="#" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">
+          <Link href="/employer/jobs" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">
             View All →
-          </a>
+          </Link>
         </div>
 
         <div className="divide-y divide-slate-50">

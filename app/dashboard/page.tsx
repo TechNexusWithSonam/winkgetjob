@@ -316,9 +316,9 @@ export default function DashboardPage() {
               <h2 className="font-bold text-gray-900">Active Jobs</h2>
               <p className="text-xs text-gray-400 mt-0.5">3 jobs currently in progress</p>
             </div>
-            <a href="#" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">
+            <Link href="/dashboard/jobs" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">
               View All →
-            </a>
+            </Link>
           </div>
 
           <div className="divide-y divide-gray-50">
@@ -387,9 +387,9 @@ export default function DashboardPage() {
               <h2 className="font-bold text-gray-900">Recent Proposals</h2>
               <p className="text-xs text-gray-400 mt-0.5">Your latest bids</p>
             </div>
-            <a href="#" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">
+            <Link href="/dashboard/proposals" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">
               View All →
-            </a>
+            </Link>
           </div>
 
           <div className="divide-y divide-gray-50">
