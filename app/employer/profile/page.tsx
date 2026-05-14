@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 /* ── Static data ── */
 
@@ -353,19 +354,193 @@ function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "md" }) {
   );
 }
 
+/* ── Edit Profile Modal ── */
+
+function EditProfileModal({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState(COMPANY.name);
+  const [category, setCategory] = useState(COMPANY.category);
+  const [size, setSize] = useState(COMPANY.size);
+  const [location, setLocation] = useState(COMPANY.headOffice);
+  const [website, setWebsite] = useState(COMPANY.website);
+  const [about, setAbout] = useState(COMPANY.about);
+  const [serviceInput, setServiceInput] = useState("");
+  const [services, setServices] = useState([...SERVICES]);
+  const [saved, setSaved] = useState(false);
+
+  function addService() {
+    const v = serviceInput.trim();
+    if (v && !services.includes(v)) setServices((prev) => [...prev, v]);
+    setServiceInput("");
+  }
+  function removeService(s: string) {
+    setServices((prev) => prev.filter((x) => x !== s));
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaved(true);
+    setTimeout(onClose, 1200);
+  }
+
+  const SIZES = ["1–10", "11–50", "51–200", "201–500", "500+"];
+  const INDUSTRIES = ["Software Products & SaaS", "IT Services", "E-commerce", "Fintech", "Healthtech", "EdTech", "Marketing", "Consulting", "Manufacturing", "Other"];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white w-full sm:max-w-2xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+          <div>
+            <h2 className="font-bold text-gray-900 text-base">Edit Company Profile</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Changes are visible to freelancers browsing your profile</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors p-1">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        {/* Form body */}
+        <form onSubmit={handleSubmit} className="overflow-y-auto flex-1 px-6 py-5 space-y-5">
+          {/* Company name + industry */}
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Company Name</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} required className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Industry / Category</label>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 appearance-none">
+                {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* Location + website */}
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Head Office Location</label>
+              <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, State, Country" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Website</label>
+              <input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="company.com" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+          </div>
+
+          {/* Company size */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Company Size</label>
+            <div className="flex gap-2 flex-wrap">
+              {SIZES.map((s) => (
+                <button key={s} type="button" onClick={() => setSize(s)}
+                  className={`px-4 py-2 rounded-xl border text-sm font-semibold transition ${size === s ? "border-green-500 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:border-gray-300"}`}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* About */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">About the Company</label>
+            <textarea rows={5} value={about} onChange={(e) => setAbout(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none leading-relaxed" />
+            <p className="text-xs text-gray-400 mt-1">{about.length}/1000 characters</p>
+          </div>
+
+          {/* Services */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Services Offered</label>
+            <div className="flex gap-2 mb-2">
+              <input value={serviceInput} onChange={(e) => setServiceInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addService(); }}}
+                placeholder="Add a service and press Enter"
+                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+              <button type="button" onClick={addService} className="px-4 py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition">Add</button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {services.map((s) => (
+                <span key={s} className="inline-flex items-center gap-1.5 text-xs font-medium bg-slate-100 text-slate-700 px-3 py-1 rounded-full border border-slate-200">
+                  {s}
+                  <button type="button" onClick={() => removeService(s)} className="text-slate-400 hover:text-red-500 transition-colors">
+                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        </form>
+
+        {/* Footer */}
+        <div className="flex gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+          <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+            Cancel
+          </button>
+          <button
+            onClick={(e) => handleSubmit(e as unknown as React.FormEvent)}
+            className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 ${saved ? "bg-green-100 text-green-700" : "bg-green-600 text-white hover:bg-green-700"}`}
+          >
+            {saved ? (
+              <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>Saved!</>
+            ) : "Save Changes"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Main Page ── */
 
 export default function EmployerProfilePage() {
   const [activeTab, setActiveTab] = useState<"jobs" | "reviews">("jobs");
   const [followed, setFollowed] = useState(false);
   const [postLikes, setPostLikes] = useState<Record<number, boolean>>({});
+  const [showEdit, setShowEdit] = useState(false);
 
   function toggleLike(id: number) {
     setPostLikes((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
+  const DASHBOARD_LINKS = [
+    { label: "Post a Job", icon: "📋", href: "/employer/post-job", desc: "Create new listing", color: "bg-green-50 text-green-700 border-green-200 hover:bg-green-100" },
+    { label: "Applications", icon: "👥", href: "/employer/applications", desc: "23 pending review", color: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100", badge: 23 },
+    { label: "My Jobs", icon: "💼", href: "/employer/jobs", desc: "5 active listings", color: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100" },
+    { label: "Payments", icon: "💳", href: "/employer/payments", desc: "Escrow & history", color: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100" },
+    { label: "Messages", icon: "💬", href: "/employer/messages", desc: "3 unread", color: "bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100", badge: 3 },
+    { label: "Reviews", icon: "⭐", href: "/employer/reviews", desc: "2 new reviews", color: "bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100" },
+  ];
+
   return (
     <div className="space-y-5 max-w-[900px]">
+
+      {/* ══ 0. DASHBOARD OVERVIEW STRIP ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900 text-sm">Dashboard Quick Access</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Manage all aspects of your employer account</p>
+          </div>
+          <Link href="/employer" className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+            Full Dashboard →
+          </Link>
+        </div>
+        <div className="px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {DASHBOARD_LINKS.map((link) => (
+            <Link key={link.label} href={link.href}
+              className={`relative flex flex-col items-center text-center p-3 rounded-xl border transition-all group ${link.color}`}>
+              {link.badge && (
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {link.badge > 9 ? "9+" : link.badge}
+                </span>
+              )}
+              <span className="text-xl mb-1.5">{link.icon}</span>
+              <p className="text-xs font-bold leading-tight">{link.label}</p>
+              <p className="text-[10px] mt-0.5 opacity-70 leading-tight">{link.desc}</p>
+            </Link>
+          ))}
+        </div>
+      </div>
 
       {/* ══ 1. COMPANY HERO CARD ══ */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -486,12 +661,14 @@ export default function EmployerProfilePage() {
                   </>
                 )}
               </button>
-              <button className="text-sm font-semibold text-slate-700 border border-slate-200 px-4 py-2 rounded-lg hover:bg-slate-50 transition-colors">
+              <button onClick={() => setShowEdit(true)} className="text-sm font-semibold text-slate-700 border border-slate-200 px-4 py-2 rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                 Edit Profile
               </button>
-              <button className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
-                Preview
-              </button>
+              <Link href="/employer/post-job" className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
+                Create Job
+              </Link>
             </div>
           </div>
 
@@ -749,7 +926,24 @@ export default function EmployerProfilePage() {
         </div>
       </div>
 
-      {/* ══ 7. PAST JOBS + REVIEWS TABS ══ */}
+      {/* ══ 7. CREATE JOB BANNER ══ */}
+      <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-2xl p-6 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h3 className="font-bold text-lg mb-1">Ready to hire your next freelancer?</h3>
+          <p className="text-green-100 text-sm">Post a new job and get matched with verified talent in minutes.</p>
+        </div>
+        <div className="flex gap-3 shrink-0">
+          <Link href="/employer/jobs" className="text-sm font-semibold bg-white/15 border border-white/30 text-white px-4 py-2.5 rounded-xl hover:bg-white/25 transition-colors whitespace-nowrap">
+            Manage Jobs
+          </Link>
+          <Link href="/employer/post-job" className="text-sm font-semibold bg-white text-green-700 px-5 py-2.5 rounded-xl hover:bg-green-50 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
+            Post a Job
+          </Link>
+        </div>
+      </div>
+
+      {/* ══ 8. PAST JOBS + REVIEWS TABS ══ */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="flex border-b border-slate-100">
           {(["jobs", "reviews"] as const).map((tab) => (
@@ -824,6 +1018,8 @@ export default function EmployerProfilePage() {
           </div>
         )}
       </div>
+
+      {showEdit && <EditProfileModal onClose={() => setShowEdit(false)} />}
     </div>
   );
 }

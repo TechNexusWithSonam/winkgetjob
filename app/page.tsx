@@ -1,14 +1,14 @@
 import Link from "next/link";
 
 const categories = [
-  { name: "Web Development", icon: "💻", count: "12,400+ freelancers", bg: "bg-blue-50", text: "text-blue-600" },
-  { name: "UI/UX Design", icon: "🎨", count: "8,200+ freelancers", bg: "bg-purple-50", text: "text-purple-600" },
-  { name: "Digital Marketing", icon: "📈", count: "6,800+ freelancers", bg: "bg-orange-50", text: "text-orange-600" },
-  { name: "Content Writing", icon: "✍️", count: "9,100+ freelancers", bg: "bg-pink-50", text: "text-pink-600" },
-  { name: "Mobile App Dev", icon: "📱", count: "5,600+ freelancers", bg: "bg-green-50", text: "text-green-600" },
-  { name: "Data Science", icon: "📊", count: "4,300+ freelancers", bg: "bg-cyan-50", text: "text-cyan-600" },
-  { name: "Video Editing", icon: "🎬", count: "3,700+ freelancers", bg: "bg-red-50", text: "text-red-600" },
-  { name: "SEO & SEM", icon: "🔍", count: "5,200+ freelancers", bg: "bg-yellow-50", text: "text-yellow-600" },
+  { name: "Web Development", slug: "web-development", icon: "💻", count: "12,400+ freelancers", bg: "bg-blue-50", text: "text-blue-600" },
+  { name: "UI/UX Design", slug: "ui-ux-design", icon: "🎨", count: "8,200+ freelancers", bg: "bg-purple-50", text: "text-purple-600" },
+  { name: "Digital Marketing", slug: "digital-marketing", icon: "📈", count: "6,800+ freelancers", bg: "bg-orange-50", text: "text-orange-600" },
+  { name: "Content Writing", slug: "content-writing", icon: "✍️", count: "9,100+ freelancers", bg: "bg-pink-50", text: "text-pink-600" },
+  { name: "Mobile App Dev", slug: "mobile-app-dev", icon: "📱", count: "5,600+ freelancers", bg: "bg-green-50", text: "text-green-600" },
+  { name: "Data Science", slug: "data-science", icon: "📊", count: "4,300+ freelancers", bg: "bg-cyan-50", text: "text-cyan-600" },
+  { name: "Video Editing", slug: "video-editing", icon: "🎬", count: "3,700+ freelancers", bg: "bg-red-50", text: "text-red-600" },
+  { name: "SEO & SEM", slug: "seo-sem", icon: "🔍", count: "5,200+ freelancers", bg: "bg-yellow-50", text: "text-yellow-600" },
 ];
 
 const features = [
@@ -58,7 +58,7 @@ export default function Home() {
 
             <nav className="hidden md:flex items-center gap-8">
               <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/register" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
+              <Link href="/hire-talent" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
               <Link href="/about" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">About Us</Link>
               <Link href="/blog" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Blog</Link>
               <Link href="/contact" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Contact</Link>
@@ -94,8 +94,7 @@ export default function Home() {
               </h1>
 
               <p className="text-lg text-gray-500 mb-8 leading-relaxed max-w-md">
-                Hire hourly, weekly, or long-term professionals{" "}
-                <span className="font-semibold text-gray-700">بسهولة</span>.
+                Hire hourly, weekly, or long-term professionals — fast and hassle-free.
                 Connect with top talent across 200+ skills.
               </p>
 
@@ -141,12 +140,12 @@ export default function Home() {
                     </select>
                   </div>
 
-                  <button className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2">
+                  <Link href="/jobs" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                     Search Jobs
-                  </button>
+                  </Link>
                 </div>
               </div>
 
@@ -302,9 +301,10 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {categories.map((cat) => (
-              <div
+              <Link
                 key={cat.name}
-                className="group bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-lg hover:border-green-200 hover:-translate-y-1 transition-all duration-200 cursor-pointer"
+                href={`/freelancers?category=${cat.slug}`}
+                className="group bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-lg hover:border-green-200 hover:-translate-y-1 transition-all duration-200"
               >
                 <div className={`w-12 h-12 rounded-xl ${cat.bg} flex items-center justify-center text-2xl mb-4`}>
                   {cat.icon}
@@ -313,13 +313,13 @@ export default function Home() {
                   {cat.name}
                 </h3>
                 <p className="text-xs text-gray-400">{cat.count}</p>
-              </div>
+              </Link>
             ))}
           </div>
           <div className="text-center mt-8">
-            <button className="text-green-600 font-semibold text-sm border border-green-200 px-6 py-3 rounded-xl hover:bg-green-50 transition-colors">
+            <Link href="/hire-talent" className="text-green-600 font-semibold text-sm border border-green-200 px-6 py-3 rounded-xl hover:bg-green-50 transition-colors inline-block">
               View All Categories →
-            </button>
+            </Link>
           </div>
         </div>
       </section>
@@ -400,9 +400,9 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <button className="bg-white text-green-700 font-bold px-6 py-3 rounded-xl hover:bg-green-50 transition-colors text-sm">
+                <Link href="/employer/post-job" className="bg-white text-green-700 font-bold px-6 py-3 rounded-xl hover:bg-green-50 transition-colors text-sm inline-block">
                   Post a Job — It&apos;s Free
-                </button>
+                </Link>
               </div>
             </div>
 
@@ -425,9 +425,9 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <button className="bg-green-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-green-500 transition-colors text-sm">
+                <Link href="/register" className="bg-green-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-green-500 transition-colors text-sm inline-block">
                   Create Free Account
-                </button>
+                </Link>
               </div>
             </div>
           </div>
