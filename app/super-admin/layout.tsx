@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 type NavItem = {
@@ -102,7 +102,19 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+
+  // Login page renders without the sidebar shell
+  if (pathname === "/super-admin/login") {
+    return <>{children}</>;
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/super-admin/logout", { method: "POST" });
+    router.push("/super-admin/login");
+    router.refresh();
+  }
 
   const pageLabel = pathname === "/super-admin"
     ? "Dashboard"
@@ -197,8 +209,8 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
           ))}
         </nav>
 
-        {/* Admin profile tile */}
-        <div className="px-3 pb-4 pt-3 border-t border-white/5 shrink-0">
+        {/* Admin profile tile + logout */}
+        <div className="px-3 pb-4 pt-3 border-t border-white/5 shrink-0 space-y-2">
           <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/5">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0" style={{ background: "linear-gradient(135deg, #7c3aed, #4f46e5)" }}>
               SA
@@ -209,6 +221,15 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
             </div>
             <span className="w-2 h-2 bg-green-400 rounded-full shrink-0 ring-2 ring-green-400/20" />
           </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 border border-red-500/20 hover:border-red-500/40 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Log off session
+          </button>
         </div>
       </aside>
 
