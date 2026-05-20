@@ -41,7 +41,6 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Admin Accounts",
         href: "/super-admin/admins",
-        badge: 4,
         iconD: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z",
       },
       {
@@ -70,7 +69,6 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Disputes",
         href: "/super-admin/disputes",
-        badge: 7,
         danger: true,
         iconD: "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
       },
@@ -113,12 +111,17 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [admin, setAdmin] = useState<AdminProfile | null>(null);
+  const [navBadges, setNavBadges] = useState({ adminCount: 0, openDisputeCount: 0 });
 
   useEffect(() => {
     if (pathname === "/super-admin/login") return;
     fetch("/api/auth/super-admin/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => { if (data) setAdmin(data); })
+      .catch(() => {});
+    fetch("/api/super-admin/nav-badges")
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (data) setNavBadges(data); })
       .catch(() => {});
   }, [pathname]);
 
@@ -216,15 +219,18 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                         <NavIcon d={item.iconD} />
                       </span>
                       <span className="flex-1">{item.label}</span>
-                      {item.badge !== undefined && (
-                        <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
-                          active
-                            ? item.danger ? "bg-red-500 text-white" : "bg-violet-600 text-white"
-                            : item.danger ? "bg-red-500/20 text-red-400" : "bg-white/10 text-slate-300"
-                        }`}>
-                          {item.badge}
-                        </span>
-                      )}
+                      {(item.href === "/super-admin/admins" || item.href === "/super-admin/disputes") && (() => {
+                        const count = item.href === "/super-admin/admins" ? navBadges.adminCount : navBadges.openDisputeCount;
+                        return count > 0 ? (
+                          <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
+                            active
+                              ? item.danger ? "bg-red-500 text-white" : "bg-violet-600 text-white"
+                              : item.danger ? "bg-red-500/20 text-red-400" : "bg-white/10 text-slate-300"
+                          }`}>
+                            {count}
+                          </span>
+                        ) : null;
+                      })()}
                     </Link>
                   );
                 })}
