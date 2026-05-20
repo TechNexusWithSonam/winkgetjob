@@ -1,39 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
-type ActionCategory = "Admin" | "Payment" | "Dispute" | "Settings" | "User" | "System";
-type Severity = "Info" | "Warning" | "Critical";
+type AuditCategory = "Admin" | "Payment" | "Dispute" | "Settings" | "User" | "System";
+type AuditSeverity = "Info" | "Warning" | "Critical";
 
 interface AuditEntry {
   id: string;
   timestamp: string;
-  actor: string;
-  actorRole: string;
+  actor_name: string;
+  actor_role: string;
+  actor_id: string;
   action: string;
   target: string;
-  category: ActionCategory;
-  severity: Severity;
-  ip: string;
-  detail?: string;
+  category: AuditCategory;
+  severity: AuditSeverity;
+  ip_address: string;
+  detail: string | null;
 }
 
-const AUDIT_LOGS: AuditEntry[] = [
-  { id: "AUD-2001", timestamp: "2026-05-07 11:42:18", actor: "Super Admin", actorRole: "Super Admin", action: "Viewed audit logs", target: "Audit Logs Module", category: "Admin", severity: "Info", ip: "192.168.1.1" },
-  { id: "AUD-2000", timestamp: "2026-05-07 11:30:05", actor: "Admin Priya", actorRole: "Admin", action: "Released escrow payment", target: "Contract EC-1038 (₹25,000)", category: "Payment", severity: "Warning", ip: "10.0.0.42", detail: "Manual release approved by admin following milestone completion. Freelancer: Sanjay Kapoor." },
-  { id: "AUD-1999", timestamp: "2026-05-07 10:55:00", actor: "Super Admin", actorRole: "Super Admin", action: "Deactivated admin account", target: "anu@oldteam.com (Admin ADM-005)", category: "Admin", severity: "Critical", ip: "192.168.1.1", detail: "Account suspended due to policy violation. Access revoked immediately." },
-  { id: "AUD-1998", timestamp: "2026-05-07 10:12:33", actor: "Admin Karan", actorRole: "Moderator", action: "Resolved dispute", target: "DIS-304 — Mobile App MVP", category: "Dispute", severity: "Warning", ip: "172.16.0.5", detail: "Resolution: Split Payment. Both parties accepted." },
-  { id: "AUD-1997", timestamp: "2026-05-07 09:00:01", actor: "System", actorRole: "System", action: "Maintenance mode check", target: "Platform Config", category: "System", severity: "Info", ip: "127.0.0.1" },
-  { id: "AUD-1996", timestamp: "2026-05-06 17:44:22", actor: "Super Admin", actorRole: "Super Admin", action: "Disabled feature toggle", target: "Crypto Payments", category: "Settings", severity: "Critical", ip: "192.168.1.1", detail: "Feature disabled pending regulatory approval from RBI." },
-  { id: "AUD-1995", timestamp: "2026-05-06 16:10:00", actor: "Admin Priya", actorRole: "Admin", action: "Created admin account", target: "moderator@winkgetjob.com (Moderator)", category: "Admin", severity: "Warning", ip: "10.0.0.42" },
-  { id: "AUD-1994", timestamp: "2026-05-06 14:30:00", actor: "Super Admin", actorRole: "Super Admin", action: "Updated security policy", target: "2FA Enforcement — Enabled", category: "Settings", severity: "Critical", ip: "192.168.1.1" },
-  { id: "AUD-1993", timestamp: "2026-05-06 11:20:05", actor: "Admin Rohan", actorRole: "Finance", action: "Put payment on hold", target: "Contract EC-0991 (₹75,000)", category: "Payment", severity: "Critical", ip: "10.0.1.12", detail: "Hold placed pending dispute investigation DIS-306." },
-  { id: "AUD-1992", timestamp: "2026-05-06 09:05:00", actor: "System", actorRole: "System", action: "Auto-released escrow", target: "Contract EC-0956 (₹22,000)", category: "Payment", severity: "Info", ip: "127.0.0.1", detail: "5-day review window expired with no employer action. Auto-release triggered." },
-  { id: "AUD-1991", timestamp: "2026-05-05 20:00:00", actor: "System", actorRole: "System", action: "Fraud detection alert", target: "User account #USR-9021", category: "User", severity: "Critical", ip: "127.0.0.1", detail: "Multiple failed login attempts from unusual IP range. Account temporarily locked." },
-  { id: "AUD-1990", timestamp: "2026-05-05 15:15:33", actor: "Admin Priya", actorRole: "Admin", action: "Escalated dispute", target: "DIS-302 — Data Pipeline Setup", category: "Dispute", severity: "Critical", ip: "10.0.0.42", detail: "Escalated to legal review due to alleged IP violation claim." },
-];
+interface Counts { critical: number; warning: number; info: number }
 
-const categoryColor: Record<ActionCategory, string> = {
+const categoryColor: Record<AuditCategory, string> = {
   Admin: "bg-violet-100 text-violet-700",
   Payment: "bg-emerald-100 text-emerald-700",
   Dispute: "bg-red-100 text-red-700",
@@ -42,38 +30,49 @@ const categoryColor: Record<ActionCategory, string> = {
   System: "bg-slate-100 text-slate-600",
 };
 
-const severityStyle: Record<Severity, string> = {
+const severityStyle: Record<AuditSeverity, string> = {
   Info: "text-slate-400",
   Warning: "text-amber-500",
   Critical: "text-red-500",
 };
 
-const severityDot: Record<Severity, string> = {
+const severityDot: Record<AuditSeverity, string> = {
   Info: "bg-slate-300",
   Warning: "bg-amber-400",
   Critical: "bg-red-500",
 };
 
+function Skeleton({ className }: { className: string }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
+}
+
 export default function AuditLogsPage() {
-  const [categoryFilter, setCategoryFilter] = useState<ActionCategory | "All">("All");
-  const [severityFilter, setSeverityFilter] = useState<Severity | "All">("All");
+  const [logs, setLogs] = useState<AuditEntry[]>([]);
+  const [counts, setCounts] = useState<Counts>({ critical: 0, warning: 0, info: 0 });
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [categoryFilter, setCategoryFilter] = useState<AuditCategory | "All">("All");
+  const [severityFilter, setSeverityFilter] = useState<AuditSeverity | "All">("All");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const filtered = AUDIT_LOGS.filter((log) => {
-    const matchCat = categoryFilter === "All" || log.category === categoryFilter;
-    const matchSev = severityFilter === "All" || log.severity === severityFilter;
-    const matchSearch = !search || [log.actor, log.action, log.target, log.id].some((v) =>
-      v.toLowerCase().includes(search.toLowerCase())
-    );
-    return matchCat && matchSev && matchSearch;
-  });
+  const loadLogs = useCallback(() => {
+    setLoading(true);
+    const params = new URLSearchParams({ limit: "50" });
+    if (categoryFilter !== "All") params.set("category", categoryFilter);
+    if (severityFilter !== "All") params.set("severity", severityFilter);
+    if (search) params.set("search", search);
+    fetch(`/api/super-admin/audit-logs?${params}`)
+      .then((r) => r.json())
+      .then((res) => {
+        setLogs(res.data ?? []);
+        if (res.counts) setCounts(res.counts);
+        setTotal(res.total ?? 0);
+        setLoading(false);
+      });
+  }, [categoryFilter, severityFilter, search]);
 
-  const counts = {
-    critical: AUDIT_LOGS.filter((l) => l.severity === "Critical").length,
-    warning: AUDIT_LOGS.filter((l) => l.severity === "Warning").length,
-    info: AUDIT_LOGS.filter((l) => l.severity === "Info").length,
-  };
+  useEffect(() => { loadLogs(); }, [loadLogs]);
 
   return (
     <div className="space-y-6">
@@ -82,22 +81,25 @@ export default function AuditLogsPage() {
           <h1 className="text-2xl font-extrabold text-slate-800">Audit Logs</h1>
           <p className="text-sm text-slate-400 mt-0.5">Immutable record of all admin actions — retained for 365 days</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm shrink-0">
+        <a
+          href="/api/super-admin/audit-logs/export"
+          className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm shrink-0"
+        >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
           Export CSV
-        </button>
+        </a>
       </div>
 
       {/* Severity summary */}
       <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: "Critical", count: counts.critical, color: "red" },
-          { label: "Warning", count: counts.warning, color: "amber" },
-          { label: "Info", count: counts.info, color: "slate" },
-        ].map(({ label, count, color }) => (
+        {([
+          { label: "Critical", key: "critical" as const, color: "red" },
+          { label: "Warning", key: "warning" as const, color: "amber" },
+          { label: "Info", key: "info" as const, color: "slate" },
+        ]).map(({ label, key, color }) => (
           <div key={label} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl bg-${color}-100 flex items-center justify-center shrink-0`}>
-              <span className={`text-lg font-extrabold text-${color}-600`}>{count}</span>
+              {loading ? <Skeleton className="w-6 h-6" /> : <span className={`text-lg font-extrabold text-${color}-600`}>{counts[key]}</span>}
             </div>
             <div>
               <p className="text-sm font-semibold text-slate-700">{label}</p>
@@ -118,21 +120,21 @@ export default function AuditLogsPage() {
         />
         <select
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value as ActionCategory | "All")}
+          onChange={(e) => setCategoryFilter(e.target.value as AuditCategory | "All")}
           className="border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
         >
           <option value="All">All Categories</option>
-          {(["Admin", "Payment", "Dispute", "Settings", "User", "System"] as ActionCategory[]).map((c) => (
+          {(["Admin", "Payment", "Dispute", "Settings", "User", "System"] as AuditCategory[]).map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
         <select
           value={severityFilter}
-          onChange={(e) => setSeverityFilter(e.target.value as Severity | "All")}
+          onChange={(e) => setSeverityFilter(e.target.value as AuditSeverity | "All")}
           className="border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
         >
           <option value="All">All Severities</option>
-          {(["Critical", "Warning", "Info"] as Severity[]).map((s) => (
+          {(["Critical", "Warning", "Info"] as AuditSeverity[]).map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
@@ -142,19 +144,21 @@ export default function AuditLogsPage() {
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="px-6 py-3 border-b border-slate-100 flex items-center justify-between">
           <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            {filtered.length} {filtered.length === 1 ? "entry" : "entries"} found
+            {loading ? "Loading…" : `${total} ${total === 1 ? "entry" : "entries"} found`}
           </p>
           <p className="text-xs text-slate-300">Sorted by most recent</p>
         </div>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="p-6 space-y-3">{[...Array(8)].map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
+        ) : logs.length === 0 ? (
           <div className="py-16 text-center text-slate-400">
             <svg className="w-10 h-10 mx-auto mb-3 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
             No matching audit entries
           </div>
         ) : (
           <ul className="divide-y divide-slate-50">
-            {filtered.map((log) => (
+            {logs.map((log) => (
               <li key={log.id}>
                 <button
                   className="w-full text-left px-6 py-4 hover:bg-slate-50/60 transition-colors"
@@ -171,27 +175,24 @@ export default function AuditLogsPage() {
                         <span className={`text-xs font-semibold ${severityStyle[log.severity]}`}>{log.severity}</span>
                       </div>
                       <p className="text-sm text-slate-700">
-                        <span className="font-semibold text-slate-900">{log.actor}</span>
+                        <span className="font-semibold text-slate-900">{log.actor_name}</span>
                         {" "}
-                        <span className="text-xs text-slate-400 font-normal">({log.actorRole})</span>
+                        <span className="text-xs text-slate-400 font-normal">({log.actor_role})</span>
                         {" — "}
                         {log.action}
                         {": "}
                         <span className="font-medium text-slate-600">{log.target}</span>
                       </p>
                       <div className="flex flex-wrap items-center gap-3 mt-1">
-                        <span className="text-xs text-slate-400">{log.timestamp}</span>
+                        <span className="text-xs text-slate-400">{new Date(log.timestamp).toLocaleString("en-IN")}</span>
                         <span className="text-xs text-slate-300">·</span>
-                        <span className="text-xs font-mono text-slate-300">{log.ip}</span>
+                        <span className="text-xs font-mono text-slate-300">{log.ip_address}</span>
                         {log.detail && (
-                          <span className="text-xs text-violet-500">
-                            {expanded === log.id ? "▲ Hide details" : "▼ View details"}
-                          </span>
+                          <span className="text-xs text-violet-500">{expanded === log.id ? "▲ Hide details" : "▼ View details"}</span>
                         )}
                       </div>
                     </div>
                   </div>
-
                   {expanded === log.id && log.detail && (
                     <div className="mt-3 ml-5 p-3 bg-slate-50 rounded-xl text-xs text-slate-600 leading-relaxed text-left">
                       {log.detail}
