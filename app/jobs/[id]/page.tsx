@@ -672,9 +672,12 @@ export default function JobDetailPage() {
                 <span className="text-sm font-semibold text-gray-700 ml-1">{job.rating}</span>
                 <span className="text-xs text-gray-400">({job.reviewCount} reviews)</span>
               </div>
-              <button className="w-full py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+              <Link href={`/employers/${job.id}`} className="w-full py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
                 View Employer Profile
-              </button>
+              </Link>
             </div>
 
             {/* Share */}

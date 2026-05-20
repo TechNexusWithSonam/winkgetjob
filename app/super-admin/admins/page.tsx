@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 type Role = "Super Admin" | "Admin" | "Moderator" | "Finance";
 type Status = "Active" | "Inactive" | "Suspended";
@@ -11,46 +11,11 @@ interface Admin {
   email: string;
   role: Role;
   status: Status;
-  lastLogin: string;
-  actionsCount: number;
-  createdAt: string;
+  last_login: string;
+  actions_count: number;
+  created_at: string;
   permissions: string[];
 }
-
-const ADMINS: Admin[] = [
-  {
-    id: "ADM-001", name: "Sonam Jaiswal", email: "sonam@winkgetjob.com", role: "Super Admin",
-    status: "Active", lastLogin: "Today, 11:42 AM", actionsCount: 1204,
-    createdAt: "Jan 2025", permissions: ["all"],
-  },
-  {
-    id: "ADM-002", name: "Priya Mehta", email: "priya.admin@winkgetjob.com", role: "Admin",
-    status: "Active", lastLogin: "Today, 09:17 AM", actionsCount: 347,
-    createdAt: "Mar 2025", permissions: ["users", "disputes", "payments"],
-  },
-  {
-    id: "ADM-003", name: "Karan Kapoor", email: "karan.mod@winkgetjob.com", role: "Moderator",
-    status: "Active", lastLogin: "Yesterday, 4:30 PM", actionsCount: 189,
-    createdAt: "Jun 2025", permissions: ["disputes", "users:read"],
-  },
-  {
-    id: "ADM-004", name: "Rohan Verma", email: "rohan.finance@winkgetjob.com", role: "Finance",
-    status: "Active", lastLogin: "7 May 2026, 08:00 AM", actionsCount: 412,
-    createdAt: "Feb 2025", permissions: ["payments", "escrow", "reports"],
-  },
-  {
-    id: "ADM-005", name: "Anu Sharma", email: "anu@oldteam.com", role: "Moderator",
-    status: "Suspended", lastLogin: "12 Apr 2026", actionsCount: 56,
-    createdAt: "Sep 2025", permissions: ["disputes"],
-  },
-];
-
-const ROLE_PERMISSIONS: Record<Role, string[]> = {
-  "Super Admin": ["All platform access", "Admin management", "System settings", "Payments", "Disputes", "Audit logs"],
-  "Admin": ["User management", "Dispute resolution", "Payment oversight", "Reports"],
-  "Moderator": ["Dispute management", "User reports", "Content moderation"],
-  "Finance": ["Escrow management", "Payment release/hold", "Financial reports"],
-};
 
 const roleColor: Record<Role, string> = {
   "Super Admin": "bg-violet-100 text-violet-700",
@@ -67,36 +32,71 @@ const statusColor: Record<Status, string> = {
 
 type ModalState = { type: "create" } | { type: "deactivate"; admin: Admin } | { type: "permissions"; admin: Admin } | null;
 
+function formatLogin(iso: string) {
+  if (iso === "Never") return "Never";
+  const d = new Date(iso);
+  const now = new Date();
+  const diffH = Math.floor((now.getTime() - d.getTime()) / 3600000);
+  if (diffH < 1) return "Just now";
+  if (diffH < 24) return `Today, ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+  if (diffH < 48) return `Yesterday`;
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+}
+
+function Skeleton({ className }: { className: string }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
+}
+
 export default function AdminsPage() {
-  const [admins, setAdmins] = useState<Admin[]>(ADMINS);
+  const [admins, setAdmins] = useState<Admin[]>([]);
+  const [rolePerms, setRolePerms] = useState<Record<Role, string[]>>({} as Record<Role, string[]>);
+  const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<ModalState>(null);
   const [newAdmin, setNewAdmin] = useState({ name: "", email: "", role: "Moderator" as Role });
+  const [submitting, setSubmitting] = useState(false);
 
-  function toggleStatus(id: string) {
-    setAdmins((prev) =>
-      prev.map((a) =>
-        a.id === id ? { ...a, status: a.status === "Active" ? "Suspended" : "Active" } : a
-      )
-    );
+  const loadData = useCallback(() => {
+    setLoading(true);
+    Promise.all([
+      fetch("/api/super-admin/admins").then((r) => r.json()),
+      fetch("/api/super-admin/admins/roles").then((r) => r.json()),
+    ]).then(([adminsRes, rolesRes]) => {
+      setAdmins(adminsRes.data ?? []);
+      setRolePerms(rolesRes.roles ?? {});
+      setLoading(false);
+    });
+  }, []);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  async function toggleStatus(admin: Admin) {
+    const newStatus = admin.status === "Active" ? "Suspended" : "Active";
+    await fetch(`/api/super-admin/admins/${admin.id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: newStatus }),
+    });
+    setAdmins((prev) => prev.map((a) => a.id === admin.id ? { ...a, status: newStatus } : a));
     setModal(null);
   }
 
-  function createAdmin() {
+  async function createAdmin() {
     if (!newAdmin.name || !newAdmin.email) return;
-    const fresh: Admin = {
-      id: `ADM-00${admins.length + 1}`,
-      name: newAdmin.name,
-      email: newAdmin.email,
-      role: newAdmin.role,
-      status: "Active",
-      lastLogin: "Never",
-      actionsCount: 0,
-      createdAt: "May 2026",
-      permissions: ROLE_PERMISSIONS[newAdmin.role],
-    };
-    setAdmins((prev) => [fresh, ...prev]);
+    setSubmitting(true);
+    const res = await fetch("/api/super-admin/admins", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newAdmin),
+    });
+    const created = await res.json();
+    setAdmins((prev) => [created, ...prev]);
     setNewAdmin({ name: "", email: "", role: "Moderator" });
     setModal(null);
+    setSubmitting(false);
   }
 
   return (
@@ -119,22 +119,22 @@ export default function AdminsPage() {
 
       {/* Role permission summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {(Object.entries(ROLE_PERMISSIONS) as [Role, string[]][]).map(([role, perms]) => (
-          <div key={role} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${roleColor[role]}`}>{role}</span>
-            <ul className="mt-3 space-y-1">
-              {perms.slice(0, 3).map((p) => (
-                <li key={p} className="text-xs text-slate-500 flex items-center gap-1.5">
-                  <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                  {p}
-                </li>
-              ))}
-              {perms.length > 3 && (
-                <li className="text-xs text-slate-400">+{perms.length - 3} more</li>
-              )}
-            </ul>
-          </div>
-        ))}
+        {loading
+          ? [...Array(4)].map((_, i) => <Skeleton key={i} className="h-28" />)
+          : (Object.entries(rolePerms) as [Role, string[]][]).map(([role, perms]) => (
+            <div key={role} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${roleColor[role]}`}>{role}</span>
+              <ul className="mt-3 space-y-1">
+                {perms.slice(0, 3).map((p) => (
+                  <li key={p} className="text-xs text-slate-500 flex items-center gap-1.5">
+                    <span className="w-1 h-1 bg-slate-300 rounded-full" />
+                    {p}
+                  </li>
+                ))}
+                {perms.length > 3 && <li className="text-xs text-slate-400">+{perms.length - 3} more</li>}
+              </ul>
+            </div>
+          ))}
       </div>
 
       {/* Admins table */}
@@ -142,74 +142,78 @@ export default function AdminsPage() {
         <div className="px-6 py-4 border-b border-slate-100">
           <h2 className="font-bold text-slate-800">All Admin Accounts ({admins.length})</h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                <th className="text-left px-6 py-3">Admin</th>
-                <th className="text-left px-6 py-3">Role</th>
-                <th className="text-left px-6 py-3">Status</th>
-                <th className="text-left px-6 py-3">Last Login</th>
-                <th className="text-left px-6 py-3">Actions Logged</th>
-                <th className="text-left px-6 py-3">Since</th>
-                <th className="text-left px-6 py-3">Controls</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {admins.map((admin) => (
-                <tr key={admin.id} className="hover:bg-slate-50/60 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm text-white shrink-0 ${
-                        admin.role === "Super Admin" ? "bg-gradient-to-br from-violet-500 to-indigo-600" :
-                        admin.role === "Admin" ? "bg-gradient-to-br from-blue-500 to-blue-600" :
-                        admin.role === "Finance" ? "bg-gradient-to-br from-emerald-500 to-teal-600" :
-                        "bg-gradient-to-br from-amber-500 to-orange-500"
-                      }`}>
-                        {admin.name.split(" ").map(n => n[0]).join("").slice(0, 2)}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-slate-800">{admin.name}</p>
-                        <p className="text-xs text-slate-400">{admin.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${roleColor[admin.role]}`}>{admin.role}</span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${statusColor[admin.status]}`}>{admin.status}</span>
-                  </td>
-                  <td className="px-6 py-4 text-slate-600">{admin.lastLogin}</td>
-                  <td className="px-6 py-4 text-slate-700 font-semibold">{admin.actionsCount.toLocaleString()}</td>
-                  <td className="px-6 py-4 text-slate-400">{admin.createdAt}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setModal({ type: "permissions", admin })}
-                        className="text-xs font-semibold text-violet-600 hover:text-violet-800 px-2.5 py-1.5 rounded-lg hover:bg-violet-50 transition-colors"
-                      >
-                        Permissions
-                      </button>
-                      {admin.role !== "Super Admin" && (
-                        <button
-                          onClick={() => setModal({ type: "deactivate", admin })}
-                          className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors ${
-                            admin.status === "Active"
-                              ? "text-red-600 hover:text-red-800 hover:bg-red-50"
-                              : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
-                          }`}
-                        >
-                          {admin.status === "Active" ? "Suspend" : "Restore"}
-                        </button>
-                      )}
-                    </div>
-                  </td>
+        {loading ? (
+          <div className="p-6 space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  <th className="text-left px-6 py-3">Admin</th>
+                  <th className="text-left px-6 py-3">Role</th>
+                  <th className="text-left px-6 py-3">Status</th>
+                  <th className="text-left px-6 py-3">Last Login</th>
+                  <th className="text-left px-6 py-3">Actions Logged</th>
+                  <th className="text-left px-6 py-3">Since</th>
+                  <th className="text-left px-6 py-3">Controls</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {admins.map((admin) => (
+                  <tr key={admin.id} className="hover:bg-slate-50/60 transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm text-white shrink-0 ${
+                          admin.role === "Super Admin" ? "bg-gradient-to-br from-violet-500 to-indigo-600" :
+                          admin.role === "Admin" ? "bg-gradient-to-br from-blue-500 to-blue-600" :
+                          admin.role === "Finance" ? "bg-gradient-to-br from-emerald-500 to-teal-600" :
+                          "bg-gradient-to-br from-amber-500 to-orange-500"
+                        }`}>
+                          {admin.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-slate-800">{admin.name}</p>
+                          <p className="text-xs text-slate-400">{admin.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${roleColor[admin.role]}`}>{admin.role}</span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${statusColor[admin.status]}`}>{admin.status}</span>
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">{formatLogin(admin.last_login)}</td>
+                    <td className="px-6 py-4 text-slate-700 font-semibold">{admin.actions_count.toLocaleString()}</td>
+                    <td className="px-6 py-4 text-slate-400">{formatDate(admin.created_at)}</td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setModal({ type: "permissions", admin })}
+                          className="text-xs font-semibold text-violet-600 hover:text-violet-800 px-2.5 py-1.5 rounded-lg hover:bg-violet-50 transition-colors"
+                        >
+                          Permissions
+                        </button>
+                        {admin.role !== "Super Admin" && (
+                          <button
+                            onClick={() => setModal({ type: "deactivate", admin })}
+                            className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors ${
+                              admin.status === "Active"
+                                ? "text-red-600 hover:text-red-800 hover:bg-red-50"
+                                : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
+                            }`}
+                          >
+                            {admin.status === "Active" ? "Suspend" : "Restore"}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* ── Modals ── */}
@@ -217,7 +221,6 @@ export default function AdminsPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setModal(null)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
 
-            {/* Create admin modal */}
             {modal.type === "create" && (
               <div className="p-6">
                 <h3 className="text-lg font-extrabold text-slate-800 mb-1">Create Admin Account</h3>
@@ -254,26 +257,29 @@ export default function AdminsPage() {
                       ))}
                     </select>
                   </div>
-                  <div className="p-3 bg-violet-50 rounded-xl">
-                    <p className="text-xs font-bold text-violet-700 mb-1">Permissions for {newAdmin.role}:</p>
-                    <ul className="space-y-0.5">
-                      {ROLE_PERMISSIONS[newAdmin.role].map((p) => (
-                        <li key={p} className="text-xs text-violet-600 flex items-center gap-1.5">
-                          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
-                          {p}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  {rolePerms[newAdmin.role] && (
+                    <div className="p-3 bg-violet-50 rounded-xl">
+                      <p className="text-xs font-bold text-violet-700 mb-1">Permissions for {newAdmin.role}:</p>
+                      <ul className="space-y-0.5">
+                        {rolePerms[newAdmin.role].map((p) => (
+                          <li key={p} className="text-xs text-violet-600 flex items-center gap-1.5">
+                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                            {p}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-3 mt-6">
                   <button onClick={() => setModal(null)} className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancel</button>
-                  <button onClick={createAdmin} className="flex-1 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold transition-colors">Create Account</button>
+                  <button onClick={createAdmin} disabled={submitting} className="flex-1 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">
+                    {submitting ? "Creating…" : "Create Account"}
+                  </button>
                 </div>
               </div>
             )}
 
-            {/* Deactivate modal */}
             {modal.type === "deactivate" && (
               <div className="p-6">
                 <div className="w-12 h-12 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
@@ -292,7 +298,7 @@ export default function AdminsPage() {
                 <div className="flex gap-3">
                   <button onClick={() => setModal(null)} className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancel</button>
                   <button
-                    onClick={() => toggleStatus(modal.admin.id)}
+                    onClick={() => toggleStatus(modal.admin)}
                     className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-colors ${
                       modal.admin.status === "Active" ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700"
                     }`}
@@ -303,14 +309,15 @@ export default function AdminsPage() {
               </div>
             )}
 
-            {/* Permissions modal */}
             {modal.type === "permissions" && (
               <div className="p-6">
                 <h3 className="text-lg font-extrabold text-slate-800 mb-1">{modal.admin.name}</h3>
-                <p className="text-sm text-slate-400 mb-4">{modal.admin.email} · <span className={`font-semibold ${roleColor[modal.admin.role]} px-1.5 py-0.5 rounded-md text-xs`}>{modal.admin.role}</span></p>
+                <p className="text-sm text-slate-400 mb-4">
+                  {modal.admin.email} · <span className={`font-semibold ${roleColor[modal.admin.role]} px-1.5 py-0.5 rounded-md text-xs`}>{modal.admin.role}</span>
+                </p>
                 <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Granted Permissions</p>
                 <ul className="space-y-2">
-                  {ROLE_PERMISSIONS[modal.admin.role].map((perm) => (
+                  {(rolePerms[modal.admin.role] ?? modal.admin.permissions).map((perm) => (
                     <li key={perm} className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl">
                       <div className="w-6 h-6 rounded-lg bg-violet-100 flex items-center justify-center shrink-0">
                         <svg className="w-3.5 h-3.5 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
