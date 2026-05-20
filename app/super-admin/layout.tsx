@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+interface AdminProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  permissions: string[];
+}
 
 type NavItem = {
   label: string;
@@ -104,6 +112,15 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [admin, setAdmin] = useState<AdminProfile | null>(null);
+
+  useEffect(() => {
+    if (pathname === "/super-admin/login") return;
+    fetch("/api/auth/super-admin/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data) setAdmin(data); })
+      .catch(() => {});
+  }, [pathname]);
 
   // Login page renders without the sidebar shell
   if (pathname === "/super-admin/login") {
@@ -115,6 +132,13 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
     router.push("/super-admin/login");
     router.refresh();
   }
+
+  const initials = admin?.name
+    ? admin.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
+    : "SA";
+  const displayName = admin?.name ?? "Super Admin";
+  const displayRole = admin?.role ?? "Loading…";
+  const displayEmail = admin?.email ?? "";
 
   const pageLabel = pathname === "/super-admin"
     ? "Dashboard"
@@ -213,11 +237,11 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         <div className="px-3 pb-4 pt-3 border-t border-white/5 shrink-0 space-y-2">
           <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/5">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0" style={{ background: "linear-gradient(135deg, #7c3aed, #4f46e5)" }}>
-              SA
+              {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-200 truncate">Super Admin</p>
-              <p className="text-xs truncate" style={{ color: "#7c3aed" }}>Full Platform Access</p>
+              <p className="text-sm font-semibold text-slate-200 truncate">{displayName}</p>
+              <p className="text-xs truncate" style={{ color: "#7c3aed" }}>{displayEmail || displayRole}</p>
             </div>
             <span className="w-2 h-2 bg-green-400 rounded-full shrink-0 ring-2 ring-green-400/20" />
           </div>
@@ -275,8 +299,12 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
             </button>
             {/* Avatar */}
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm" style={{ background: "linear-gradient(135deg, #7c3aed, #4f46e5)" }}>
-              SA
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm cursor-default"
+              style={{ background: "linear-gradient(135deg, #7c3aed, #4f46e5)" }}
+              title={displayName}
+            >
+              {initials}
             </div>
           </div>
         </header>
