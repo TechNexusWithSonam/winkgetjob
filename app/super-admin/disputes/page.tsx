@@ -62,8 +62,9 @@ export default function DisputesPage() {
       .then((res) => {
         setDisputes(res.data ?? []);
         if (res.counts) setCounts(res.counts);
-        setLoading(false);
-      });
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => { loadDisputes(); }, [loadDisputes]);

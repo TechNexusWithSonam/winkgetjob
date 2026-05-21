@@ -64,11 +64,13 @@ export default function AdminsPage() {
     Promise.all([
       fetch("/api/super-admin/admins").then((r) => r.json()),
       fetch("/api/super-admin/admins/roles").then((r) => r.json()),
-    ]).then(([adminsRes, rolesRes]) => {
-      setAdmins(adminsRes.data ?? []);
-      setRolePerms(rolesRes.roles ?? {});
-      setLoading(false);
-    });
+    ])
+      .then(([adminsRes, rolesRes]) => {
+        setAdmins(adminsRes.data ?? []);
+        setRolePerms(rolesRes.roles ?? {});
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
@@ -87,16 +89,21 @@ export default function AdminsPage() {
   async function createAdmin() {
     if (!newAdmin.name || !newAdmin.email) return;
     setSubmitting(true);
-    const res = await fetch("/api/super-admin/admins", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newAdmin),
-    });
-    const created = await res.json();
-    setAdmins((prev) => [created, ...prev]);
-    setNewAdmin({ name: "", email: "", role: "Moderator" });
-    setModal(null);
-    setSubmitting(false);
+    try {
+      const res = await fetch("/api/super-admin/admins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newAdmin),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        setAdmins((prev) => [created, ...prev]);
+        setNewAdmin({ name: "", email: "", role: "Moderator" });
+        setModal(null);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (

@@ -80,8 +80,9 @@ export default function PaymentControlPage() {
       .then((res) => {
         setContracts(res.data ?? []);
         if (res.summary) setSummary(res.summary);
-        setLoading(false);
-      });
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const loadTransactions = useCallback(() => {
@@ -90,7 +91,9 @@ export default function PaymentControlPage() {
     if (txFilter !== "All") params.set("type", txFilter);
     fetch(`/api/super-admin/payments/transactions?${params}`)
       .then((r) => r.json())
-      .then((res) => { setTransactions(res.data ?? []); setTxLoading(false); });
+      .then((res) => { setTransactions(res.data ?? []); })
+      .catch(() => {})
+      .finally(() => setTxLoading(false));
   }, [txFilter]);
 
   useEffect(() => { loadContracts(); }, [loadContracts]);

@@ -1,8 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+
+interface AdminProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  permissions: string[];
+}
 
 type NavItem = {
   label: string;
@@ -33,7 +41,6 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Admin Accounts",
         href: "/super-admin/admins",
-        badge: 4,
         iconD: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z",
       },
       {
@@ -62,7 +69,6 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Disputes",
         href: "/super-admin/disputes",
-        badge: 7,
         danger: true,
         iconD: "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
       },
@@ -102,7 +108,40 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [admin, setAdmin] = useState<AdminProfile | null>(null);
+  const [navBadges, setNavBadges] = useState({ adminCount: 0, openDisputeCount: 0 });
+
+  useEffect(() => {
+    if (pathname === "/super-admin/login") return;
+    fetch("/api/auth/super-admin/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data) setAdmin(data); })
+      .catch(() => {});
+    fetch("/api/super-admin/nav-badges")
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (data) setNavBadges(data); })
+      .catch(() => {});
+  }, [pathname]);
+
+  // Login page renders without the sidebar shell
+  if (pathname === "/super-admin/login") {
+    return <>{children}</>;
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/super-admin/logout", { method: "POST" });
+    router.push("/super-admin/login");
+    router.refresh();
+  }
+
+  const initials = admin?.name
+    ? admin.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
+    : "SA";
+  const displayName = admin?.name ?? "Super Admin";
+  const displayRole = admin?.role ?? "Loading…";
+  const displayEmail = admin?.email ?? "";
 
   const pageLabel = pathname === "/super-admin"
     ? "Dashboard"
@@ -180,15 +219,18 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                         <NavIcon d={item.iconD} />
                       </span>
                       <span className="flex-1">{item.label}</span>
-                      {item.badge !== undefined && (
-                        <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
-                          active
-                            ? item.danger ? "bg-red-500 text-white" : "bg-violet-600 text-white"
-                            : item.danger ? "bg-red-500/20 text-red-400" : "bg-white/10 text-slate-300"
-                        }`}>
-                          {item.badge}
-                        </span>
-                      )}
+                      {(item.href === "/super-admin/admins" || item.href === "/super-admin/disputes") && (() => {
+                        const count = item.href === "/super-admin/admins" ? navBadges.adminCount : navBadges.openDisputeCount;
+                        return count > 0 ? (
+                          <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
+                            active
+                              ? item.danger ? "bg-red-500 text-white" : "bg-violet-600 text-white"
+                              : item.danger ? "bg-red-500/20 text-red-400" : "bg-white/10 text-slate-300"
+                          }`}>
+                            {count}
+                          </span>
+                        ) : null;
+                      })()}
                     </Link>
                   );
                 })}
@@ -197,18 +239,27 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
           ))}
         </nav>
 
-        {/* Admin profile tile */}
-        <div className="px-3 pb-4 pt-3 border-t border-white/5 shrink-0">
+        {/* Admin profile tile + logout */}
+        <div className="px-3 pb-4 pt-3 border-t border-white/5 shrink-0 space-y-2">
           <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/5">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0" style={{ background: "linear-gradient(135deg, #7c3aed, #4f46e5)" }}>
-              SA
+              {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-200 truncate">Super Admin</p>
-              <p className="text-xs truncate" style={{ color: "#7c3aed" }}>Full Platform Access</p>
+              <p className="text-sm font-semibold text-slate-200 truncate">{displayName}</p>
+              <p className="text-xs truncate" style={{ color: "#7c3aed" }}>{displayEmail || displayRole}</p>
             </div>
             <span className="w-2 h-2 bg-green-400 rounded-full shrink-0 ring-2 ring-green-400/20" />
           </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 border border-red-500/20 hover:border-red-500/40 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Log off session
+          </button>
         </div>
       </aside>
 
@@ -254,8 +305,12 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
             </button>
             {/* Avatar */}
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm" style={{ background: "linear-gradient(135deg, #7c3aed, #4f46e5)" }}>
-              SA
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm cursor-default"
+              style={{ background: "linear-gradient(135deg, #7c3aed, #4f46e5)" }}
+              title={displayName}
+            >
+              {initials}
             </div>
           </div>
         </header>

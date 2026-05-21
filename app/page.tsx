@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Navbar from "./components/Navbar";
 
 const categories = [
   { name: "Web Development", slug: "web-development", icon: "💻", count: "12,400+ freelancers", bg: "bg-blue-50", text: "text-blue-600" },
@@ -43,63 +44,32 @@ const steps = [
 export default function Home() {
   return (
     <div className="min-h-screen bg-white font-sans">
-      {/* ── Navbar ── */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-sm">W</span>
-              </div>
-              <span className="text-xl font-extrabold text-gray-900">
-                Wink<span className="text-green-600">GetJob</span>
-              </span>
-            </div>
-
-            <nav className="hidden md:flex items-center gap-8">
-              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/hire-talent" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
-              <Link href="/about" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">About Us</Link>
-              <Link href="/blog" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Blog</Link>
-              <Link href="/contact" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Contact</Link>
-            </nav>
-
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">
-                Sign In
-              </Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">
-                Post a Job
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* ── Hero ── */}
-      <section className="bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-16 pb-24 overflow-hidden">
+      <section className="bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-10 pb-16 sm:pt-16 sm:pb-24 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
             {/* Left */}
             <div>
-              <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-sm font-medium px-4 py-2 rounded-full mb-6">
-                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+              <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full mb-6">
+                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse shrink-0"></span>
                 Trusted by 50,000+ businesses across India
               </div>
 
-              <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 leading-tight mb-5">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 leading-tight mb-5">
                 Find the right
                 <span className="text-green-600 block">freelancer</span>
                 for your job
               </h1>
 
-              <p className="text-lg text-gray-500 mb-8 leading-relaxed max-w-md">
+              <p className="text-base sm:text-lg text-gray-500 mb-8 leading-relaxed max-w-md">
                 Hire hourly, weekly, or long-term professionals — fast and hassle-free.
                 Connect with top talent across 200+ skills.
               </p>
 
               {/* Search Bar */}
-              <div className="bg-white rounded-2xl shadow-lg shadow-gray-100 border border-gray-100 p-2 mb-8">
+              <div className="bg-white rounded-2xl shadow-lg shadow-gray-100 border border-gray-100 p-2 mb-6 sm:mb-8">
                 <div className="flex flex-col sm:flex-row gap-2">
                   <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
                     <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -112,7 +82,7 @@ export default function Home() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 rounded-xl min-w-[155px]">
+                  <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 rounded-xl sm:min-w-[150px]">
                     <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                     </svg>
@@ -125,7 +95,7 @@ export default function Home() {
                     </select>
                   </div>
 
-                  <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 rounded-xl min-w-[140px]">
+                  <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 rounded-xl sm:min-w-[130px]">
                     <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -140,7 +110,7 @@ export default function Home() {
                     </select>
                   </div>
 
-                  <Link href="/jobs" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2">
+                  <Link href="/jobs" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors whitespace-nowrap flex items-center justify-center gap-2">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
@@ -154,7 +124,7 @@ export default function Home() {
                 {["React Developer", "UI Designer", "Content Writer", "SEO Expert"].map((tag) => (
                   <button
                     key={tag}
-                    className="text-sm text-green-700 bg-green-50 hover:bg-green-100 px-3 py-1 rounded-full transition-colors"
+                    className="text-xs sm:text-sm text-green-700 bg-green-50 hover:bg-green-100 px-3 py-1 rounded-full transition-colors"
                   >
                     {tag}
                   </button>
@@ -162,15 +132,13 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right — floating cards */}
+            {/* Right — floating cards (desktop only) */}
             <div className="relative hidden lg:block">
               <div className="relative w-full h-[500px] bg-gradient-to-br from-green-100 to-emerald-50 rounded-3xl overflow-hidden">
-                {/* Decorative blobs */}
                 <div className="absolute top-8 right-8 w-24 h-24 bg-green-200 rounded-full opacity-40"></div>
                 <div className="absolute bottom-12 left-8 w-14 h-14 bg-emerald-300 rounded-full opacity-30"></div>
                 <div className="absolute top-1/2 right-1/3 w-8 h-8 bg-green-400 rounded-full opacity-20"></div>
 
-                {/* Person + laptop SVG */}
                 <div className="absolute inset-0 flex items-center justify-center">
                   <svg viewBox="0 0 300 280" className="w-72 h-72" fill="none">
                     <rect x="40" y="200" width="220" height="12" rx="6" fill="#d1fae5" />
@@ -255,7 +223,7 @@ export default function Home() {
           </div>
 
           {/* Stats row */}
-          <div className="mt-16 flex gap-10 flex-wrap">
+          <div className="mt-10 sm:mt-16 grid grid-cols-2 sm:flex sm:flex-wrap gap-6 sm:gap-10">
             {[
               { value: "50K+", label: "Freelancers" },
               { value: "200+", label: "Skills Listed" },
@@ -263,7 +231,7 @@ export default function Home() {
               { value: "4.9★", label: "Avg. Rating" },
             ].map((stat) => (
               <div key={stat.label}>
-                <p className="text-2xl font-extrabold text-gray-900">{stat.value}</p>
+                <p className="text-xl sm:text-2xl font-extrabold text-gray-900">{stat.value}</p>
                 <p className="text-sm text-gray-400 mt-0.5">{stat.label}</p>
               </div>
             ))}
@@ -272,16 +240,16 @@ export default function Home() {
       </section>
 
       {/* ── Trusted By ── */}
-      <section className="py-10 border-y border-gray-100 bg-gray-50">
+      <section className="py-8 sm:py-10 border-y border-gray-100 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-6">
+          <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-5 sm:mb-6">
             Trusted by leading companies
           </p>
-          <div className="flex items-center justify-center gap-10 flex-wrap">
+          <div className="flex items-center justify-center gap-5 sm:gap-10 flex-wrap">
             {["Infosys", "Wipro", "Razorpay", "PhonePe", "Zomato", "Swiggy", "Meesho"].map((company) => (
               <span
                 key={company}
-                className="text-lg font-extrabold text-gray-300 tracking-tight hover:text-gray-500 transition-colors cursor-pointer select-none"
+                className="text-base sm:text-lg font-extrabold text-gray-300 tracking-tight hover:text-gray-500 transition-colors cursor-pointer select-none"
               >
                 {company}
               </span>
@@ -291,32 +259,32 @@ export default function Home() {
       </section>
 
       {/* ── Categories ── */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-extrabold text-gray-900 mb-3">Browse by Category</h2>
-            <p className="text-gray-400 text-lg max-w-xl mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-3">Browse by Category</h2>
+            <p className="text-gray-400 text-base sm:text-lg max-w-xl mx-auto">
               Find skilled professionals across every domain — from tech to creative.
             </p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             {categories.map((cat) => (
               <Link
                 key={cat.name}
                 href={`/freelancers?category=${cat.slug}`}
-                className="group bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-lg hover:border-green-200 hover:-translate-y-1 transition-all duration-200"
+                className="group bg-white border border-gray-100 rounded-2xl p-4 sm:p-6 hover:shadow-lg hover:border-green-200 hover:-translate-y-1 transition-all duration-200"
               >
-                <div className={`w-12 h-12 rounded-xl ${cat.bg} flex items-center justify-center text-2xl mb-4`}>
+                <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${cat.bg} flex items-center justify-center text-xl sm:text-2xl mb-3 sm:mb-4`}>
                   {cat.icon}
                 </div>
-                <h3 className="font-semibold text-gray-800 text-sm mb-1 group-hover:text-green-700 transition-colors">
+                <h3 className="font-semibold text-gray-800 text-xs sm:text-sm mb-1 group-hover:text-green-700 transition-colors">
                   {cat.name}
                 </h3>
                 <p className="text-xs text-gray-400">{cat.count}</p>
               </Link>
             ))}
           </div>
-          <div className="text-center mt-8">
+          <div className="text-center mt-6 sm:mt-8">
             <Link href="/hire-talent" className="text-green-600 font-semibold text-sm border border-green-200 px-6 py-3 rounded-xl hover:bg-green-50 transition-colors inline-block">
               View All Categories →
             </Link>
@@ -325,22 +293,22 @@ export default function Home() {
       </section>
 
       {/* ── Features ── */}
-      <section className="py-20 bg-gradient-to-br from-green-600 to-emerald-700">
+      <section className="py-12 sm:py-20 bg-gradient-to-br from-green-600 to-emerald-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-extrabold text-white mb-3">Why Choose WinkGetJob?</h2>
-            <p className="text-green-100 text-lg max-w-xl mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Why Choose WinkGetJob?</h2>
+            <p className="text-green-100 text-base sm:text-lg max-w-xl mx-auto">
               Built for India&apos;s growing gig economy — protecting and empowering both clients and freelancers.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {features.map((feat) => (
               <div
                 key={feat.title}
-                className="bg-white/10 border border-white/20 rounded-2xl p-6 hover:bg-white/20 transition-all duration-200"
+                className="bg-white/10 border border-white/20 rounded-2xl p-5 sm:p-6 hover:bg-white/20 transition-all duration-200"
               >
-                <div className="text-3xl mb-4">{feat.icon}</div>
-                <h3 className="text-white font-semibold text-base mb-2">{feat.title}</h3>
+                <div className="text-3xl mb-3 sm:mb-4">{feat.icon}</div>
+                <h3 className="text-white font-semibold text-sm sm:text-base mb-2">{feat.title}</h3>
                 <p className="text-green-100 text-sm leading-relaxed">{feat.desc}</p>
               </div>
             ))}
@@ -349,26 +317,26 @@ export default function Home() {
       </section>
 
       {/* ── How It Works ── */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-extrabold text-gray-900 mb-3">How It Works</h2>
-            <p className="text-gray-400 text-lg">Get started in minutes</p>
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-3">How It Works</h2>
+            <p className="text-gray-400 text-base sm:text-lg">Get started in minutes</p>
           </div>
-          <div className="grid md:grid-cols-3 gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-10">
             {steps.map((s, idx) => (
               <div key={s.step} className="relative text-center">
                 {idx < 2 && (
-                  <div className="hidden md:block absolute top-10 left-3/4 w-1/2 h-0.5 bg-gradient-to-r from-green-200 to-transparent z-0"></div>
+                  <div className="hidden sm:block absolute top-10 left-3/4 w-1/2 h-0.5 bg-gradient-to-r from-green-200 to-transparent z-0"></div>
                 )}
                 <div className="relative z-10">
-                  <div className="w-20 h-20 mx-auto bg-green-50 border-2 border-green-200 rounded-2xl flex items-center justify-center text-3xl mb-4">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-green-50 border-2 border-green-200 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl mb-4">
                     {s.icon}
                   </div>
                   <span className="inline-block bg-green-600 text-white text-xs font-bold px-2.5 py-1 rounded-full mb-3">
                     {s.step}
                   </span>
-                  <h3 className="font-bold text-lg text-gray-900 mb-2">{s.title}</h3>
+                  <h3 className="font-bold text-base sm:text-lg text-gray-900 mb-2">{s.title}</h3>
                   <p className="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">{s.desc}</p>
                 </div>
               </div>
@@ -378,19 +346,19 @@ export default function Home() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="py-20 bg-gray-900">
+      <section className="py-12 sm:py-20 bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
             {/* For clients */}
-            <div className="bg-gradient-to-br from-green-500 to-emerald-600 rounded-3xl p-10 text-white relative overflow-hidden">
+            <div className="bg-gradient-to-br from-green-500 to-emerald-600 rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-48 h-48 bg-white/10 rounded-full"></div>
               <div className="relative z-10">
-                <div className="text-4xl mb-4">🚀</div>
-                <h3 className="text-2xl font-extrabold mb-3">Start Hiring Today</h3>
+                <div className="text-3xl sm:text-4xl mb-4">🚀</div>
+                <h3 className="text-xl sm:text-2xl font-extrabold mb-3">Start Hiring Today</h3>
                 <p className="text-green-100 mb-6 text-sm leading-relaxed max-w-xs">
                   Post your first job for free and connect with India&apos;s top freelancers in minutes.
                 </p>
-                <ul className="space-y-2 mb-8">
+                <ul className="space-y-2 mb-6 sm:mb-8">
                   {["Free to post jobs", "Verified freelancers only", "Pay only when satisfied"].map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm">
                       <svg className="w-4 h-4 text-green-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -407,15 +375,15 @@ export default function Home() {
             </div>
 
             {/* For freelancers */}
-            <div className="bg-white/5 border border-white/10 rounded-3xl p-10 text-white relative overflow-hidden">
+            <div className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-48 h-48 bg-white/5 rounded-full"></div>
               <div className="relative z-10">
-                <div className="text-4xl mb-4">💼</div>
-                <h3 className="text-2xl font-extrabold mb-3">Find Work Now</h3>
+                <div className="text-3xl sm:text-4xl mb-4">💼</div>
+                <h3 className="text-xl sm:text-2xl font-extrabold mb-3">Find Work Now</h3>
                 <p className="text-gray-400 mb-6 text-sm leading-relaxed max-w-xs">
                   Join 50,000+ freelancers earning on their own terms. Build your profile and get hired today.
                 </p>
-                <ul className="space-y-2 mb-8">
+                <ul className="space-y-2 mb-6 sm:mb-8">
                   {["Build your portfolio", "Set your own rates", "Get paid on time, every time"].map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm text-gray-300">
                       <svg className="w-4 h-4 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -435,9 +403,9 @@ export default function Home() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="bg-gray-950 text-gray-400 py-14">
+      <footer className="bg-gray-950 text-gray-400 py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8 sm:mb-10">
             <div className="col-span-2 md:col-span-1">
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
@@ -481,7 +449,7 @@ export default function Home() {
 
           <div className="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <p>© 2026 WinkGetJob. All rights reserved.</p>
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-4 sm:gap-6 flex-wrap justify-center">
               <Link href="/privacy-policy" className="hover:text-green-400 transition-colors">Privacy Policy</Link>
               <Link href="/terms-of-service" className="hover:text-green-400 transition-colors">Terms of Service</Link>
               <Link href="/support" className="hover:text-green-400 transition-colors">Support</Link>

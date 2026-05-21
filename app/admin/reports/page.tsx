@@ -5,12 +5,8 @@ import { useAdminRole, type AdminRole } from "../admin-context";
 
 type ReportType = "User Growth" | "Job Activity" | "Dispute Summary" | "Transaction Overview" | "Financial Revenue" | "Moderation Activity" | "Content Flags" | "Escrow Status";
 
-interface ReportDef {
-  id: ReportType;
-  desc: string;
-  roles: AdminRole[];
-  category: string;
-}
+interface ReportDef { id: ReportType; desc: string; roles: AdminRole[]; category: string; }
+interface ReportData { headers: string[]; rows: string[][]; }
 
 const REPORT_CATALOG: ReportDef[] = [
   { id: "User Growth", desc: "New registrations, role distribution, and churn over time", roles: ["Admin", "Moderator"], category: "Platform" },
@@ -23,113 +19,40 @@ const REPORT_CATALOG: ReportDef[] = [
   { id: "Content Flags", desc: "Flagged users, flagged listings, and moderator actions", roles: ["Moderator"], category: "Operations" },
 ];
 
-const MOCK_DATA: Record<ReportType, { headers: string[]; rows: string[][] }> = {
-  "User Growth": {
-    headers: ["Week", "Freelancers", "Employers", "Total", "Growth"],
-    rows: [
-      ["W14 (Apr 1–7)", "218", "89", "307", "+8.2%"],
-      ["W15 (Apr 8–14)", "241", "102", "343", "+11.7%"],
-      ["W16 (Apr 15–21)", "197", "78", "275", "-19.8%"],
-      ["W17 (Apr 22–28)", "263", "115", "378", "+37.5%"],
-      ["W18 (Apr 29–May 5)", "312", "131", "443", "+17.2%"],
-    ],
-  },
-  "Job Activity": {
-    headers: ["Category", "Posted", "Applications", "Filled", "Fill Rate"],
-    rows: [
-      ["React / Frontend", "89", "1,204", "71", "79.8%"],
-      ["Node.js / Backend", "67", "943", "54", "80.6%"],
-      ["Mobile Dev", "45", "612", "38", "84.4%"],
-      ["Data / ML", "34", "287", "21", "61.8%"],
-      ["Design / UI-UX", "29", "534", "26", "89.7%"],
-    ],
-  },
-  "Dispute Summary": {
-    headers: ["Month", "Opened", "Resolved", "Escalated", "Avg Days"],
-    rows: [
-      ["January 2026", "12", "10", "2", "3.4"],
-      ["February 2026", "9", "9", "0", "2.8"],
-      ["March 2026", "15", "11", "4", "5.1"],
-      ["April 2026", "11", "8", "3", "4.7"],
-      ["May 2026 (partial)", "7", "2", "2", "—"],
-    ],
-  },
-  "Transaction Overview": {
-    headers: ["Month", "Funded (₹)", "Released (₹)", "Refunded (₹)", "Net"],
-    rows: [
-      ["January 2026", "₹82,40,000", "₹68,20,000", "₹4,80,000", "₹77,60,000"],
-      ["February 2026", "₹91,10,000", "₹79,50,000", "₹2,20,000", "₹88,90,000"],
-      ["March 2026", "₹1,04,80,000", "₹95,10,000", "₹6,40,000", "₹98,40,000"],
-      ["April 2026", "₹1,12,60,000", "₹1,03,40,000", "₹5,80,000", "₹1,06,80,000"],
-    ],
-  },
-  "Financial Revenue": {
-    headers: ["Month", "Fee Revenue (₹)", "Starter Subs", "Pro Subs", "Enterprise"],
-    rows: [
-      ["January 2026", "₹2,06,000", "1,240", "318", "12"],
-      ["February 2026", "₹2,27,750", "1,290", "341", "14"],
-      ["March 2026", "₹2,62,000", "1,360", "378", "17"],
-      ["April 2026", "₹2,81,500", "1,420", "401", "19"],
-    ],
-  },
-  "Escrow Status": {
-    headers: ["Status", "Contracts", "Amount (₹)", "Avg Age", "Action Required"],
-    rows: [
-      ["Held", "34", "₹1,84,20,000", "12 days", "None"],
-      ["Pending Release", "8", "₹28,40,000", "5 days", "Verification"],
-      ["On Hold", "3", "₹2,38,000", "22 days", "Dispute review"],
-      ["Disputed", "2", "₹5,44,000", "18 days", "Super Admin"],
-    ],
-  },
-  "Moderation Activity": {
-    headers: ["Admin", "Role", "Disputes Handled", "Flags Raised", "Notes Added"],
-    rows: [
-      ["Priya Mehta", "Admin", "8", "5", "23"],
-      ["Karan Kapoor", "Moderator", "12", "9", "41"],
-      ["Rohan Verma", "Finance", "0", "3", "7"],
-    ],
-  },
-  "Content Flags": {
-    headers: ["Flag Type", "Count", "Resolved", "Pending", "Escalated"],
-    rows: [
-      ["Suspicious Job Listing", "14", "11", "2", "1"],
-      ["Fake Profile", "8", "6", "1", "1"],
-      ["Spam Proposal", "22", "22", "0", "0"],
-      ["Inappropriate Content", "5", "3", "2", "0"],
-    ],
-  },
-};
-
 const categoryColor: Record<string, string> = {
   Platform: "bg-sky-100 text-sky-700",
   Operations: "bg-amber-100 text-amber-700",
   Finance: "bg-emerald-100 text-emerald-700",
 };
 
-const accentBg: Record<AdminRole, string> = {
-  Admin: "bg-sky-50", Moderator: "bg-amber-50", Finance: "bg-emerald-50",
-};
-const accentBtn: Record<AdminRole, string> = {
-  Admin: "bg-sky-600 hover:bg-sky-700", Moderator: "bg-amber-600 hover:bg-amber-700", Finance: "bg-emerald-600 hover:bg-emerald-700",
-};
-const accentColor: Record<AdminRole, string> = {
-  Admin: "text-sky-600", Moderator: "text-amber-600", Finance: "text-emerald-600",
-};
+const accentBg: Record<AdminRole, string> = { Admin: "bg-sky-50", Moderator: "bg-amber-50", Finance: "bg-emerald-50" };
+const accentBtn: Record<AdminRole, string> = { Admin: "bg-sky-600 hover:bg-sky-700", Moderator: "bg-amber-600 hover:bg-amber-700", Finance: "bg-emerald-600 hover:bg-emerald-700" };
+const accentColor: Record<AdminRole, string> = { Admin: "text-sky-600", Moderator: "text-amber-600", Finance: "text-emerald-600" };
 
 export default function ReportsPage() {
   const { role, can } = useAdminRole();
   const [activeReport, setActiveReport] = useState<ReportType | null>(null);
+  const [reportData, setReportData] = useState<ReportData | null>(null);
   const [generating, setGenerating] = useState(false);
 
   const permitted = REPORT_CATALOG.filter((r) => r.roles.includes(role));
   const restricted = REPORT_CATALOG.filter((r) => !r.roles.includes(role));
 
-  function generate(reportId: ReportType) {
+  async function generate(reportId: ReportType) {
     setGenerating(true);
-    setTimeout(() => {
-      setActiveReport(reportId);
+    setActiveReport(reportId);
+    setReportData(null);
+    try {
+      const res = await fetch(`/api/admin/reports/${encodeURIComponent(reportId)}`);
+      if (res.ok) {
+        const json = await res.json();
+        setReportData(json.data ?? null);
+      }
+    } catch {
+      // leave reportData null — show empty state
+    } finally {
       setGenerating(false);
-    }, 800);
+    }
   }
 
   if (!can("reports.view")) {
@@ -144,8 +67,6 @@ export default function ReportsPage() {
     );
   }
 
-  const reportData = activeReport ? MOCK_DATA[activeReport] : null;
-
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
@@ -155,7 +76,7 @@ export default function ReportsPage() {
             Generate reports within your access scope · {permitted.length} of {REPORT_CATALOG.length} report types available
           </p>
         </div>
-        {activeReport && (
+        {activeReport && reportData && (
           <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm shrink-0">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
             Export CSV
@@ -164,9 +85,8 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
-        {/* Report catalog */}
+        {/* Catalog */}
         <div className="xl:col-span-2 space-y-4">
-          {/* Permitted */}
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100">
               <h2 className="font-bold text-slate-800">Available Reports</h2>
@@ -174,16 +94,8 @@ export default function ReportsPage() {
             </div>
             <div className="p-3 space-y-1">
               {permitted.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => generate(r.id)}
-                  className={`w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl transition-colors group ${
-                    activeReport === r.id ? `${accentBg[role]} border border-slate-200` : "hover:bg-slate-50"
-                  }`}
-                >
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    activeReport === r.id ? "bg-white shadow-sm" : "bg-slate-100"
-                  }`}>
+                <button key={r.id} onClick={() => generate(r.id)} className={`w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl transition-colors group ${activeReport === r.id ? `${accentBg[role]} border border-slate-200` : "hover:bg-slate-50"}`}>
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${activeReport === r.id ? "bg-white shadow-sm" : "bg-slate-100"}`}>
                     <svg className={`w-4 h-4 ${activeReport === r.id ? accentColor[role] : "text-slate-500"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
@@ -195,15 +107,12 @@ export default function ReportsPage() {
                     </div>
                     <p className="text-xs text-slate-400 truncate mt-0.5">{r.desc}</p>
                   </div>
-                  {generating && activeReport === null ? null : (
-                    <svg className={`w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity ${accentColor[role]}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  )}
+                  <svg className={`w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity ${accentColor[role]}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Restricted */}
           {restricted.length > 0 && (
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100">
@@ -230,7 +139,7 @@ export default function ReportsPage() {
           )}
         </div>
 
-        {/* Report output */}
+        {/* Output */}
         <div className="xl:col-span-3">
           {generating ? (
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center py-24">
@@ -245,7 +154,7 @@ export default function ReportsPage() {
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h2 className="font-bold text-slate-800">{activeReport}</h2>
-                  <p className="text-xs text-slate-400 mt-0.5">Generated 7 May 2026 · {role} access scope</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Generated 20 May 2026 · {role} access scope</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${categoryColor[REPORT_CATALOG.find(r => r.id === activeReport)!.category]}`}>
@@ -298,9 +207,9 @@ export default function ReportsPage() {
             </div>
             <ul className="divide-y divide-slate-50">
               {[
-                { name: "Dispute Summary", by: "Karan Kapoor", date: "6 May 2026", role: "Moderator" },
-                { name: "Transaction Overview", by: "Rohan Verma", date: "5 May 2026", role: "Finance" },
-                { name: "User Growth", by: "Priya Mehta", date: "4 May 2026", role: "Admin" },
+                { name: "Dispute Summary", by: "Karan Kapoor", date: "19 May 2026", role: "Moderator" },
+                { name: "Transaction Overview", by: "Rohan Verma", date: "18 May 2026", role: "Finance" },
+                { name: "User Growth", by: "Priya Mehta", date: "17 May 2026", role: "Admin" },
               ].map((r, i) => (
                 <li key={i} className="flex items-center justify-between px-5 py-3">
                   <div>
