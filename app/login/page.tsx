@@ -9,16 +9,35 @@ export default function LoginPage() {
   const [role, setRole] = useState<Role>("seeker");
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ email: "", password: "", remember: false });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value, type, checked } = e.target;
     setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // TODO: connect to auth API
-    alert(`Login as ${role === "seeker" ? "Job Seeker" : "Employer"} — ${form.email}`);
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: form.email, password: form.password, role }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setError(data.error?.message || "Invalid credentials. Please try again.");
+      } else {
+        window.location.href = role === "employer" ? "/employer" : "/dashboard";
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -161,12 +180,17 @@ export default function LoginPage() {
                 <span className="text-sm text-gray-600">Remember me for 30 days</span>
               </label>
 
+              {error && (
+                <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>
+              )}
+
               {/* Submit */}
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200"
+                disabled={loading}
+                className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {role === "seeker" ? "Sign in as Job Seeker" : "Sign in as Employer"}
+                {loading ? "Signing in…" : role === "seeker" ? "Sign in as Job Seeker" : "Sign in as Employer"}
               </button>
             </form>
 

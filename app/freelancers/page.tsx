@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import Navbar from "../components/Navbar";
 
 type Category = "Web Development" | "UI/UX Design" | "Digital Marketing" | "Content Writing" | "Mobile App Dev" | "Data Science" | "Video Editing" | "SEO & SEM" | "Graphic Design";
 type RateRange = { label: string; min: number; max: number };
-type Availability = "Available" | "Busy";
 type ExperienceLevel = "Entry" | "Mid" | "Senior" | "Expert";
 
 interface Freelancer {
@@ -29,20 +29,10 @@ interface Freelancer {
   successRate: number;
 }
 
-const FREELANCERS: Freelancer[] = [
-  { id: 1, name: "Ayesha Siddiqui", role: "Senior React Developer", initials: "AS", avatarColor: "bg-gradient-to-br from-purple-400 to-purple-600", rating: 5.0, reviews: 128, rate: 2500, category: "Web Development", skills: ["React", "Next.js", "TypeScript", "Redux"], available: true, location: "Mumbai", experience: "Senior", bio: "5+ years building production React apps for startups and enterprises. Specializing in Next.js, TypeScript, and performance optimization.", completedJobs: 87, successRate: 100 },
-  { id: 2, name: "Rahul Mehta", role: "UI/UX Designer", initials: "RM", avatarColor: "bg-gradient-to-br from-blue-400 to-blue-600", rating: 4.9, reviews: 94, rate: 1800, category: "UI/UX Design", skills: ["Figma", "Adobe XD", "Prototyping", "User Research"], available: true, location: "Bangalore", experience: "Senior", bio: "Product designer with 6 years of experience creating intuitive digital experiences for B2B and B2C products.", completedJobs: 63, successRate: 98 },
-  { id: 3, name: "Priya Sharma", role: "Full Stack Developer", initials: "PS", avatarColor: "bg-gradient-to-br from-emerald-400 to-emerald-600", rating: 4.8, reviews: 76, rate: 2200, category: "Web Development", skills: ["Node.js", "React", "MongoDB", "AWS"], available: false, location: "Delhi", experience: "Senior", bio: "Full-stack developer specializing in MERN stack. Love building scalable APIs and clean frontend architectures.", completedJobs: 52, successRate: 97 },
-  { id: 4, name: "Vikram Nair", role: "Data Scientist", initials: "VN", avatarColor: "bg-gradient-to-br from-cyan-500 to-cyan-700", rating: 4.9, reviews: 61, rate: 3000, category: "Data Science", skills: ["Python", "TensorFlow", "SQL", "Pandas"], available: true, location: "Hyderabad", experience: "Expert", bio: "Data scientist with 8 years in ML and analytics. Experience in fintech, healthcare, and e-commerce domains.", completedJobs: 44, successRate: 99 },
-  { id: 5, name: "Sneha Kapoor", role: "Content Strategist", initials: "SK", avatarColor: "bg-gradient-to-br from-pink-400 to-pink-600", rating: 4.7, reviews: 89, rate: 800, category: "Content Writing", skills: ["Copywriting", "SEO Writing", "Content Strategy", "Blogging"], available: true, location: "Pune", experience: "Mid", bio: "Content strategist helping SaaS and e-commerce brands grow organic traffic through strategic content.", completedJobs: 114, successRate: 96 },
-  { id: 6, name: "Arjun Patel", role: "React Native Developer", initials: "AP", avatarColor: "bg-gradient-to-br from-orange-400 to-orange-600", rating: 4.8, reviews: 53, rate: 2000, category: "Mobile App Dev", skills: ["React Native", "iOS", "Android", "Firebase"], available: true, location: "Ahmedabad", experience: "Mid", bio: "Mobile developer with 4 years building cross-platform apps. Published 12+ apps on Play Store and App Store.", completedJobs: 38, successRate: 98 },
-  { id: 7, name: "Meera Iyer", role: "Digital Marketing Specialist", initials: "MI", avatarColor: "bg-gradient-to-br from-yellow-500 to-orange-500", rating: 4.6, reviews: 71, rate: 1200, category: "Digital Marketing", skills: ["Google Ads", "Meta Ads", "Analytics", "Email Marketing"], available: false, location: "Chennai", experience: "Mid", bio: "Performance marketer with expertise in paid ads and growth hacking. Managed ₹2Cr+ in ad spend.", completedJobs: 56, successRate: 95 },
-  { id: 8, name: "Kabir Singh", role: "DevOps Engineer", initials: "KS", avatarColor: "bg-gradient-to-br from-indigo-500 to-indigo-700", rating: 4.9, reviews: 47, rate: 3500, category: "Web Development", skills: ["AWS", "Kubernetes", "Docker", "Terraform"], available: true, location: "Bangalore", experience: "Expert", bio: "DevOps architect with 7 years in cloud infrastructure. AWS certified with Kubernetes and Terraform expertise.", completedJobs: 31, successRate: 100 },
-  { id: 9, name: "Divya Reddy", role: "Graphic Designer", initials: "DR", avatarColor: "bg-gradient-to-br from-rose-400 to-rose-600", rating: 4.7, reviews: 102, rate: 900, category: "Graphic Design" as Category, skills: ["Illustrator", "Photoshop", "Branding", "Logo Design"], available: true, location: "Hyderabad", experience: "Mid", bio: "Brand designer creating impactful visual identities for 50+ companies. Specialist in logo design and brand guidelines.", completedJobs: 97, successRate: 97 },
-  { id: 10, name: "Sanjay Kumar", role: "SEO Specialist", initials: "SK", avatarColor: "bg-gradient-to-br from-teal-500 to-teal-700", rating: 4.5, reviews: 66, rate: 1000, category: "SEO & SEM", skills: ["On-page SEO", "Link Building", "Ahrefs", "Technical SEO"], available: true, location: "Jaipur", experience: "Mid", bio: "SEO expert helping businesses rank on page 1 for competitive keywords. 5 years of white-hat SEO experience.", completedJobs: 73, successRate: 93 },
-  { id: 11, name: "Riya Desai", role: "Video Editor", initials: "RD", avatarColor: "bg-gradient-to-br from-red-400 to-red-600", rating: 4.8, reviews: 58, rate: 1100, category: "Video Editing", skills: ["Premiere Pro", "After Effects", "Color Grading", "Motion Graphics"], available: false, location: "Mumbai", experience: "Mid", bio: "Video editor specializing in brand videos, YouTube content, and social media reels. 200+ projects delivered.", completedJobs: 89, successRate: 98 },
-  { id: 12, name: "Aditya Joshi", role: "Junior React Developer", initials: "AJ", avatarColor: "bg-gradient-to-br from-lime-500 to-green-600", rating: 4.3, reviews: 22, rate: 700, category: "Web Development", skills: ["React", "JavaScript", "CSS", "Bootstrap"], available: true, location: "Nagpur", experience: "Entry", bio: "Passionate junior developer with 1 year of experience in React and JavaScript. Quick learner and detail-oriented.", completedJobs: 18, successRate: 91 },
-];
+interface FilterMeta {
+  categoryCounts: Record<string, number>;
+  experienceCounts: Record<string, number>;
+}
 
 const RATE_RANGES: RateRange[] = [
   { label: "Under ₹1,000/hr", min: 0, max: 999 },
@@ -148,10 +138,31 @@ function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
   );
 }
 
+function FreelancerSkeleton() {
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse">
+      <div className="flex gap-4">
+        <div className="w-14 h-14 rounded-2xl bg-gray-200 shrink-0" />
+        <div className="flex-1 space-y-3">
+          <div className="h-4 bg-gray-200 rounded w-1/2" />
+          <div className="h-3 bg-gray-200 rounded w-1/3" />
+          <div className="h-3 bg-gray-200 rounded w-full" />
+          <div className="flex gap-2"><div className="h-6 bg-gray-200 rounded-lg w-16" /><div className="h-6 bg-gray-200 rounded-lg w-16" /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function FreelancersContent() {
   const searchParams = useSearchParams();
   const categorySlug = searchParams.get("category");
   const initialCategory = categorySlug ? CATEGORY_SLUG_MAP[categorySlug] : null;
+
+  const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [filterMeta, setFilterMeta] = useState<FilterMeta>({ categoryCounts: {}, experienceCounts: {} });
 
   const [selectedCategories, setSelectedCategories] = useState<Category[]>(initialCategory ? [initialCategory] : []);
   const [selectedRate, setSelectedRate] = useState<number | null>(null);
@@ -159,30 +170,38 @@ function FreelancersContent() {
   const [availableOnly, setAvailableOnly] = useState(false);
   const [sortBy, setSortBy] = useState<"rating" | "rate-low" | "rate-high" | "jobs">("rating");
 
+  const fetchFreelancers = useCallback(() => {
+    const params = new URLSearchParams();
+    if (selectedCategories.length) params.set("category", selectedCategories.join(","));
+    if (selectedRate !== null) {
+      params.set("rateMin", String(RATE_RANGES[selectedRate].min));
+      if (RATE_RANGES[selectedRate].max !== Infinity) params.set("rateMax", String(RATE_RANGES[selectedRate].max));
+    }
+    if (selectedExperience.length) params.set("experience", selectedExperience.join(","));
+    if (availableOnly) params.set("available", "true");
+    params.set("sortBy", sortBy);
+
+    setLoading(true);
+    fetch(`/api/v1/freelancers?${params}`)
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success) {
+          setFreelancers(res.data);
+          setTotal(res.pagination.total);
+          setFilterMeta(res.filterMeta);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy]);
+
+  useEffect(() => { fetchFreelancers(); }, [fetchFreelancers]);
+
   function toggleCategory(cat: Category) {
     setSelectedCategories((prev) => prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]);
   }
   function toggleExperience(lvl: ExperienceLevel) {
     setSelectedExperience((prev) => prev.includes(lvl) ? prev.filter((e) => e !== lvl) : [...prev, lvl]);
   }
-
-  const filtered = useMemo(() => {
-    let list = [...FREELANCERS];
-    if (selectedCategories.length > 0) list = list.filter((f) => selectedCategories.includes(f.category));
-    if (selectedRate !== null) {
-      const range = RATE_RANGES[selectedRate];
-      list = list.filter((f) => f.rate >= range.min && f.rate <= range.max);
-    }
-    if (selectedExperience.length > 0) list = list.filter((f) => selectedExperience.includes(f.experience));
-    if (availableOnly) list = list.filter((f) => f.available);
-    switch (sortBy) {
-      case "rate-low": list.sort((a, b) => a.rate - b.rate); break;
-      case "rate-high": list.sort((a, b) => b.rate - a.rate); break;
-      case "jobs": list.sort((a, b) => b.completedJobs - a.completedJobs); break;
-      default: list.sort((a, b) => b.rating - a.rating); break;
-    }
-    return list;
-  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy]);
 
   const activeFiltersCount = selectedCategories.length + (selectedRate !== null ? 1 : 0) + selectedExperience.length + (availableOnly ? 1 : 0);
 
@@ -195,27 +214,7 @@ function FreelancersContent() {
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-sm">W</span>
-              </div>
-              <span className="text-xl font-extrabold text-gray-900">Wink<span className="text-green-600">GetJob</span></span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-8">
-              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/hire-talent" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">Post a Job</Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Page Header */}
       <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white">
@@ -231,7 +230,7 @@ function FreelancersContent() {
             <div>
               <h1 className="text-3xl font-extrabold mb-1">{selectedCategories.length === 1 ? selectedCategories[0] : "Browse Freelancers"}</h1>
               <p className="text-slate-300 text-sm">
-                {filtered.length} freelancers found
+                {loading ? "Loading..." : `${total} freelancers found`}
                 {activeFiltersCount > 0 && <span className="ml-2 text-slate-400">· {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied</span>}
               </p>
             </div>
@@ -285,7 +284,7 @@ function FreelancersContent() {
                 <div className="space-y-0.5 max-h-52 overflow-y-auto">
                   {CATEGORIES.map((cat) => {
                     const checked = selectedCategories.includes(cat);
-                    const count = FREELANCERS.filter((f) => f.category === cat).length;
+                    const count = filterMeta.categoryCounts[cat];
                     return (
                       <label key={cat} className="flex items-center justify-between gap-3 cursor-pointer group py-1">
                         <div className="flex items-center gap-2.5">
@@ -324,7 +323,7 @@ function FreelancersContent() {
                 <div className="space-y-0.5">
                   {EXPERIENCE_LEVELS.map((lvl) => {
                     const checked = selectedExperience.includes(lvl);
-                    const count = FREELANCERS.filter((f) => f.experience === lvl).length;
+                    const count = filterMeta.experienceCounts[lvl];
                     return (
                       <label key={lvl} className="flex items-center justify-between gap-3 cursor-pointer group py-1">
                         <div className="flex items-center gap-2.5">
@@ -345,9 +344,13 @@ function FreelancersContent() {
 
           {/* Freelancer List */}
           <main className="flex-1 min-w-0">
-            {filtered.length > 0 ? (
+            {loading ? (
               <div className="space-y-4">
-                {filtered.map((f) => (
+                {[1, 2, 3].map((i) => <FreelancerSkeleton key={i} />)}
+              </div>
+            ) : freelancers.length > 0 ? (
+              <div className="space-y-4">
+                {freelancers.map((f) => (
                   <FreelancerCard key={f.id} freelancer={f} />
                 ))}
               </div>
