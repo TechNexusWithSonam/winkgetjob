@@ -38,6 +38,8 @@ export default function RegisterPage() {
   const [step, setStep] = useState<Step>(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [seeker, setSeeker] = useState<SeekerForm>({
     fullName: "", email: "", phone: "", password: "", confirm: "", skills: "", bio: "",
@@ -59,15 +61,38 @@ export default function RegisterPage() {
     setEmployer((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleNext(e: React.FormEvent) {
+  function handleNext(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStep(2);
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = role === "seeker" ? seeker : employer;
-    alert(`Account created as ${role === "seeker" ? "Job Seeker" : "Employer"}!\n${JSON.stringify(data, null, 2)}`);
+    setLoading(true);
+    setError("");
+    try {
+      const endpoint =
+        role === "seeker"
+          ? "/api/v1/auth/register/seeker"
+          : "/api/v1/auth/register/employer";
+      const body = role === "seeker" ? seeker : employer;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = role === "employer" ? "/employer" : "/dashboard";
+      } else {
+        setError(data.error?.message || "Registration failed. Please try again.");
+        setStep(1);
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const passwordsMatch =
@@ -303,14 +328,18 @@ export default function RegisterPage() {
                   🎉 You&apos;re almost there! Create your profile and start applying to jobs immediately.
                 </div>
 
+                {error && (
+                  <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>
+                )}
+
                 <div className="flex gap-3">
                   <button type="button" onClick={() => setStep(1)}
                     className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
                     ← Back
                   </button>
-                  <button type="submit"
-                    className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200">
-                    Create account
+                  <button type="submit" disabled={loading}
+                    className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200 disabled:opacity-60">
+                    {loading ? "Creating…" : "Create account"}
                   </button>
                 </div>
               </form>
@@ -452,14 +481,18 @@ export default function RegisterPage() {
                   🚀 Ready to post your first job? Create your account and start hiring in minutes.
                 </div>
 
+                {error && (
+                  <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>
+                )}
+
                 <div className="flex gap-3">
                   <button type="button" onClick={() => setStep(1)}
                     className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
                     ← Back
                   </button>
-                  <button type="submit"
-                    className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200">
-                    Create account
+                  <button type="submit" disabled={loading}
+                    className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200 disabled:opacity-60">
+                    {loading ? "Creating…" : "Create account"}
                   </button>
                 </div>
               </form>

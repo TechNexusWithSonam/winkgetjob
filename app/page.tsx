@@ -1,16 +1,6 @@
 import Link from "next/link";
 import Navbar from "./components/Navbar";
-
-const categories = [
-  { name: "Web Development", slug: "web-development", icon: "💻", count: "12,400+ freelancers", bg: "bg-blue-50", text: "text-blue-600" },
-  { name: "UI/UX Design", slug: "ui-ux-design", icon: "🎨", count: "8,200+ freelancers", bg: "bg-purple-50", text: "text-purple-600" },
-  { name: "Digital Marketing", slug: "digital-marketing", icon: "📈", count: "6,800+ freelancers", bg: "bg-orange-50", text: "text-orange-600" },
-  { name: "Content Writing", slug: "content-writing", icon: "✍️", count: "9,100+ freelancers", bg: "bg-pink-50", text: "text-pink-600" },
-  { name: "Mobile App Dev", slug: "mobile-app-dev", icon: "📱", count: "5,600+ freelancers", bg: "bg-green-50", text: "text-green-600" },
-  { name: "Data Science", slug: "data-science", icon: "📊", count: "4,300+ freelancers", bg: "bg-cyan-50", text: "text-cyan-600" },
-  { name: "Video Editing", slug: "video-editing", icon: "🎬", count: "3,700+ freelancers", bg: "bg-red-50", text: "text-red-600" },
-  { name: "SEO & SEM", slug: "seo-sem", icon: "🔍", count: "5,200+ freelancers", bg: "bg-yellow-50", text: "text-yellow-600" },
-];
+import { HOME_CATEGORIES, getPublicStats, getFeaturedFreelancers } from "./lib/data";
 
 const features = [
   {
@@ -41,7 +31,10 @@ const steps = [
   { step: "03", title: "Hire & Collaborate", desc: "Start working with your chosen freelancer under full payment protection.", icon: "🤝" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const stats = getPublicStats();
+  const categories = HOME_CATEGORIES;
+  const featuredFreelancers = getFeaturedFreelancers(4);
   return (
     <div className="min-h-screen bg-white font-sans">
       <Navbar />
@@ -225,10 +218,10 @@ export default function Home() {
           {/* Stats row */}
           <div className="mt-10 sm:mt-16 grid grid-cols-2 sm:flex sm:flex-wrap gap-6 sm:gap-10">
             {[
-              { value: "50K+", label: "Freelancers" },
-              { value: "200+", label: "Skills Listed" },
+              { value: `${(stats.totalFreelancers / 1000).toFixed(0)}K+`, label: "Freelancers" },
+              { value: `${stats.categoriesCount}+`, label: "Skills Listed" },
               { value: "₹0", label: "Posting Fee" },
-              { value: "4.9★", label: "Avg. Rating" },
+              { value: `${stats.avgRating}★`, label: "Avg. Rating" },
             ].map((stat) => (
               <div key={stat.label}>
                 <p className="text-xl sm:text-2xl font-extrabold text-gray-900">{stat.value}</p>

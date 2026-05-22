@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Navbar from "../components/Navbar";
 
 const contactInfo = [
   {
@@ -66,6 +67,9 @@ export default function ContactPage() {
     name: "", email: "", phone: "", department: "", subject: "", message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [ticketId, setTicketId] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -74,39 +78,33 @@ export default function ContactPage() {
     setForm((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitted(true);
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/v1/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setTicketId(data.ticketId ?? "");
+        setSubmitted(true);
+      } else {
+        setError(data.error?.message || "Failed to send message. Please try again.");
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <div className="min-h-screen bg-white font-sans">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-sm">W</span>
-              </div>
-              <span className="text-xl font-extrabold text-gray-900">
-                Wink<span className="text-green-600">GetJob</span>
-              </span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-8">
-              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/register" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
-              <Link href="/about" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">About Us</Link>
-              <Link href="/blog" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Blog</Link>
-              <Link href="/contact" className="text-sm font-semibold text-green-600 transition-colors">Contact</Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">Post a Job</Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Hero */}
       <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-16 border-b border-gray-100">
@@ -188,8 +186,13 @@ export default function ContactPage() {
                 <p className="text-gray-500 text-sm max-w-sm">
                   Thanks for reaching out, <span className="font-semibold">{form.name}</span>. We&apos;ll get back to you at <span className="font-semibold">{form.email}</span> within 4 business hours.
                 </p>
+                {ticketId && (
+                  <p className="text-xs text-gray-400 bg-white border border-gray-200 rounded-lg px-3 py-1.5">
+                    Ticket ID: <span className="font-mono font-semibold text-gray-600">{ticketId}</span>
+                  </p>
+                )}
                 <button
-                  onClick={() => { setSubmitted(false); setForm({ name: "", email: "", phone: "", department: "", subject: "", message: "" }); }}
+                  onClick={() => { setSubmitted(false); setTicketId(""); setForm({ name: "", email: "", phone: "", department: "", subject: "", message: "" }); }}
                   className="mt-2 text-sm font-semibold text-green-600 hover:underline"
                 >
                   Send another message
@@ -260,11 +263,16 @@ export default function ContactPage() {
                   <p className="text-right text-xs text-gray-400 mt-1">{form.message.length} / 1000</p>
                 </div>
 
+                {error && (
+                  <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200"
+                  disabled={loading}
+                  className="w-full py-3.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all shadow-sm shadow-green-200 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Send Message
+                  {loading ? "Sending…" : "Send Message"}
                 </button>
 
                 <p className="text-center text-xs text-gray-400">
