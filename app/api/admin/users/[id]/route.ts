@@ -1,6 +1,18 @@
 import { NextRequest } from "next/server";
 import { adminUsers } from "@/lib/admin/data";
 
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const user = adminUsers.find((u) => u.id === id);
+  if (!user) {
+    return Response.json({ error: { message: "User not found", status: 404 } }, { status: 404 });
+  }
+  return Response.json(user);
+}
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }

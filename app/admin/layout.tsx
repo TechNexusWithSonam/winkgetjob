@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AdminRoleProvider, useAdminRole, ROLE_PERMISSIONS, type AdminRole } from "./admin-context";
 
 type NavItem = {
@@ -47,7 +47,6 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Disputes",
         href: "/admin/disputes",
-        badge: 5,
         permission: "disputes.view",
         iconD: "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
       },
@@ -125,6 +124,18 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const { role, profile, can, setRole } = useAdminRole();
   const [open, setOpen] = useState(false);
   const [showRolePicker, setShowRolePicker] = useState(false);
+  const [disputeBadge, setDisputeBadge] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/disputes")
+      .then((r) => r.json())
+      .then((d) => {
+        const counts = d.counts ?? {};
+        const active = (counts["Open"] ?? 0) + (counts["Under Review"] ?? 0);
+        setDisputeBadge(active > 0 ? active : null);
+      })
+      .catch(() => {});
+  }, []);
 
   const pageLabel = pathname === "/admin" ? "Dashboard" : pathname.split("/").pop()?.replace(/-/g, " ") ?? "";
   const accessCount = NAV_GROUPS.flatMap((g) => g.items).filter((i) => can(i.permission)).length;
@@ -214,13 +225,16 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                         <NavIcon d={item.iconD} />
                       </span>
                       <span className="flex-1">{item.label}</span>
-                      {item.badge !== undefined && (
-                        <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
-                          active ? roleBadgeBg[role] : "bg-white/10 text-slate-300"
-                        }`}>
-                          {item.badge}
-                        </span>
-                      )}
+                      {(() => {
+                        const badge = item.href === "/admin/disputes" ? disputeBadge : item.badge;
+                        return badge != null ? (
+                          <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
+                            active ? roleBadgeBg[role] : "bg-white/10 text-slate-300"
+                          }`}>
+                            {badge}
+                          </span>
+                        ) : null;
+                      })()}
                     </Link>
                   );
                 })}

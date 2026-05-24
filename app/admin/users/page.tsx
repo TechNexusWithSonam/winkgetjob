@@ -65,6 +65,7 @@ export default function UsersPage() {
   const [filter, setFilter] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [viewUser, setViewUser] = useState<PlatformUser | null>(null);
+  const [viewLoading, setViewLoading] = useState(false);
   const [flagModal, setFlagModal] = useState<PlatformUser | null>(null);
   const [flagReason, setFlagReason] = useState("");
   const [confirmSuspend, setConfirmSuspend] = useState<PlatformUser | null>(null);
@@ -86,6 +87,17 @@ export default function UsersPage() {
   }, [filter, search]);
 
   useEffect(() => { loadData(); }, [loadData]);
+
+  async function openViewModal(id: string) {
+    setViewLoading(true);
+    setViewUser(null);
+    try {
+      const res = await fetch(`/api/admin/users/${id}`);
+      if (res.ok) setViewUser(await res.json());
+    } catch { /* leave null */ } finally {
+      setViewLoading(false);
+    }
+  }
 
   async function flagUser(id: string, reason: string) {
     const res = await fetch(`/api/admin/users/${id}`, {
@@ -236,7 +248,7 @@ export default function UsersPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
-                        <button onClick={() => setViewUser(u)} className="text-xs font-semibold text-slate-500 hover:bg-slate-100 px-2 py-1 rounded-lg transition-colors">View</button>
+                        <button onClick={() => openViewModal(u.id)} className="text-xs font-semibold text-slate-500 hover:bg-slate-100 px-2 py-1 rounded-lg transition-colors">View</button>
                         {canFlag && u.status === "Active" && (
                           <button onClick={() => { setFlagModal(u); setFlagReason(""); }} className="text-xs font-semibold text-amber-600 hover:bg-amber-50 px-2 py-1 rounded-lg transition-colors">Flag</button>
                         )}
@@ -263,47 +275,57 @@ export default function UsersPage() {
       </div>
 
       {/* View modal */}
-      {viewUser && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setViewUser(null)}>
+      {(viewLoading || viewUser) && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => { setViewUser(null); setViewLoading(false); }}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6">
-              <div className="flex items-start justify-between mb-5">
-                <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-white ${viewUser.role === "Freelancer" ? "bg-gradient-to-br from-sky-500 to-blue-600" : "bg-gradient-to-br from-violet-500 to-indigo-600"}`}>
-                    {viewUser.name.split(" ").map(n => n[0]).join("").slice(0, 2)}
-                  </div>
-                  <div>
-                    <p className="font-extrabold text-slate-800">{viewUser.name}</p>
-                    <p className="text-xs text-slate-400">{viewUser.email}</p>
-                  </div>
+            {viewLoading ? (
+              <div className="p-6 space-y-4">
+                <div className="flex items-center gap-3 mb-5">
+                  <Skeleton className="w-12 h-12 rounded-2xl" />
+                  <div className="flex-1 space-y-2"><Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-48" /></div>
                 </div>
-                <button onClick={() => setViewUser(null)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
+                <div className="grid grid-cols-2 gap-3">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { label: "User ID", val: viewUser.id },
-                  { label: "Role", val: viewUser.role },
-                  { label: "Status", val: viewUser.status },
-                  { label: "Joined", val: viewUser.joined },
-                  { label: "Last Active", val: viewUser.lastActive },
-                  { label: viewUser.role === "Freelancer" ? "Proposals" : "Jobs Posted", val: viewUser.jobsOrProposals.toString() },
-                ].map(({ label, val }) => (
-                  <div key={label} className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-xs text-slate-400 mb-0.5">{label}</p>
-                    <p className="text-sm font-semibold text-slate-800">{val}</p>
+            ) : viewUser ? (
+              <div className="p-6">
+                <div className="flex items-start justify-between mb-5">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-white ${viewUser.role === "Freelancer" ? "bg-gradient-to-br from-sky-500 to-blue-600" : "bg-gradient-to-br from-violet-500 to-indigo-600"}`}>
+                      {viewUser.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+                    </div>
+                    <div>
+                      <p className="font-extrabold text-slate-800">{viewUser.name}</p>
+                      <p className="text-xs text-slate-400">{viewUser.email}</p>
+                    </div>
                   </div>
-                ))}
-              </div>
-              {viewUser.flagReason && (
-                <div className="mt-3 p-3 bg-amber-50 border border-amber-100 rounded-xl">
-                  <p className="text-xs font-bold text-amber-700 mb-1">Flag Reason</p>
-                  <p className="text-xs text-amber-600">{viewUser.flagReason}</p>
+                  <button onClick={() => setViewUser(null)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400">
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
                 </div>
-              )}
-              <p className="mt-4 text-xs text-slate-400 text-center">Account deletion and permanent ban are restricted to Super Admin.</p>
-            </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { label: "User ID", val: viewUser.id },
+                    { label: "Role", val: viewUser.role },
+                    { label: "Status", val: viewUser.status },
+                    { label: "Joined", val: viewUser.joined },
+                    { label: "Last Active", val: viewUser.lastActive },
+                    { label: viewUser.role === "Freelancer" ? "Proposals" : "Jobs Posted", val: String(viewUser.jobsOrProposals) },
+                  ].map(({ label, val }) => (
+                    <div key={label} className="bg-slate-50 rounded-xl p-3">
+                      <p className="text-xs text-slate-400 mb-0.5">{label}</p>
+                      <p className="text-sm font-semibold text-slate-800">{val}</p>
+                    </div>
+                  ))}
+                </div>
+                {viewUser.flagReason && (
+                  <div className="mt-3 p-3 bg-amber-50 border border-amber-100 rounded-xl">
+                    <p className="text-xs font-bold text-amber-700 mb-1">Flag Reason</p>
+                    <p className="text-xs text-amber-600">{viewUser.flagReason}</p>
+                  </div>
+                )}
+                <p className="mt-4 text-xs text-slate-400 text-center">Account deletion and permanent ban are restricted to Super Admin.</p>
+              </div>
+            ) : null}
           </div>
         </div>
       )}
