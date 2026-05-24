@@ -64,6 +64,7 @@ export default function DisputesPage() {
   const [counts, setCounts] = useState<DisputeCounts>({ Open: 0, "Under Review": 0, Escalated: 0, Resolved: 0 });
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<Dispute | null>(null);
+  const [drawerLoading, setDrawerLoading] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [filterStatus, setFilterStatus] = useState<DisputeStatus | "All">("All");
@@ -83,6 +84,18 @@ export default function DisputesPage() {
   }, [filterStatus]);
 
   useEffect(() => { loadData(); }, [loadData]);
+
+  async function openDrawer(id: string) {
+    setDrawerLoading(true);
+    setActive(null);
+    setNoteText("");
+    try {
+      const res = await fetch(`/api/admin/disputes/${id}`);
+      if (res.ok) setActive(await res.json());
+    } catch { /* leave null */ } finally {
+      setDrawerLoading(false);
+    }
+  }
 
   async function doAction(id: string, action: "note" | "under_review" | "escalate", note?: string) {
     if (action === "note") setSavingNote(true);
@@ -181,7 +194,7 @@ export default function DisputesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <button onClick={() => { setActive(d); setNoteText(""); }} className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${accentColor[role]} hover:${accentBg[role]}`}>
+                      <button onClick={() => openDrawer(d.id)} className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${accentColor[role]} hover:${accentBg[role]}`}>
                         {canManage ? "Manage" : "View"}
                       </button>
                     </td>
@@ -194,9 +207,20 @@ export default function DisputesPage() {
       </div>
 
       {/* Detail drawer */}
-      {active && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-end" onClick={() => setActive(null)}>
+      {(drawerLoading || active) && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-end" onClick={() => { setActive(null); setDrawerLoading(false); }}>
           <div className="h-full w-full max-w-lg bg-white shadow-2xl flex flex-col overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            {drawerLoading && (
+              <div className="flex-1 p-6 space-y-4">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="space-y-2"><Skeleton className="h-6 w-24" /><Skeleton className="h-4 w-48" /></div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">{[...Array(2)].map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
+                <Skeleton className="h-20" />
+                <Skeleton className="h-24" />
+              </div>
+            )}
+            {!drawerLoading && active && (
             <div className={`px-6 py-5 border-b border-slate-100 ${active.escalated ? "bg-red-50" : "bg-white"}`}>
               <div className="flex items-start justify-between">
                 <div>
@@ -266,6 +290,7 @@ export default function DisputesPage() {
                 </div>
               )}
             </div>
+            )}
           </div>
         </div>
       )}
