@@ -142,7 +142,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {loading ? [...Array(4)].map((_, i) => <Skeleton key={i} className="h-32" />) : (
           STAT_META.map((m) => {
-            const val = stats ? (stats as Record<string, number>)[m.key] ?? 0 : 0;
+            const val = stats ? (stats as unknown as Record<string, number>)[m.key] ?? 0 : 0;
             return (
               <div key={m.key} className={`${m.bg} rounded-2xl p-5 border border-white shadow-sm`}>
                 <div className="flex items-start justify-between mb-4">
