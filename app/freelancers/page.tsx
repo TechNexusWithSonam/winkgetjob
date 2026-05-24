@@ -107,8 +107,8 @@ function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
             ))}
           </div>
 
-          <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-50">
-            <div className="flex items-center gap-4">
+          <div className="mt-4 pt-4 border-t border-gray-50">
+            <div className="flex items-center justify-between mb-3">
               <div>
                 <span className="text-lg font-extrabold text-gray-900">₹{freelancer.rate.toLocaleString()}</span>
                 <span className="text-sm text-gray-400">/hr</span>
@@ -120,13 +120,13 @@ function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
             <div className="flex gap-2">
               <Link
                 href={`/freelancers/${freelancer.id}`}
-                className="text-sm font-semibold text-green-600 border border-green-200 px-4 py-2 rounded-xl hover:bg-green-50 transition-colors"
+                className="flex-1 text-center text-sm font-semibold text-green-600 border border-green-200 px-4 py-2 rounded-xl hover:bg-green-50 transition-colors"
               >
                 View Profile
               </Link>
               <Link
                 href={`/freelancers/${freelancer.id}`}
-                className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors"
+                className="flex-1 text-center text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors"
               >
                 Hire Me
               </Link>
@@ -169,6 +169,7 @@ function FreelancersContent() {
   const [selectedExperience, setSelectedExperience] = useState<ExperienceLevel[]>([]);
   const [availableOnly, setAvailableOnly] = useState(false);
   const [sortBy, setSortBy] = useState<"rating" | "rate-low" | "rate-high" | "jobs">("rating");
+  const [showMobileFilter, setShowMobileFilter] = useState(false);
 
   const fetchFreelancers = useCallback(() => {
     const params = new URLSearchParams();
@@ -235,7 +236,14 @@ function FreelancersContent() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-sm text-slate-300 whitespace-nowrap">Sort by:</span>
+              <button
+                onClick={() => setShowMobileFilter(true)}
+                className="lg:hidden flex items-center gap-2 bg-white/15 border border-white/30 text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-white/25 transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+                Filters{activeFiltersCount > 0 && ` (${activeFiltersCount})`}
+              </button>
+              <span className="text-sm text-slate-300 whitespace-nowrap hidden sm:block">Sort by:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
@@ -367,6 +375,103 @@ function FreelancersContent() {
           </main>
         </div>
       </div>
+      {/* Mobile filter bottom sheet */}
+      {showMobileFilter && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setShowMobileFilter(false)} />
+          <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+              <h2 className="font-bold text-gray-900">Filters</h2>
+              <div className="flex items-center gap-3">
+                {activeFiltersCount > 0 && (
+                  <button onClick={clearAll} className="text-xs text-green-600 font-semibold hover:text-green-700">
+                    Clear all ({activeFiltersCount})
+                  </button>
+                )}
+                <button onClick={() => setShowMobileFilter(false)} className="text-gray-400 hover:text-gray-600 p-1">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+            <div className="overflow-y-auto flex-1">
+              <div className="px-5 py-4 border-b border-gray-50">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Availability</h3>
+                <label className="flex items-center gap-3 cursor-pointer group py-1">
+                  <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors shrink-0 ${availableOnly ? "bg-green-600 border-green-600" : "border-gray-300"}`}>
+                    {availableOnly && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                  </div>
+                  <span className={`text-sm ${availableOnly ? "text-gray-900 font-medium" : "text-gray-600"}`}>Available Now Only</span>
+                  <input type="checkbox" checked={availableOnly} onChange={() => setAvailableOnly((v) => !v)} className="sr-only" />
+                </label>
+              </div>
+              <div className="px-5 py-4 border-b border-gray-50">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Category</h3>
+                <div className="space-y-0.5">
+                  {CATEGORIES.map((cat) => {
+                    const checked = selectedCategories.includes(cat);
+                    const count = filterMeta.categoryCounts[cat];
+                    return (
+                      <label key={cat} className="flex items-center justify-between gap-3 cursor-pointer py-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors shrink-0 ${checked ? "bg-green-600 border-green-600" : "border-gray-300"}`}>
+                            {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                          </div>
+                          <span className={`text-sm ${checked ? "text-gray-900 font-medium" : "text-gray-600"}`}>{cat}</span>
+                        </div>
+                        <span className="text-xs text-gray-400">{count}</span>
+                        <input type="checkbox" checked={checked} onChange={() => toggleCategory(cat)} className="sr-only" />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="px-5 py-4 border-b border-gray-50">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Hourly Rate</h3>
+                <div className="space-y-1">
+                  {RATE_RANGES.map((range, idx) => (
+                    <label key={idx} className="flex items-center gap-3 cursor-pointer py-2">
+                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${selectedRate === idx ? "border-green-600 bg-green-600" : "border-gray-300"}`}>
+                        {selectedRate === idx && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
+                      </div>
+                      <span className={`text-sm ${selectedRate === idx ? "text-gray-900 font-medium" : "text-gray-600"}`}>{range.label}</span>
+                      <input type="radio" name="rate-mobile" checked={selectedRate === idx} onChange={() => setSelectedRate(selectedRate === idx ? null : idx)} className="sr-only" />
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="px-5 py-4">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Experience Level</h3>
+                <div className="space-y-0.5">
+                  {EXPERIENCE_LEVELS.map((lvl) => {
+                    const checked = selectedExperience.includes(lvl);
+                    const count = filterMeta.experienceCounts[lvl];
+                    return (
+                      <label key={lvl} className="flex items-center justify-between gap-3 cursor-pointer py-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors shrink-0 ${checked ? "bg-green-600 border-green-600" : "border-gray-300"}`}>
+                            {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                          </div>
+                          <span className={`text-sm ${checked ? "text-gray-900 font-medium" : "text-gray-600"}`}>{lvl}</span>
+                        </div>
+                        <span className="text-xs text-gray-400">{count}</span>
+                        <input type="checkbox" checked={checked} onChange={() => toggleExperience(lvl)} className="sr-only" />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <div className="px-5 py-4 border-t border-gray-100 shrink-0">
+              <button
+                onClick={() => setShowMobileFilter(false)}
+                className="w-full py-3 bg-green-600 text-white rounded-xl font-semibold text-sm hover:bg-green-700 transition-colors"
+              >
+                Show {total} Freelancers
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

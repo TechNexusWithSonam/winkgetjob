@@ -367,7 +367,7 @@ export default function FreelancerProfilePage() {
   const relatedFreelancers = FREELANCERS.filter((f) => f.id !== freelancer.id && f.category === freelancer.category).slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans">
+    <div className="min-h-screen bg-gray-50 font-sans pb-24 lg:pb-0">
       {/* Navbar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -382,9 +382,12 @@ export default function FreelancerProfilePage() {
               <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
               <Link href="/hire-talent" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
             </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">Post a Job</Link>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link href="/login" className="hidden sm:block text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
+              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-4 sm:px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors whitespace-nowrap">
+                <span className="hidden sm:inline">Post a Job</span>
+                <span className="sm:hidden">Post Job</span>
+              </Link>
             </div>
           </div>
         </div>
@@ -411,12 +414,21 @@ export default function FreelancerProfilePage() {
           <div className="lg:col-span-2 space-y-6">
             {/* Profile Header */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex gap-5">
-                <div className={`w-20 h-20 rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-xl shrink-0`}>
-                  {freelancer.initials}
+              <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
+                <div className="flex items-start gap-4 sm:block">
+                  <div className={`w-20 h-20 rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-xl shrink-0`}>
+                    {freelancer.initials}
+                  </div>
+                  <div className="sm:hidden flex-1 min-w-0">
+                    <h1 className="text-xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
+                    <p className="text-gray-500 text-sm mt-0.5">{freelancer.role}</p>
+                    <span className={`inline-flex mt-2 text-xs font-semibold px-3 py-1.5 rounded-full ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                      {freelancer.available ? "Available" : "Currently Busy"}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="hidden sm:flex items-start justify-between gap-2">
                     <div>
                       <h1 className="text-2xl font-extrabold text-gray-900">{freelancer.name}</h1>
                       <p className="text-gray-500 text-base">{freelancer.role}</p>
@@ -426,7 +438,7 @@ export default function FreelancerProfilePage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-4 mt-3 flex-wrap">
+                  <div className="flex items-center gap-3 sm:gap-4 mt-3 flex-wrap">
                     <div className="flex items-center gap-1.5">
                       <StarRating rating={freelancer.rating} size="md" />
                       <span className="font-bold text-gray-900">{freelancer.rating}</span>
@@ -438,18 +450,18 @@ export default function FreelancerProfilePage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-gray-50">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-50">
                     <div>
                       <p className="text-xs text-gray-400">Jobs Done</p>
-                      <p className="font-extrabold text-gray-900 text-lg">{freelancer.completedJobs}</p>
+                      <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.completedJobs}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-400">Success Rate</p>
-                      <p className="font-extrabold text-gray-900 text-lg">{freelancer.successRate}%</p>
+                      <p className="text-xs text-gray-400">Success</p>
+                      <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.successRate}%</p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-400">Response Time</p>
-                      <p className="font-extrabold text-gray-900 text-base">{freelancer.responseTime}</p>
+                      <p className="text-xs text-gray-400">Response</p>
+                      <p className="font-extrabold text-gray-900 text-sm sm:text-base">{freelancer.responseTime}</p>
                     </div>
                   </div>
                 </div>
@@ -634,6 +646,32 @@ export default function FreelancerProfilePage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Mobile sticky hire bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-white border-t border-gray-100 shadow-xl px-4 py-3 flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-gray-400">Hourly Rate</p>
+          <p className="text-base font-extrabold text-gray-900">
+            ₹{freelancer.rate.toLocaleString()}
+            <span className="text-sm font-normal text-gray-400">/hr</span>
+          </p>
+        </div>
+        <button
+          onClick={() => setSaved((v) => !v)}
+          className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
+        >
+          <svg className="w-5 h-5" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+        </button>
+        <button
+          onClick={() => freelancer.available && setShowHireModal(true)}
+          disabled={!freelancer.available}
+          className={`px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 transition-all ${freelancer.available ? "bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200" : "bg-gray-100 text-gray-400 cursor-not-allowed"}`}
+        >
+          {freelancer.available ? "Hire Me" : "Unavailable"}
+        </button>
       </div>
 
       {showHireModal && (
