@@ -221,6 +221,7 @@ export default function DisputesPage() {
               </div>
             )}
             {!drawerLoading && active && (
+            <>
             <div className={`px-6 py-5 border-b border-slate-100 ${active.escalated ? "bg-red-50" : "bg-white"}`}>
               <div className="flex items-start justify-between">
                 <div>
@@ -290,7 +291,7 @@ export default function DisputesPage() {
                 </div>
               )}
             </div>
-            )}
+            </>)}
           </div>
         </div>
       )}
