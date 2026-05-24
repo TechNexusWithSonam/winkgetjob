@@ -2,75 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+interface NavBadges { myJobs: number; proposals: number; reviews: number; workTracking: number; messages: number; }
 
 interface NavItem {
   label: string;
   href: string;
   exact?: boolean;
-  badge?: number;
+  badgeKey?: keyof NavBadges;
   iconD: string | string[];
 }
 
 const NAVIGATION: NavItem[] = [
-  {
-    label: "Dashboard",
-    href: "/dashboard",
-    exact: true,
-    iconD: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
-  },
-  {
-    label: "My Jobs",
-    href: "/dashboard/jobs",
-    badge: 3,
-    iconD: "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
-  },
-  {
-    label: "Proposals",
-    href: "/dashboard/proposals",
-    badge: 7,
-    iconD: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
-  },
-  {
-    label: "Earnings",
-    href: "/dashboard/earnings",
-    iconD: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-  },
-  {
-    label: "Reviews",
-    href: "/dashboard/reviews",
-    badge: 3,
-    iconD: "M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z",
-  },
-  {
-    label: "Work Tracking",
-    href: "/dashboard/work-tracking",
-    badge: 1,
-    iconD: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
-  },
-  {
-    label: "Messages",
-    href: "/dashboard/messages",
-    badge: 5,
-    iconD: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
-  },
-  {
-    label: "Settings",
-    href: "/dashboard/settings",
-    iconD: [
-      "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z",
-      "M15 12a3 3 0 11-6 0 3 3 0 016 0z",
-    ],
-  },
+  { label: "Dashboard", href: "/dashboard", exact: true, iconD: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
+  { label: "My Jobs", href: "/dashboard/jobs", badgeKey: "myJobs", iconD: "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" },
+  { label: "Proposals", href: "/dashboard/proposals", badgeKey: "proposals", iconD: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
+  { label: "Earnings", href: "/dashboard/earnings", iconD: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
+  { label: "Reviews", href: "/dashboard/reviews", badgeKey: "reviews", iconD: "M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" },
+  { label: "Work Tracking", href: "/dashboard/work-tracking", badgeKey: "workTracking", iconD: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" },
+  { label: "Messages", href: "/dashboard/messages", badgeKey: "messages", iconD: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" },
+  { label: "Settings", href: "/dashboard/settings", iconD: ["M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z", "M15 12a3 3 0 11-6 0 3 3 0 016 0z"] },
 ];
 
 function NavIcon({ d }: { d: string | string[] }) {
   const paths = Array.isArray(d) ? d : [d];
   return (
     <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-      {paths.map((p, i) => (
-        <path key={i} strokeLinecap="round" strokeLinejoin="round" d={p} />
-      ))}
+      {paths.map((p, i) => <path key={i} strokeLinecap="round" strokeLinejoin="round" d={p} />)}
     </svg>
   );
 }
@@ -83,65 +42,58 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, proposals: 0, reviews: 0, workTracking: 0, messages: 0 });
+  const [userName, setUserName] = useState("Rahul Sharma");
+  const [userTitle, setUserTitle] = useState("React Developer");
+
+  useEffect(() => {
+    fetch("/api/user/dashboard")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.navBadges) setBadges(d.navBadges);
+      })
+      .catch(() => {});
+    fetch("/api/user/settings")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.profile?.fullName) setUserName(d.profile.fullName);
+        if (d.profile?.title) setUserTitle(d.profile.title);
+      })
+      .catch(() => {});
+  }, []);
+
+  const initials = userName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
     <div className="flex min-h-screen bg-gray-50 font-sans">
-      {/* Mobile overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+      {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-      {/* ── Sidebar ── */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white flex flex-col border-r border-gray-100 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:shadow-none shadow-xl ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        {/* Logo */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white flex flex-col border-r border-gray-100 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:shadow-none shadow-xl ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="h-16 flex items-center px-5 border-b border-gray-100 shrink-0">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center shrink-0">
               <span className="text-white font-extrabold text-sm">W</span>
             </div>
-            <span className="text-lg font-extrabold text-gray-900">
-              Wink<span className="text-green-600">GetJob</span>
-            </span>
+            <span className="text-lg font-extrabold text-gray-900">Wink<span className="text-green-600">GetJob</span></span>
           </Link>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider px-3 mb-3">Main Menu</p>
           {NAVIGATION.map((item) => {
             const active = isActive(pathname, item.href, item.exact);
+            const badge = item.badgeKey ? badges[item.badgeKey] : undefined;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group ${
-                  active
-                    ? "bg-green-50 text-green-700"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`}
-              >
-                {active && (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-green-600 rounded-full" />
-                )}
+              <Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)}
+                className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group ${active ? "bg-green-50 text-green-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`}>
+                {active && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-green-600 rounded-full" />}
                 <span className={active ? "text-green-600" : "text-gray-400 group-hover:text-gray-600 transition-colors"}>
                   <NavIcon d={item.iconD} />
                 </span>
                 <span className="flex-1">{item.label}</span>
-                {item.badge !== undefined && (
-                  <span
-                    className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
-                      active ? "bg-green-600 text-white" : "bg-gray-100 text-gray-500"
-                    }`}
-                  >
-                    {item.badge}
+                {badge !== undefined && badge > 0 && (
+                  <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${active ? "bg-green-600 text-white" : "bg-gray-100 text-gray-500"}`}>
+                    {badge}
                   </span>
                 )}
               </Link>
@@ -149,23 +101,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           })}
         </nav>
 
-        {/* Profile preview at bottom */}
         <div className="px-3 pb-4 pt-3 border-t border-gray-100 shrink-0">
-          <Link
-            href="/dashboard/profile"
-            onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${
-              pathname === "/dashboard/profile"
-                ? "bg-green-50"
-                : "hover:bg-gray-50"
-            }`}
-          >
+          <Link href="/dashboard/profile" onClick={() => setSidebarOpen(false)}
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${pathname === "/dashboard/profile" ? "bg-green-50" : "hover:bg-gray-50"}`}>
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm">
-              RS
+              {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate">Rahul Sharma</p>
-              <p className="text-xs text-gray-400 truncate">React Developer</p>
+              <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
+              <p className="text-xs text-gray-400 truncate">{userTitle.split(" ").slice(0, 3).join(" ")}</p>
             </div>
             <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -174,14 +118,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
-      {/* ── Main Area ── */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top bar */}
         <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shrink-0">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-          >
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -193,40 +132,32 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
-                <span className="font-medium text-gray-800 capitalize">
-                  {pathname.split("/").pop()?.replace("-", " ")}
-                </span>
+                <span className="font-medium text-gray-800 capitalize">{pathname.split("/").pop()?.replace("-", " ")}</span>
               </>
             )}
           </div>
-
           <div className="flex items-center gap-2">
-            {/* Search */}
             <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </button>
-            {/* Notifications */}
             <button className="relative p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
               </svg>
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
+              {(badges.messages + badges.reviews + badges.workTracking) > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
+              )}
             </button>
-            {/* Avatar */}
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-              RS
+              {initials}
             </div>
           </div>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-          {children}
-        </main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">{children}</main>
 
-        {/* Footer */}
         <footer className="border-t border-gray-100 bg-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-xs text-gray-400">© 2026 WinkGetJob Technologies Pvt. Ltd.</p>
           <div className="flex items-center gap-5">

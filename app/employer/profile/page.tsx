@@ -1,35 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 
-/* ── Static data ── */
+interface CompanyProfile {
+  name: string;
+  initials: string;
+  category: string;
+  subCategory: string;
+  type: string;
+  size: string;
+  founded: string;
+  headOffice: string;
+  website: string;
+  followers: number;
+  about: string;
+  services: string[];
+}
 
-const COMPANY = {
-  name: "TechVision Pvt Ltd",
-  initials: "TV",
-  category: "Software Products & SaaS",
-  subCategory: "B2B Technology",
-  type: "Pvt Ltd",
-  size: "51–200",
-  founded: "2019",
-  headOffice: "Bangalore, Karnataka, India",
-  website: "techvision.co.in",
-  followers: 1284,
-  about:
-    "TechVision Pvt Ltd is a Bangalore-based product company building next-generation B2B SaaS tools for the Indian SME market. Founded in 2019, we serve 500+ businesses with our suite of ERP, CRM, and analytics solutions. We partner with talented freelancers for product development, design, and content — offering long-term engagements, competitive compensation, and a culture of creative freedom.",
+const DEFAULT_COMPANY: CompanyProfile = {
+  name: "", initials: "TV", category: "", subCategory: "", type: "Pvt Ltd",
+  size: "", founded: "", headOffice: "", website: "", followers: 0, about: "", services: [],
 };
-
-const SERVICES = [
-  "SaaS Development",
-  "ERP Solutions",
-  "CRM Integration",
-  "Mobile App Development",
-  "UI/UX Design",
-  "Data Analytics",
-  "Cloud Infrastructure",
-  "API Development",
-];
 
 const SOCIAL_LINKS = [
   {
@@ -356,15 +348,15 @@ function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "md" }) {
 
 /* ── Edit Profile Modal ── */
 
-function EditProfileModal({ onClose }: { onClose: () => void }) {
-  const [name, setName] = useState(COMPANY.name);
-  const [category, setCategory] = useState(COMPANY.category);
-  const [size, setSize] = useState(COMPANY.size);
-  const [location, setLocation] = useState(COMPANY.headOffice);
-  const [website, setWebsite] = useState(COMPANY.website);
-  const [about, setAbout] = useState(COMPANY.about);
+function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; company: CompanyProfile; onSave: (updated: CompanyProfile) => void; }) {
+  const [name, setName] = useState(company.name);
+  const [category, setCategory] = useState(company.category);
+  const [size, setSize] = useState(company.size);
+  const [location, setLocation] = useState(company.headOffice);
+  const [website, setWebsite] = useState(company.website);
+  const [about, setAbout] = useState(company.about);
   const [serviceInput, setServiceInput] = useState("");
-  const [services, setServices] = useState([...SERVICES]);
+  const [services, setServices] = useState([...company.services]);
   const [saved, setSaved] = useState(false);
 
   function addService() {
@@ -378,6 +370,13 @@ function EditProfileModal({ onClose }: { onClose: () => void }) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const updated: CompanyProfile = { ...company, name, category, size, headOffice: location, website, about, services };
+    fetch("/api/employer/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ company: updated, services }),
+    }).catch(() => {});
+    onSave(updated);
     setSaved(true);
     setTimeout(onClose, 1200);
   }
@@ -493,10 +492,22 @@ function EditProfileModal({ onClose }: { onClose: () => void }) {
 /* ── Main Page ── */
 
 export default function EmployerProfilePage() {
+  const [company, setCompany] = useState<CompanyProfile>(DEFAULT_COMPANY);
   const [activeTab, setActiveTab] = useState<"jobs" | "reviews">("jobs");
   const [followed, setFollowed] = useState(false);
   const [postLikes, setPostLikes] = useState<Record<number, boolean>>({});
   const [showEdit, setShowEdit] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/employer/profile")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.company) {
+          setCompany({ ...d.company, services: d.services ?? [] });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   function toggleLike(id: number) {
     setPostLikes((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -504,11 +515,11 @@ export default function EmployerProfilePage() {
 
   const DASHBOARD_LINKS = [
     { label: "Post a Job", icon: "📋", href: "/employer/post-job", desc: "Create new listing", color: "bg-green-50 text-green-700 border-green-200 hover:bg-green-100" },
-    { label: "Applications", icon: "👥", href: "/employer/applications", desc: "23 pending review", color: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100", badge: 23 },
-    { label: "My Jobs", icon: "💼", href: "/employer/jobs", desc: "5 active listings", color: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100" },
+    { label: "Applications", icon: "👥", href: "/employer/applications", desc: "Pending review", color: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100" },
+    { label: "My Jobs", icon: "💼", href: "/employer/jobs", desc: "Active listings", color: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100" },
     { label: "Payments", icon: "💳", href: "/employer/payments", desc: "Escrow & history", color: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100" },
-    { label: "Messages", icon: "💬", href: "/employer/messages", desc: "3 unread", color: "bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100", badge: 3 },
-    { label: "Reviews", icon: "⭐", href: "/employer/reviews", desc: "2 new reviews", color: "bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100" },
+    { label: "Messages", icon: "💬", href: "/employer/messages", desc: "Messages", color: "bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100" },
+    { label: "Reviews", icon: "⭐", href: "/employer/reviews", desc: "Reviews", color: "bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100" },
   ];
 
   return (
@@ -572,7 +583,7 @@ export default function EmployerProfilePage() {
             {/* Logo */}
             <div className="relative shrink-0">
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg ring-4 ring-white">
-                {COMPANY.initials}
+                {company.initials}
               </div>
               <button className="absolute -bottom-1 -right-1 w-6 h-6 bg-white border border-slate-200 rounded-full shadow flex items-center justify-center hover:bg-slate-50 transition-colors">
                 <svg className="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -584,7 +595,7 @@ export default function EmployerProfilePage() {
             {/* Name + category */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-extrabold text-slate-900">{COMPANY.name}</h1>
+                <h1 className="text-xl font-extrabold text-slate-900">{company.name}</h1>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
                   <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
@@ -593,7 +604,7 @@ export default function EmployerProfilePage() {
                 </span>
               </div>
               <p className="text-sm text-slate-500 mt-0.5 font-medium">
-                {COMPANY.category} · {COMPANY.subCategory}
+                {company.category} · {company.subCategory}
               </p>
 
               {/* Meta row */}
@@ -602,35 +613,35 @@ export default function EmployerProfilePage() {
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                   </svg>
-                  {COMPANY.type}
+                  {company.type}
                 </span>
                 <span className="text-slate-200">·</span>
                 <span className="flex items-center gap-1">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
-                  {COMPANY.size} employees
+                  {company.size} employees
                 </span>
                 <span className="text-slate-200">·</span>
                 <span className="flex items-center gap-1">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  Founded {COMPANY.founded}
+                  Founded {company.founded}
                 </span>
                 <span className="text-slate-200">·</span>
                 <span className="flex items-center gap-1">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
-                  {COMPANY.headOffice}
+                  {company.headOffice}
                 </span>
                 <span className="text-slate-200">·</span>
                 <a href="#" className="flex items-center gap-1 text-green-600 hover:underline">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
                   </svg>
-                  {COMPANY.website}
+                  {company.website}
                 </a>
               </div>
             </div>
@@ -674,20 +685,20 @@ export default function EmployerProfilePage() {
 
           {/* Followers count */}
           <p className="text-xs text-slate-400 mb-4">
-            <span className="font-semibold text-slate-700">{(COMPANY.followers + (followed ? 1 : 0)).toLocaleString()}</span> followers
+            <span className="font-semibold text-slate-700">{(company.followers + (followed ? 1 : 0)).toLocaleString()}</span> followers
           </p>
 
           {/* About */}
           <div className="mb-5">
             <h3 className="text-sm font-bold text-slate-900 mb-1.5">About the Company</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">{COMPANY.about}</p>
+            <p className="text-sm text-slate-600 leading-relaxed">{company.about}</p>
           </div>
 
           {/* Services */}
           <div className="mb-5">
             <h3 className="text-sm font-bold text-slate-900 mb-2">Services</h3>
             <div className="flex flex-wrap gap-2">
-              {SERVICES.map((s) => (
+              {company.services.map((s) => (
                 <span key={s} className="text-xs font-medium bg-slate-100 text-slate-700 px-3 py-1 rounded-full border border-slate-200 hover:bg-slate-200 transition-colors cursor-default">
                   {s}
                 </span>
@@ -856,11 +867,11 @@ export default function EmployerProfilePage() {
               <div className="flex items-start gap-3">
                 {/* Company avatar */}
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-xs shrink-0">
-                  {COMPANY.initials}
+                  {company.initials}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <p className="text-sm font-bold text-slate-900">{COMPANY.name}</p>
+                    <p className="text-sm font-bold text-slate-900">{company.name}</p>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${post.tagColor}`}>
                       {post.tag}
                     </span>
@@ -903,7 +914,7 @@ export default function EmployerProfilePage() {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100">
           <h2 className="font-bold text-slate-900">Employer Ratings</h2>
-          <p className="text-xs text-slate-400 mt-0.5">How freelancers rate working with {COMPANY.name}</p>
+          <p className="text-xs text-slate-400 mt-0.5">How freelancers rate working with {company.name}</p>
         </div>
         <div className="px-6 py-5">
           <div className="flex items-center gap-6 flex-wrap">
@@ -1019,7 +1030,7 @@ export default function EmployerProfilePage() {
         )}
       </div>
 
-      {showEdit && <EditProfileModal onClose={() => setShowEdit(false)} />}
+      {showEdit && <EditProfileModal onClose={() => setShowEdit(false)} company={company} onSave={(updated) => setCompany(updated)} />}
     </div>
   );
 }
