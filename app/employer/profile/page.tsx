@@ -513,7 +513,7 @@ export default function EmployerProfilePage() {
     setPostLikes((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
-  const DASHBOARD_LINKS = [
+  const DASHBOARD_LINKS: { label: string; icon: string; href: string; desc: string; color: string; badge?: number }[] = [
     { label: "Post a Job", icon: "📋", href: "/employer/post-job", desc: "Create new listing", color: "bg-green-50 text-green-700 border-green-200 hover:bg-green-100" },
     { label: "Applications", icon: "👥", href: "/employer/applications", desc: "Pending review", color: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100" },
     { label: "My Jobs", icon: "💼", href: "/employer/jobs", desc: "Active listings", color: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100" },
@@ -540,11 +540,11 @@ export default function EmployerProfilePage() {
           {DASHBOARD_LINKS.map((link) => (
             <Link key={link.label} href={link.href}
               className={`relative flex flex-col items-center text-center p-3 rounded-xl border transition-all group ${link.color}`}>
-              {link.badge && (
+              {link.badge ? (
                 <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                   {link.badge > 9 ? "9+" : link.badge}
                 </span>
-              )}
+              ) : null}
               <span className="text-xl mb-1.5">{link.icon}</span>
               <p className="text-xs font-bold leading-tight">{link.label}</p>
               <p className="text-[10px] mt-0.5 opacity-70 leading-tight">{link.desc}</p>
