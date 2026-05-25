@@ -134,6 +134,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
+    if (pathname === "/admin/login") return;
     fetch("/api/admin/disputes")
       .then((r) => r.json())
       .then((d) => {
@@ -142,7 +143,10 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
         setDisputeBadge(active > 0 ? active : null);
       })
       .catch(() => {});
-  }, []);
+  }, [pathname]);
+
+  // Login page renders without the sidebar shell (after all hooks)
+  if (pathname === "/admin/login") return <>{children}</>;
 
   const pageLabel = pathname === "/admin" ? "Dashboard" : pathname.split("/").pop()?.replace(/-/g, " ") ?? "";
   const accessCount = NAV_GROUPS.flatMap((g) => g.items).filter((i) => can(i.permission)).length;

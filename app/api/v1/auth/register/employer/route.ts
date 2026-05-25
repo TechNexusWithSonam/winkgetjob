@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     }, { status: 400 });
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     success: true,
     data: {
       user: {
@@ -24,9 +24,17 @@ export async function POST(req: NextRequest) {
         role: "employer",
         createdAt: new Date().toISOString(),
       },
-      accessToken: `mock_access_${Date.now()}`,
-      refreshToken: `mock_refresh_${Date.now()}`,
     },
-    message: "Employer account created! Please verify your email.",
+    message: "Employer account created! Welcome to WinkGetJob.",
   }, { status: 201 });
+
+  response.cookies.set("user-session", "employer:mock-token-001", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60,
+    path: "/",
+  });
+
+  return response;
 }
