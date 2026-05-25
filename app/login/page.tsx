@@ -1,16 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 type Role = "seeker" | "employer";
 
-export default function LoginPage() {
+const DEMO = {
+  seeker: { email: "rahul.sharma@email.com", password: "Demo@123" },
+  employer: { email: "hr@techvision.in", password: "Demo@123" },
+};
+
+function LoginForm() {
+  const searchParams = useSearchParams();
   const [role, setRole] = useState<Role>("seeker");
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ email: "", password: "", remember: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setForm((prev) => ({ ...prev, email: DEMO[role].email, password: DEMO[role].password }));
+    setError("");
+  }, [role]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value, type, checked } = e.target;
@@ -31,7 +43,8 @@ export default function LoginPage() {
       if (!data.success) {
         setError(data.error?.message || "Invalid credentials. Please try again.");
       } else {
-        window.location.href = role === "employer" ? "/employer" : "/dashboard";
+        const redirect = searchParams.get("redirect");
+        window.location.href = redirect || (role === "employer" ? "/employer" : "/dashboard");
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -117,6 +130,11 @@ export default function LoginPage() {
                   {r === "seeker" ? "Job Seeker" : "Employer"}
                 </button>
               ))}
+            </div>
+
+            {/* Demo credentials hint */}
+            <div className="mb-5 px-4 py-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-700">
+              <span className="font-semibold">Demo credentials are pre-filled.</span> Just click Sign In.
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -242,5 +260,13 @@ export default function LoginPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }
