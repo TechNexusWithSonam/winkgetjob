@@ -20,6 +20,24 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // ── Admin guard ─────────────────────────────────────────────────────────
+  if (pathname.startsWith("/admin")) {
+    if (pathname === "/admin/login") {
+      const adminSession = request.cookies.get("admin-session");
+      if (adminSession?.value) {
+        return NextResponse.redirect(new URL("/admin", request.url));
+      }
+      return NextResponse.next();
+    }
+
+    const adminSession = request.cookies.get("admin-session")?.value ?? "";
+    const validAdmin = adminSession.startsWith("Admin:") || adminSession.startsWith("Moderator:") || adminSession.startsWith("Finance:");
+    if (!validAdmin) {
+      return NextResponse.redirect(new URL("/admin/login", request.url));
+    }
+    return NextResponse.next();
+  }
+
   // ── User / employer guard ────────────────────────────────────────────────
   const userSession = request.cookies.get("user-session")?.value ?? "";
   const role = userSession.startsWith("employer:") ? "employer"
@@ -63,5 +81,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/super-admin/:path*", "/employer/:path*", "/dashboard/:path*", "/login"],
+  matcher: ["/super-admin/:path*", "/admin/:path*", "/employer/:path*", "/dashboard/:path*", "/login"],
 };

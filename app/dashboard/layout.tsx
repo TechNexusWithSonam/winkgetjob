@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
 interface NavBadges { myJobs: number; proposals: number; reviews: number; workTracking: number; messages: number; }
@@ -41,7 +41,14 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  async function handleLogout() {
+    await fetch("/api/v1/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
   const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, proposals: 0, reviews: 0, workTracking: 0, messages: 0 });
   const [userName, setUserName] = useState("Rahul Sharma");
   const [userTitle, setUserTitle] = useState("React Developer");
@@ -149,6 +156,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {(badges.messages + badges.reviews + badges.workTracking) > 0 && (
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
               )}
+            </button>
+            <button
+              onClick={handleLogout}
+              title="Logout"
+              className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
             </button>
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
               {initials}

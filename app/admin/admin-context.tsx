@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
 export type AdminRole = "Admin" | "Moderator" | "Finance";
 
@@ -65,6 +65,14 @@ const AdminRoleContext = createContext<AdminRoleContextType | null>(null);
 
 export function AdminRoleProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<AdminRole>("Admin");
+
+  useEffect(() => {
+    fetch("/api/auth/admin/me")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d?.role && d.role in ROLE_PERMISSIONS) setRole(d.role as AdminRole); })
+      .catch(() => {});
+  }, []);
+
   const can = (permission: string) => ROLE_PERMISSIONS[role].has(permission);
   return (
     <AdminRoleContext.Provider value={{ role, profile: ADMIN_PROFILES[role], can, setRole }}>
