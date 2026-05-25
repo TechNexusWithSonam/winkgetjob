@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 
 type JobType = "Office" | "Field" | "Hybrid";
@@ -29,14 +29,25 @@ const SUGGESTED_SKILLS = [
   "Communication", "Leadership", "Sales", "Marketing", "SEO",
 ];
 
-const COMPANY = {
-  name: "TechVision Pvt Ltd",
-  initials: "TV",
-  address: "14th Floor, Brigade Gateway, Rajajinagar, Bangalore – 560055, Karnataka",
-  postedBy: "TechVision Pvt Ltd",
-};
+interface Company { name: string; initials: string; location: string; }
 
 export default function PostJobPage() {
+  /* ── company (fetched from settings) ── */
+  const [company, setCompany] = useState<Company>({ name: "TechVision Pvt Ltd", initials: "TV", location: "Bangalore, India" });
+
+  useEffect(() => {
+    fetch("/api/employer/settings")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.company?.name) {
+          const name: string = d.company.name;
+          const initials = name.split(" ").filter((w: string) => w.length > 1).slice(0, 2).map((w: string) => w[0]).join("").toUpperCase();
+          setCompany({ name, initials, location: d.company.location ?? "India" });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   /* ── form state ── */
   const [title, setTitle] = useState("");
   const [area, setArea] = useState("");
@@ -59,6 +70,8 @@ export default function PostJobPage() {
 
   const [faqs, setFaqs] = useState<FAQItem[]>([{ q: "", a: "" }]);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   /* ── helpers ── */
   function toggleSkill(s: string) {
@@ -73,6 +86,52 @@ export default function PostJobPage() {
   function removeFAQ(i: number) { setFaqs((p) => p.filter((_, idx) => idx !== i)); }
   function updateFAQ(i: number, field: "q" | "a", val: string) {
     setFaqs((p) => p.map((item, idx) => (idx === i ? { ...item, [field]: val } : item)));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError("");
+    const budgetSuffix = salaryType === "Monthly" ? "/mo" : salaryType === "Annual" ? "/yr" : "/hr";
+    const budgetStr = salaryMin
+      ? `₹${Number(salaryMin).toLocaleString("en-IN")}${salaryMax ? ` – ₹${Number(salaryMax).toLocaleString("en-IN")}` : "+"}${budgetSuffix}`
+      : "TBD";
+    const typeMap: Record<string, "Hourly" | "Monthly" | "Fixed Price"> = {
+      Monthly: "Monthly", Annual: "Fixed Price", Hourly: "Hourly",
+    };
+    try {
+      const res = await fetch("/api/employer/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          category: department,
+          department,
+          jobRole,
+          budget: budgetStr,
+          type: typeMap[salaryType],
+          salaryMin: salaryMin ? Number(salaryMin) : undefined,
+          salaryMax: salaryMax ? Number(salaryMax) : undefined,
+          salaryType,
+          jobType,
+          workMode: jobType,
+          employmentType,
+          shift,
+          experience,
+          education,
+          gender,
+          skills,
+          description: responsibilities,
+          faqs: faqs.filter((f) => f.q.trim()),
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to post job");
+      setSubmitted(true);
+    } catch {
+      setSubmitError("Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   /* ── checklist ── */
@@ -101,7 +160,7 @@ export default function PostJobPage() {
               Back to Dashboard
             </Link>
             <button
-              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setJobRole(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); }}
+              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setJobRole(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); setFaqs([{ q: "", a: "" }]); setSubmitError(""); }}
               className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors"
             >
               Post Another Job
@@ -130,7 +189,7 @@ export default function PostJobPage() {
 
       <div className="grid lg:grid-cols-[1fr_300px] gap-6 items-start">
         {/* ════════════════ FORM ════════════════ */}
-        <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
 
           {/* ── 1. Job Basics ── */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -142,11 +201,11 @@ export default function PostJobPage() {
             {/* Company logo strip */}
             <div className="px-6 pt-5 flex items-center gap-3 pb-4 border-b border-slate-100">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-base shadow shrink-0">
-                {COMPANY.initials}
+                {company.initials}
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-800">{COMPANY.name}</p>
-                <p className="text-xs text-slate-400 mt-0.5">Verified Employer · Bangalore, India</p>
+                <p className="text-sm font-bold text-slate-800">{company.name}</p>
+                <p className="text-xs text-slate-400 mt-0.5">Verified Employer · {company.location}</p>
               </div>
             </div>
 
@@ -441,10 +500,10 @@ export default function PostJobPage() {
               {/* Auto-fill notice */}
               <div className="flex items-center gap-3 p-3.5 bg-blue-50 border border-blue-100 rounded-xl">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-sm shadow shrink-0">
-                  {COMPANY.initials}
+                  {company.initials}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-blue-800">{COMPANY.name}</p>
+                  <p className="text-xs font-semibold text-blue-800">{company.name}</p>
                   <p className="text-[11px] text-blue-500 mt-0.5">Auto-filled from your company profile</p>
                 </div>
                 <Link href="/employer/profile" className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors shrink-0">
@@ -457,7 +516,7 @@ export default function PostJobPage() {
                 <label className="block text-xs font-semibold text-slate-500 mb-1">Company Name</label>
                 <input
                   type="text"
-                  defaultValue={COMPANY.name}
+                  defaultValue={company.name}
                   className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all"
                 />
               </div>
@@ -466,7 +525,7 @@ export default function PostJobPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1">Address</label>
                 <textarea
-                  defaultValue={COMPANY.address}
+                  defaultValue={company.location}
                   rows={2}
                   className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 resize-none transition-all leading-relaxed"
                 />
@@ -477,7 +536,7 @@ export default function PostJobPage() {
                 <label className="block text-xs font-semibold text-slate-500 mb-1">Posted By</label>
                 <input
                   type="text"
-                  defaultValue={COMPANY.postedBy}
+                  defaultValue={company.name}
                   className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all"
                 />
               </div>
@@ -547,17 +606,32 @@ export default function PostJobPage() {
           </div>
 
           {/* Submit row */}
+          {submitError && (
+            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{submitError}</p>
+          )}
           <div className="flex gap-3 justify-end pb-8">
             <Link href="/employer"
               className="text-sm font-semibold text-slate-600 border border-slate-200 px-6 py-3 rounded-xl hover:bg-slate-50 transition-colors">
               Cancel
             </Link>
-            <button type="submit"
-              className="text-sm font-bold bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-2">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-              </svg>
-              Publish Job
+            <button type="submit" disabled={submitting}
+              className="text-sm font-bold bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white px-8 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-2">
+              {submitting ? (
+                <>
+                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                  </svg>
+                  Publishing…
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                  </svg>
+                  Publish Job
+                </>
+              )}
             </button>
           </div>
         </form>
@@ -576,10 +650,10 @@ export default function PostJobPage() {
                 {/* Company */}
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-xs shrink-0">
-                    {COMPANY.initials}
+                    {company.initials}
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-slate-700">{COMPANY.name}</p>
+                    <p className="text-xs font-semibold text-slate-700">{company.name}</p>
                     <p className="text-[10px] text-slate-400">{area || "Location not set"}</p>
                   </div>
                 </div>
