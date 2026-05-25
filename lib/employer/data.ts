@@ -157,6 +157,7 @@ export interface EmployerSettings {
   company: {
     name: string; website: string; industry: string;
     companySize: string; description: string; location: string; founded: string;
+    logoUrl: string; bannerUrl: string;
   };
   account: { email: string; phone: string };
   notifications: Record<string, boolean>;
@@ -257,7 +258,7 @@ export const receivedReviews: ReceivedReview[] = [
 
 // ── Settings ──────────────────────────────────────────────────────────────────
 export const employerSettings: EmployerSettings = {
-  company: { name: "TechVision Pvt Ltd", website: "https://techvision.in", industry: "Information Technology", companySize: "11–50", description: "We build cutting-edge SaaS products for the Indian market. Our team of 35+ engineers and designers is passionate about creating world-class digital experiences.", location: "Bengaluru, Karnataka", founded: "2019" },
+  company: { name: "TechVision Pvt Ltd", website: "https://techvision.in", industry: "Information Technology", companySize: "11–50", description: "We build cutting-edge SaaS products for the Indian market. Our team of 35+ engineers and designers is passionate about creating world-class digital experiences.", location: "Bengaluru, Karnataka", founded: "2019", logoUrl: "", bannerUrl: "" },
   account: { email: "hr@techvision.in", phone: "+91 98765 43210" },
   notifications: { newApplication: true, applicationUpdate: true, messages: true, contractMilestone: true, paymentRelease: true, jobExpiry: false, weeklyReport: true, platformUpdates: false },
   billing: { billingName: "TechVision Pvt Ltd", gstin: "29AABCT1234A1Z5", billingAddress: "42, Outer Ring Road, Marathahalli", billingCity: "Bengaluru", billingPin: "560037" },

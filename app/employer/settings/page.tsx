@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 type Tab = "company" | "account" | "notifications" | "billing";
 
@@ -52,6 +52,11 @@ export default function SettingsPage() {
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [founded, setFounded] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [bannerUrl, setBannerUrl] = useState("");
+  const [uploading, setUploading] = useState<"logo" | "banner" | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -85,6 +90,8 @@ export default function SettingsPage() {
         setDescription(c.description ?? "");
         setLocation(c.location ?? "");
         setFounded(c.founded ?? "");
+        setLogoUrl(c.logoUrl ?? "");
+        setBannerUrl(c.bannerUrl ?? "");
         setEmail(a.email ?? "");
         setPhone(a.phone ?? "");
         setNotifs((prev) => ({ ...prev, ...n }));
@@ -97,6 +104,32 @@ export default function SettingsPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, type: "logo" | "banner") {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(type);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      try {
+        const res = await fetch(`/api/employer/settings/${type}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (type === "logo") setLogoUrl(data.logoUrl);
+          else setBannerUrl(data.bannerUrl);
+        }
+      } finally {
+        setUploading(null);
+        e.target.value = "";
+      }
+    };
+    reader.readAsDataURL(file);
+  }
 
   function handleSave() {
     const body = {
@@ -154,16 +187,55 @@ export default function SettingsPage() {
         <>
           {tab === "company" && (
             <div className="space-y-5">
-              <SectionCard title="Company Identity">
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50"><h3 className="font-bold text-slate-800">Company Identity</h3></div>
+                <div className="px-6 py-5">
+                {/* Banner */}
+                <div className="relative h-36 rounded-xl overflow-hidden mb-6 -mx-6 -mt-5">
+                  <div className="w-full h-full bg-gradient-to-r from-blue-500 to-indigo-600">
+                    {bannerUrl && <img src={bannerUrl} alt="Company banner" className="w-full h-full object-cover" />}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => bannerInputRef.current?.click()}
+                    disabled={uploading === "banner"}
+                    className="absolute top-3 right-3 flex items-center gap-1.5 text-xs font-semibold text-white bg-black/40 hover:bg-black/60 disabled:opacity-60 px-3 py-1.5 rounded-lg transition-colors backdrop-blur-sm"
+                  >
+                    {uploading === "banner" ? (
+                      <><svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Uploading…</>
+                    ) : (
+                      <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Change Banner</>
+                    )}
+                  </button>
+                  <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "banner")} />
+                </div>
+
+                {/* Logo */}
                 <div className="flex items-center gap-5 mb-6 pb-6 border-b border-slate-100">
-                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-2xl shadow-md shrink-0">TV</div>
+                  <div className="relative shrink-0">
+                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-2xl shadow-md">
+                      {logoUrl
+                        ? <img src={logoUrl} alt="Company logo" className="w-full h-full object-cover" />
+                        : (companyName ? companyName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "TV")}
+                    </div>
+                    {uploading === "logo" && (
+                      <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center">
+                        <svg className="w-5 h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                      </div>
+                    )}
+                  </div>
                   <div>
                     <p className="text-sm font-semibold text-slate-800 mb-1">Company Logo</p>
                     <p className="text-xs text-slate-400 mb-3">PNG, JPG up to 2 MB. Recommended 400×400px.</p>
                     <div className="flex gap-2">
-                      <button className="text-xs font-semibold text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors">Upload Logo</button>
-                      <button className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors">Remove</button>
+                      <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploading === "logo"} className="text-xs font-semibold text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition-colors">
+                        {uploading === "logo" ? "Uploading…" : "Upload Logo"}
+                      </button>
+                      {logoUrl && (
+                        <button type="button" onClick={() => setLogoUrl("")} className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors">Remove</button>
+                      )}
                     </div>
+                    <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "logo")} />
                   </div>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -187,7 +259,8 @@ export default function SettingsPage() {
                     </Field>
                   </div>
                 </div>
-              </SectionCard>
+                </div>
+              </div>
             </div>
           )}
 
