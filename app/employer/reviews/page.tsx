@@ -258,13 +258,15 @@ export default function EmployerReviewsPage() {
             ) : (
               <div className="divide-y divide-slate-50">
                 {pending.map((project) => (
-                  <div key={project.id} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50/60 transition-colors">
-                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.freelancerColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>{project.freelancerInitials}</div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">{project.projectTitle}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{project.freelancer} · {project.freelancerRole} · Completed {project.completedAt}</p>
+                  <div key={project.id} className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 hover:bg-slate-50/60 transition-colors">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.freelancerColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>{project.freelancerInitials}</div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-slate-900 truncate">{project.projectTitle}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">{project.freelancer} · {project.freelancerRole} · Completed {project.completedAt}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-3 sm:shrink-0">
                       <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${project.deadline.includes("today") ? "bg-red-100 text-red-600" : project.deadline.includes("3 days") ? "bg-orange-100 text-orange-600" : "bg-blue-50 text-blue-600"}`}>{project.deadline}</span>
                       <button onClick={() => setActiveModal(project)} className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors">Write Review</button>
                     </div>

@@ -647,7 +647,7 @@ export default function EmployerProfilePage() {
             </div>
 
             {/* Action buttons */}
-            <div className="flex gap-2 shrink-0">
+            <div className="flex flex-wrap gap-2 shrink-0">
               <button
                 onClick={() => setFollowed((f) => !f)}
                 className={`text-sm font-semibold px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${

@@ -220,7 +220,7 @@ export default function PaymentControlPage() {
 
       {/* Transaction history */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-6 py-4 border-b border-slate-100">
           <h2 className="font-bold text-slate-800">Transaction History</h2>
           <div className="flex flex-wrap gap-2">
             {(["All", "Funded", "Released", "Refunded", "Hold", "Fee"] as const).map((t) => (

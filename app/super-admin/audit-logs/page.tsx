@@ -91,20 +91,18 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Severity summary */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-3">
         {([
           { label: "Critical", key: "critical" as const, color: "red" },
           { label: "Warning", key: "warning" as const, color: "amber" },
           { label: "Info", key: "info" as const, color: "slate" },
         ]).map(({ label, key, color }) => (
-          <div key={label} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl bg-${color}-100 flex items-center justify-center shrink-0`}>
-              {loading ? <Skeleton className="w-6 h-6" /> : <span className={`text-lg font-extrabold text-${color}-600`}>{counts[key]}</span>}
+          <div key={label} className="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-100">
+            <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-${color}-100 flex items-center justify-center mb-2`}>
+              {loading ? <Skeleton className="w-5 h-5" /> : <span className={`text-base sm:text-lg font-extrabold text-${color}-600`}>{counts[key]}</span>}
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-700">{label}</p>
-              <p className="text-xs text-slate-400">actions logged</p>
-            </div>
+            <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-tight">{label}</p>
+            <p className="text-xs text-slate-400 hidden sm:block">actions logged</p>
           </div>
         ))}
       </div>

@@ -70,10 +70,10 @@ function ReceivedTab() {
         ))}
       </div>
 
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto">
         {RECEIVED_TABS.map((t) => (
           <button key={t.key} onClick={() => setStatusTab(t.key)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${statusTab === t.key ? "bg-white text-green-600 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${statusTab === t.key ? "bg-white text-green-600 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
             {t.label}
             {counts[t.key] > 0 && <span className={`ml-1.5 text-xs px-1.5 py-0.5 rounded-full font-bold ${statusTab === t.key ? "bg-green-100 text-green-700" : "bg-slate-200 text-slate-500"}`}>{counts[t.key]}</span>}
           </button>
