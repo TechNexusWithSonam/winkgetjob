@@ -15,14 +15,14 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json() as Partial<typeof employerJobs[0]>;
-  const newJob = {
+  const newJob: typeof employerJobs[0] = {
     id: String(Date.now()),
     title: body.title ?? "Untitled Job",
-    category: body.category ?? "Other",
+    category: body.category ?? body.department ?? "Other",
     budget: body.budget ?? "TBD",
     type: body.type ?? "Fixed Price",
     experience: body.experience ?? "Any",
-    workMode: body.workMode ?? "Remote",
+    workMode: body.workMode ?? "Office",
     applications: 0,
     newApplications: 0,
     postedAt: "just now",
@@ -30,6 +30,18 @@ export async function POST(request: NextRequest) {
     status: "Active" as const,
     skills: body.skills ?? [],
     hires: 0,
+    description: body.description,
+    department: body.department,
+    jobRole: body.jobRole,
+    salaryMin: body.salaryMin,
+    salaryMax: body.salaryMax,
+    salaryType: body.salaryType,
+    jobType: body.jobType,
+    employmentType: body.employmentType,
+    shift: body.shift,
+    education: body.education,
+    gender: body.gender,
+    faqs: body.faqs,
   };
   employerJobs.push(newJob);
   return Response.json(newJob, { status: 201 });

@@ -15,6 +15,19 @@ export interface EmployerJob {
   status: "Active" | "Paused" | "Closed";
   skills: string[];
   hires: number;
+  // Extended fields from post-job form
+  description?: string;
+  department?: string;
+  jobRole?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  salaryType?: "Monthly" | "Annual" | "Hourly";
+  jobType?: "Office" | "Field" | "Hybrid";
+  employmentType?: "Full Time" | "Part Time" | "Contract" | "Internship";
+  shift?: "Day" | "Night" | "Rotational" | "Flexible";
+  education?: string;
+  gender?: "Any" | "Male" | "Female";
+  faqs?: { q: string; a: string }[];
 }
 
 export interface EmployerApplication {
