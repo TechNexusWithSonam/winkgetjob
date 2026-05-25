@@ -145,6 +145,7 @@ export interface UserSettings {
     fullName: string; email: string; phone: string; title: string; bio: string;
     skills: string; hourlyRate: string; location: string; website: string;
     linkedin: string; github: string; availability: string; experience: string;
+    photoUrl: string; bannerUrl: string;
   };
   notifications: Record<string, boolean>;
   privacy: Record<string, boolean>;
@@ -313,6 +314,7 @@ export const userSettings: UserSettings = {
     hourlyRate: "1200", location: "Bengaluru, Karnataka",
     website: "https://rahulsharma.dev", linkedin: "linkedin.com/in/rahulsharma",
     github: "github.com/rahulsharma", availability: "full-time", experience: "5-7",
+    photoUrl: "", bannerUrl: "",
   },
   notifications: {
     jobAlerts: true, proposalUpdates: true, payments: true, messages: true,
