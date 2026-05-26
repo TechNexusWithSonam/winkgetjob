@@ -93,7 +93,7 @@ export default function ApplicationsPage() {
       </div>
 
       {/* Status tabs */}
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit overflow-x-auto">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto">
         {STATUS_TABS.map((t) => (
           <button key={t.key} onClick={() => setStatusFilter(t.key)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${statusFilter === t.key ? "bg-white text-green-600 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
@@ -155,9 +155,9 @@ export default function ApplicationsPage() {
                     {app.skills.map((s) => <span key={s} className="bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium px-2.5 py-1 rounded-lg">{s}</span>)}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-4 pt-4 border-t border-slate-100">
                     <span className="text-xs text-slate-400">{app.submittedAt}</span>
-                    <div className="flex gap-2 ml-auto">
+                    <div className="flex flex-wrap gap-2 sm:ml-auto">
                       {app.status === "Pending" && (
                         <>
                           <button onClick={() => updateStatus(app.id, "Shortlisted")} className="text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition-colors">Shortlist</button>

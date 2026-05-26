@@ -184,12 +184,12 @@ export default function FreelancerReviewsPage() {
 
   return (
     <div className="space-y-6 max-w-[860px]">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold text-gray-900">Reviews & Ratings</h1>
           <p className="text-sm text-gray-400 mt-0.5">Only verified project participants can submit reviews</p>
         </div>
-        <div className="flex items-center gap-2 bg-green-50 border border-green-100 px-3.5 py-2 rounded-xl">
+        <div className="flex items-center gap-2 bg-green-50 border border-green-100 px-3.5 py-2 rounded-xl self-start sm:self-auto">
           <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
           </svg>
@@ -256,15 +256,17 @@ export default function FreelancerReviewsPage() {
               ) : (
                 <div className="divide-y divide-gray-50">
                   {pending.map((project) => (
-                    <div key={project.id} className="flex items-center gap-4 px-5 py-4 hover:bg-gray-50/60 transition-colors">
-                      <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.employerColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>{project.employerInitials}</div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-gray-900 truncate">{project.projectTitle}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{project.employer} · Completed {project.completedAt} · {project.budget}</p>
+                    <div key={project.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-5 py-4 hover:bg-gray-50/60 transition-colors">
+                      <div className="flex items-center gap-3 sm:contents">
+                        <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.employerColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>{project.employerInitials}</div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">{project.projectTitle}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{project.employer} · Completed {project.completedAt} · {project.budget}</p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex items-center gap-3 sm:shrink-0">
                         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${project.deadline.includes("today") ? "bg-red-100 text-red-600" : project.deadline.includes("2 days") ? "bg-orange-100 text-orange-600" : "bg-blue-50 text-blue-600"}`}>{project.deadline}</span>
-                        <button onClick={() => setActiveModal(project)} className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors">Write Review</button>
+                        <button onClick={() => setActiveModal(project)} className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors whitespace-nowrap">Write Review</button>
                       </div>
                     </div>
                   ))}
