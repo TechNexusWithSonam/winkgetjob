@@ -18,6 +18,7 @@ function fmt(n: number) {
 
 export default function EarningsPage() {
   const [period, setPeriod] = useState<Period>("month");
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
