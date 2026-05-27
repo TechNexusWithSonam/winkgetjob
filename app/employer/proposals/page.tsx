@@ -251,7 +251,11 @@ function SentTab() {
                   {s.status === "pending" && (
                     <>
                       <Link href="/employer/messages" className="text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors">Follow Up</Link>
-                      <button className="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors">Cancel Invite</button>
+                      <button onClick={async () => {
+                      await fetch(`/api/employer/proposals/sent/${s.id}`, { method: "DELETE" }).catch(() => {});
+                      setInvitations((prev) => prev.filter((x) => x.id !== s.id));
+                      setCounts((prev) => ({ ...prev, pending: Math.max(0, prev.pending - 1) }));
+                    }} className="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors">Cancel Invite</button>
                     </>
                   )}
                   {s.status === "accepted" && (

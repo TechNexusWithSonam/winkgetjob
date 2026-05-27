@@ -18,8 +18,8 @@ function fmt(n: number) {
 
 export default function EarningsPage() {
   const [period, setPeriod] = useState<Period>("month");
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [chart, setChart] = useState<ChartPoint[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -166,7 +166,22 @@ export default function EarningsPage() {
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={() => setShowWithdrawModal(false)} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">Cancel</button>
-              <button onClick={() => setShowWithdrawModal(false)} className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition">Confirm Withdrawal</button>
+              <button onClick={async () => {
+                if (!withdrawAmount || Number(withdrawAmount) <= 0) return;
+                setWithdrawLoading(true);
+                const res = await fetch("/api/user/earnings/withdraw", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ amount: Number(withdrawAmount) }),
+                }).then((r) => r.json()).catch(() => ({ success: false }));
+                setWithdrawLoading(false);
+                if (res.success) {
+                  setSummary((prev) => prev ? { ...prev, availableBalance: res.availableBalance } : prev);
+                  setTransactions((prev) => [res.transaction, ...prev]);
+                  setShowWithdrawModal(false);
+                  setWithdrawAmount("");
+                }
+              }} disabled={withdrawLoading || !withdrawAmount} className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50 transition">{withdrawLoading ? "Processing…" : "Confirm Withdrawal"}</button>
             </div>
           </div>
         </div>

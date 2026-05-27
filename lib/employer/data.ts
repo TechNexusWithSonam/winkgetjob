@@ -256,6 +256,30 @@ export const receivedReviews: ReceivedReview[] = [
   { id: "3", projectTitle: "CRM Integration (Salesforce)", reviewer: "Aishwarya Patel", reviewerRole: "Full Stack Developer", reviewerInitials: "AP", reviewerColor: "bg-indigo-500", rating: 5, feedback: "Professional team, clear brief, and fair budget. There were a few revision requests mid-project but they were reasonable. Would recommend as an employer.", date: "March 5, 2026", tags: ["Reasonable Revisions", "Fair Budget", "Responsive"] },
 ];
 
+export interface EmployerPlan {
+  name: string;
+  price: string;
+  renewsOn: string;
+  status: "Active" | "Expired" | "Cancelled";
+  features: { jobPosts: string; activeJobs: string; featuredListings: string };
+}
+
+export interface PaymentMethod {
+  id: string;
+  type: "UPI" | "Card" | "NetBanking" | "Wallet";
+  label: string;
+  detail: string;
+  isDefault: boolean;
+}
+
+export interface EmployerInvoice {
+  id: string;
+  month: string;
+  amount: string;
+  plan: string;
+  status: "Paid" | "Pending" | "Failed";
+}
+
 // ── Settings ──────────────────────────────────────────────────────────────────
 export const employerSettings: EmployerSettings = {
   company: { name: "TechVision Pvt Ltd", website: "https://techvision.in", industry: "Information Technology", companySize: "11–50", description: "We build cutting-edge SaaS products for the Indian market. Our team of 35+ engineers and designers is passionate about creating world-class digital experiences.", location: "Bengaluru, Karnataka", founded: "2019", logoUrl: "", bannerUrl: "" },
@@ -263,6 +287,24 @@ export const employerSettings: EmployerSettings = {
   notifications: { newApplication: true, applicationUpdate: true, messages: true, contractMilestone: true, paymentRelease: true, jobExpiry: false, weeklyReport: true, platformUpdates: false },
   billing: { billingName: "TechVision Pvt Ltd", gstin: "29AABCT1234A1Z5", billingAddress: "42, Outer Ring Road, Marathahalli", billingCity: "Bengaluru", billingPin: "560037" },
 };
+
+export const employerPlan: EmployerPlan = {
+  name: "Business Plan",
+  price: "₹4,999/month",
+  renewsOn: "1 Jun 2026",
+  status: "Active",
+  features: { jobPosts: "Unlimited", activeJobs: "25", featuredListings: "5/mo" },
+};
+
+export const paymentMethods: PaymentMethod[] = [
+  { id: "1", type: "UPI", label: "UPI", detail: "hr@techvision", isDefault: true },
+];
+
+export const employerInvoices: EmployerInvoice[] = [
+  { id: "1", month: "April 2026", amount: "₹5,749", plan: "Business", status: "Paid" },
+  { id: "2", month: "March 2026", amount: "₹5,749", plan: "Business", status: "Paid" },
+  { id: "3", month: "February 2026", amount: "₹5,749", plan: "Business", status: "Paid" },
+];
 
 // ── Profile ───────────────────────────────────────────────────────────────────
 export const employerProfile: EmployerProfile = {

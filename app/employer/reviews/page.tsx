@@ -89,9 +89,14 @@ function ReviewModal({ project, onClose, onSubmit }: { project: PendingReview; o
     : 0;
   const allRated = RATING_CATEGORIES.every((c) => ratings[c]);
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!allRated || feedback.trim().length < 20) return;
     setSubmitted(true);
+    await fetch("/api/employer/reviews/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: project.id, ratings, feedback }),
+    }).catch(() => {});
     setTimeout(() => { onSubmit(project.id); onClose(); }, 1500);
   }
 

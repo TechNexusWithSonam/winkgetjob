@@ -33,6 +33,9 @@ export async function PATCH(
     delete user.flagReason;
   } else if (body.action === "suspend") {
     user.status = "Suspended";
+  } else if (body.action === "reinstate") {
+    user.status = "Active";
+    delete user.flagReason;
   } else {
     return Response.json({ error: { message: "Invalid action", status: 400 } }, { status: 400 });
   }
