@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import type { EmployerPlan, PaymentMethod, EmployerInvoice } from "@/lib/employer/data";
 
 type Tab = "company" | "account" | "notifications" | "billing";
 
@@ -45,6 +46,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // ── Company ──────────────────────────────────────────────────────────────
   const [companyName, setCompanyName] = useState("");
   const [website, setWebsite] = useState("");
   const [industry, setIndustry] = useState("Information Technology");
@@ -58,24 +60,35 @@ export default function SettingsPage() {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
+  // ── Account ───────────────────────────────────────────────────────────────
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [currentPwd, setCurrentPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
   const [showPwd, setShowPwd] = useState({ current: false, new: false, confirm: false });
+  const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pwdLoading, setPwdLoading] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
 
+  // ── Notifications ─────────────────────────────────────────────────────────
   const [notifs, setNotifs] = useState({
     newApplication: true, applicationUpdate: true, messages: true, contractMilestone: true,
     paymentRelease: true, jobExpiry: false, weeklyReport: true, platformUpdates: false,
   });
 
+  // ── Billing ───────────────────────────────────────────────────────────────
   const [billingName, setBillingName] = useState("");
   const [gstin, setGstin] = useState("");
   const [billingAddress, setBillingAddress] = useState("");
   const [billingCity, setBillingCity] = useState("");
   const [billingPin, setBillingPin] = useState("");
+  const [plan, setPlan] = useState<EmployerPlan | null>(null);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  const [invoices, setInvoices] = useState<EmployerInvoice[]>([]);
+  const [billingLoading, setBillingLoading] = useState(true);
 
+  // ── Load settings ─────────────────────────────────────────────────────────
   useEffect(() => {
     fetch("/api/employer/settings")
       .then((r) => r.json())
@@ -104,6 +117,22 @@ export default function SettingsPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+  }, []);
+
+  // ── Load billing extras ───────────────────────────────────────────────────
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/employer/settings/plan").then((r) => r.json()),
+      fetch("/api/employer/settings/payment-methods").then((r) => r.json()),
+      fetch("/api/employer/settings/invoices").then((r) => r.json()),
+    ])
+      .then(([p, pm, inv]) => {
+        setPlan(p);
+        setPaymentMethods(pm);
+        setInvoices(inv);
+      })
+      .catch(() => {})
+      .finally(() => setBillingLoading(false));
   }, []);
 
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, type: "logo" | "banner") {
@@ -148,12 +177,68 @@ export default function SettingsPage() {
     setTimeout(() => setSaved(false), 2500);
   }
 
+  async function handleChangePassword() {
+    if (!currentPwd || !newPwd || !confirmPwd) {
+      setPwdMsg({ ok: false, text: "All password fields are required." });
+      return;
+    }
+    if (newPwd !== confirmPwd) {
+      setPwdMsg({ ok: false, text: "New passwords do not match." });
+      return;
+    }
+    setPwdLoading(true);
+    setPwdMsg(null);
+    try {
+      const res = await fetch("/api/employer/settings/password", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: currentPwd, newPassword: newPwd }),
+      });
+      const data = await res.json() as { success: boolean; message: string };
+      setPwdMsg({ ok: data.success, text: data.message });
+      if (data.success) { setCurrentPwd(""); setNewPwd(""); setConfirmPwd(""); }
+    } catch {
+      setPwdMsg({ ok: false, text: "Something went wrong. Try again." });
+    } finally {
+      setPwdLoading(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!deleteConfirm) { setDeleteConfirm(true); return; }
+    await fetch("/api/employer/account", { method: "DELETE" }).catch(() => {});
+    // In production: redirect to logout/home
+    setDeleteConfirm(false);
+    alert("Account deleted (demo — no actual data removed).");
+  }
+
+  async function handleSetDefaultPayment(id: string) {
+    const res = await fetch("/api/employer/settings/payment-methods", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (res.ok) setPaymentMethods(await res.json());
+  }
+
+  async function handleDeletePayment(id: string) {
+    const res = await fetch("/api/employer/settings/payment-methods", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (res.ok) setPaymentMethods(await res.json());
+  }
+
   const TABS: { id: Tab; label: string; iconD: string }[] = [
     { id: "company", label: "Company Profile", iconD: "M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" },
     { id: "account", label: "Account", iconD: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" },
     { id: "notifications", label: "Notifications", iconD: "M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" },
     { id: "billing", label: "Billing", iconD: "M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" },
   ];
+
+  const EyeOff = () => <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>;
+  const EyeOn = () => <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>;
 
   return (
     <div className="max-w-[900px] space-y-6">
@@ -186,85 +271,81 @@ export default function SettingsPage() {
         <div className="space-y-4">{[...Array(2)].map((_, i) => <Skeleton key={i} className="h-48" />)}</div>
       ) : (
         <>
+          {/* ── COMPANY TAB ──────────────────────────────────────────────────── */}
           {tab === "company" && (
             <div className="space-y-5">
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50"><h3 className="font-bold text-slate-800">Company Identity</h3></div>
                 <div className="px-6 py-5">
-                {/* Banner */}
-                <div className="relative h-36 rounded-xl overflow-hidden mb-6 -mx-6 -mt-5">
-                  <div className="w-full h-full bg-gradient-to-r from-blue-500 to-indigo-600">
-                    {bannerUrl && <img src={bannerUrl} alt="Company banner" className="w-full h-full object-cover" />}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => bannerInputRef.current?.click()}
-                    disabled={uploading === "banner"}
-                    className="absolute top-3 right-3 flex items-center gap-1.5 text-xs font-semibold text-white bg-black/40 hover:bg-black/60 disabled:opacity-60 px-3 py-1.5 rounded-lg transition-colors backdrop-blur-sm"
-                  >
-                    {uploading === "banner" ? (
-                      <><svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Uploading…</>
-                    ) : (
-                      <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Change Banner</>
-                    )}
-                  </button>
-                  <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "banner")} />
-                </div>
-
-                {/* Logo */}
-                <div className="flex items-center gap-5 mb-6 pb-6 border-b border-slate-100">
-                  <div className="relative shrink-0">
-                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-2xl shadow-md">
-                      {logoUrl
-                        ? <img src={logoUrl} alt="Company logo" className="w-full h-full object-cover" />
-                        : (companyName ? companyName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "TV")}
+                  {/* Banner */}
+                  <div className="relative h-36 rounded-xl overflow-hidden mb-6 -mx-6 -mt-5">
+                    <div className="w-full h-full bg-gradient-to-r from-blue-500 to-indigo-600">
+                      {bannerUrl && <img src={bannerUrl} alt="Company banner" className="w-full h-full object-cover" />}
                     </div>
-                    {uploading === "logo" && (
-                      <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center">
-                        <svg className="w-5 h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
-                      </div>
-                    )}
+                    <button type="button" onClick={() => bannerInputRef.current?.click()} disabled={uploading === "banner"}
+                      className="absolute top-3 right-3 flex items-center gap-1.5 text-xs font-semibold text-white bg-black/40 hover:bg-black/60 disabled:opacity-60 px-3 py-1.5 rounded-lg transition-colors backdrop-blur-sm">
+                      {uploading === "banner" ? (
+                        <><svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Uploading…</>
+                      ) : (
+                        <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Change Banner</>
+                      )}
+                    </button>
+                    <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "banner")} />
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800 mb-1">Company Logo</p>
-                    <p className="text-xs text-slate-400 mb-3">PNG, JPG up to 2 MB. Recommended 400×400px.</p>
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploading === "logo"} className="text-xs font-semibold text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition-colors">
-                        {uploading === "logo" ? "Uploading…" : "Upload Logo"}
-                      </button>
-                      {logoUrl && (
-                        <button type="button" onClick={() => setLogoUrl("")} className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors">Remove</button>
+
+                  {/* Logo */}
+                  <div className="flex items-center gap-5 mb-6 pb-6 border-b border-slate-100">
+                    <div className="relative shrink-0">
+                      <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-2xl shadow-md">
+                        {logoUrl ? <img src={logoUrl} alt="Company logo" className="w-full h-full object-cover" />
+                          : (companyName ? companyName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "TV")}
+                      </div>
+                      {uploading === "logo" && (
+                        <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center">
+                          <svg className="w-5 h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                        </div>
                       )}
                     </div>
-                    <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "logo")} />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800 mb-1">Company Logo</p>
+                      <p className="text-xs text-slate-400 mb-3">PNG, JPG up to 2 MB. Recommended 400×400px.</p>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploading === "logo"} className="text-xs font-semibold text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition-colors">
+                          {uploading === "logo" ? "Uploading…" : "Upload Logo"}
+                        </button>
+                        {logoUrl && <button type="button" onClick={() => setLogoUrl("")} className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors">Remove</button>}
+                      </div>
+                      <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "logo")} />
+                    </div>
                   </div>
-                </div>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <Field label="Company Name"><input className={inputCls} value={companyName} onChange={(e) => setCompanyName(e.target.value)} /></Field>
-                  <Field label="Website"><input className={inputCls} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://example.com" /></Field>
-                  <Field label="Industry">
-                    <select className={inputCls} value={industry} onChange={(e) => setIndustry(e.target.value)}>
-                      {["Information Technology", "E-commerce", "Fintech", "Healthcare", "EdTech", "SaaS", "Media & Entertainment", "Other"].map((i) => <option key={i}>{i}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Company Size">
-                    <select className={inputCls} value={companySize} onChange={(e) => setCompanySize(e.target.value)}>
-                      {["1–10", "11–50", "51–200", "201–500", "500+"].map((s) => <option key={s}>{s}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Location"><input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, State" /></Field>
-                  <Field label="Founded Year"><input className={inputCls} value={founded} onChange={(e) => setFounded(e.target.value)} placeholder="e.g. 2019" /></Field>
-                  <div className="sm:col-span-2">
-                    <Field label="Company Description" hint="Shown on your public profile. Min 100 characters recommended.">
-                      <textarea className={inputCls + " resize-none"} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <Field label="Company Name"><input className={inputCls} value={companyName} onChange={(e) => setCompanyName(e.target.value)} /></Field>
+                    <Field label="Website"><input className={inputCls} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://example.com" /></Field>
+                    <Field label="Industry">
+                      <select className={inputCls} value={industry} onChange={(e) => setIndustry(e.target.value)}>
+                        {["Information Technology", "E-commerce", "Fintech", "Healthcare", "EdTech", "SaaS", "Media & Entertainment", "Other"].map((i) => <option key={i}>{i}</option>)}
+                      </select>
                     </Field>
+                    <Field label="Company Size">
+                      <select className={inputCls} value={companySize} onChange={(e) => setCompanySize(e.target.value)}>
+                        {["1–10", "11–50", "51–200", "201–500", "500+"].map((s) => <option key={s}>{s}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Location"><input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, State" /></Field>
+                    <Field label="Founded Year"><input className={inputCls} value={founded} onChange={(e) => setFounded(e.target.value)} placeholder="e.g. 2019" /></Field>
+                    <div className="sm:col-span-2">
+                      <Field label="Company Description" hint="Shown on your public profile. Min 100 characters recommended.">
+                        <textarea className={inputCls + " resize-none"} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+                      </Field>
+                    </div>
                   </div>
-                </div>
                 </div>
               </div>
             </div>
           )}
 
+          {/* ── ACCOUNT TAB ───────────────────────────────────────────────────── */}
           {tab === "account" && (
             <div className="space-y-5">
               <SectionCard title="Contact Information">
@@ -273,47 +354,58 @@ export default function SettingsPage() {
                   <Field label="Phone Number"><input className={inputCls} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
                 </div>
               </SectionCard>
+
               <SectionCard title="Change Password">
                 <div className="space-y-4 max-w-sm">
-                  <Field label="Current Password">
-                    <div className="relative">
-                      <input className={inputCls + " pr-10"} type={showPwd.current ? "text" : "password"} value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} placeholder="••••••••" />
-                      <button type="button" onClick={() => setShowPwd((p) => ({ ...p, current: !p.current }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
-                        {showPwd.current ? <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg> : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>}
-                      </button>
-                    </div>
-                  </Field>
-                  <Field label="New Password">
-                    <div className="relative">
-                      <input className={inputCls + " pr-10"} type={showPwd.new ? "text" : "password"} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} placeholder="••••••••" />
-                      <button type="button" onClick={() => setShowPwd((p) => ({ ...p, new: !p.new }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
-                        {showPwd.new ? <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg> : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>}
-                      </button>
-                    </div>
-                  </Field>
-                  <Field label="Confirm New Password">
-                    <div className="relative">
-                      <input className={inputCls + " pr-10"} type={showPwd.confirm ? "text" : "password"} value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} placeholder="••••••••" />
-                      <button type="button" onClick={() => setShowPwd((p) => ({ ...p, confirm: !p.confirm }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
-                        {showPwd.confirm ? <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg> : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>}
-                      </button>
-                    </div>
-                  </Field>
-                  <button className="text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg transition-colors">Update Password</button>
+                  {(["current", "new", "confirm"] as const).map((key) => {
+                    const labels = { current: "Current Password", new: "New Password", confirm: "Confirm New Password" };
+                    const vals = { current: currentPwd, new: newPwd, confirm: confirmPwd };
+                    const setters = { current: setCurrentPwd, new: setNewPwd, confirm: setConfirmPwd };
+                    return (
+                      <Field key={key} label={labels[key]}>
+                        <div className="relative">
+                          <input className={inputCls + " pr-10"} type={showPwd[key] ? "text" : "password"} value={vals[key]} onChange={(e) => setters[key](e.target.value)} placeholder="••••••••" />
+                          <button type="button" onClick={() => setShowPwd((p) => ({ ...p, [key]: !p[key] }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                            {showPwd[key] ? <EyeOff /> : <EyeOn />}
+                          </button>
+                        </div>
+                      </Field>
+                    );
+                  })}
+                  {pwdMsg && (
+                    <p className={`text-xs font-semibold ${pwdMsg.ok ? "text-green-600" : "text-red-500"}`}>{pwdMsg.text}</p>
+                  )}
+                  <button onClick={handleChangePassword} disabled={pwdLoading}
+                    className="text-sm font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg transition-colors flex items-center gap-2">
+                    {pwdLoading && <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>}
+                    Update Password
+                  </button>
                 </div>
               </SectionCard>
+
               <SectionCard title="Danger Zone">
                 <div className="flex items-center justify-between p-4 border border-red-200 bg-red-50 rounded-xl">
                   <div>
                     <p className="text-sm font-bold text-red-800">Delete Account</p>
-                    <p className="text-xs text-red-600 mt-0.5">Permanently delete your employer account and all data.</p>
+                    <p className="text-xs text-red-600 mt-0.5">
+                      {deleteConfirm ? "Are you sure? This action cannot be undone." : "Permanently delete your employer account and all data."}
+                    </p>
                   </div>
-                  <button className="text-xs font-bold text-red-600 border border-red-300 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors">Delete Account</button>
+                  <div className="flex items-center gap-2">
+                    {deleteConfirm && (
+                      <button onClick={() => setDeleteConfirm(false)} className="text-xs font-bold text-slate-500 hover:text-slate-700 border border-slate-200 px-3 py-2 rounded-lg transition-colors">Cancel</button>
+                    )}
+                    <button onClick={handleDeleteAccount}
+                      className={`text-xs font-bold border px-4 py-2 rounded-lg transition-colors ${deleteConfirm ? "bg-red-600 text-white border-red-600 hover:bg-red-700" : "text-red-600 border-red-300 hover:bg-red-100"}`}>
+                      {deleteConfirm ? "Yes, Delete" : "Delete Account"}
+                    </button>
+                  </div>
                 </div>
               </SectionCard>
             </div>
           )}
 
+          {/* ── NOTIFICATIONS TAB ─────────────────────────────────────────────── */}
           {tab === "notifications" && (
             <div className="space-y-5">
               <SectionCard title="Recruiting Notifications">
@@ -360,30 +452,39 @@ export default function SettingsPage() {
             </div>
           )}
 
+          {/* ── BILLING TAB ───────────────────────────────────────────────────── */}
           {tab === "billing" && (
             <div className="space-y-5">
-              <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-6 text-white">
-                <div className="flex items-start justify-between flex-wrap gap-4">
-                  <div>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Current Plan</p>
-                    <p className="text-2xl font-extrabold">Business Plan</p>
-                    <p className="text-sm text-slate-300 mt-1">₹4,999/month · Renews on 1 Jun 2026</p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <span className="bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-full">Active</span>
-                    <button className="text-xs font-semibold text-slate-300 hover:text-white transition-colors">Upgrade Plan →</button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-3 mt-5">
-                  {[{ label: "Job Posts", val: "Unlimited" }, { label: "Active Jobs", val: "25" }, { label: "Featured Listings", val: "5/mo" }].map((item) => (
-                    <div key={item.label} className="bg-white/10 rounded-lg p-3 text-center">
-                      <p className="text-sm font-bold text-white">{item.val}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{item.label}</p>
+              {/* Current Plan */}
+              {billingLoading ? <Skeleton className="h-40" /> : plan && (
+                <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-6 text-white">
+                  <div className="flex items-start justify-between flex-wrap gap-4">
+                    <div>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Current Plan</p>
+                      <p className="text-2xl font-extrabold">{plan.name}</p>
+                      <p className="text-sm text-slate-300 mt-1">{plan.price} · Renews on {plan.renewsOn}</p>
                     </div>
-                  ))}
+                    <div className="flex flex-col items-end gap-2">
+                      <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${plan.status === "Active" ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}>{plan.status}</span>
+                      <button className="text-xs font-semibold text-slate-300 hover:text-white transition-colors">Upgrade Plan →</button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 mt-5">
+                    {[
+                      { label: "Job Posts", val: plan.features.jobPosts },
+                      { label: "Active Jobs", val: plan.features.activeJobs },
+                      { label: "Featured Listings", val: plan.features.featuredListings },
+                    ].map((item) => (
+                      <div key={item.label} className="bg-white/10 rounded-lg p-3 text-center">
+                        <p className="text-sm font-bold text-white">{item.val}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">{item.label}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
+              {/* Billing Info */}
               <SectionCard title="Billing Information">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Field label="Billing Name"><input className={inputCls} value={billingName} onChange={(e) => setBillingName(e.target.value)} /></Field>
@@ -394,39 +495,64 @@ export default function SettingsPage() {
                 </div>
               </SectionCard>
 
-              <SectionCard title="Payment Methods">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between p-4 border border-green-200 bg-green-50 rounded-xl">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-sm font-bold text-slate-700">UPI</div>
-                      <div><p className="text-sm font-semibold text-slate-800">UPI — hr@techvision</p><p className="text-xs text-slate-400">Default payment method</p></div>
-                    </div>
-                    <span className="text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">Default</span>
-                  </div>
-                  <button className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-slate-300 rounded-xl text-sm font-semibold text-slate-500 hover:border-slate-400 hover:text-slate-700 transition-colors">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                    Add Payment Method
-                  </button>
-                </div>
-              </SectionCard>
-
-              <SectionCard title="Invoice History">
-                <div className="space-y-2">
-                  {[{ month: "April 2026", amount: "₹5,749", plan: "Business", status: "Paid" }, { month: "March 2026", amount: "₹5,749", plan: "Business", status: "Paid" }, { month: "February 2026", amount: "₹5,749", plan: "Business", status: "Paid" }].map((inv) => (
-                    <div key={inv.month} className="flex items-center justify-between py-3 border-b border-slate-50 last:border-0">
-                      <div><p className="text-sm font-semibold text-slate-800">{inv.month}</p><p className="text-xs text-slate-400">{inv.plan} Plan</p></div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-bold text-slate-900">{inv.amount}</span>
-                        <span className="text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">{inv.status}</span>
-                        <button className="text-xs font-semibold text-slate-500 hover:text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
-                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                          PDF
-                        </button>
+              {/* Payment Methods */}
+              {billingLoading ? <Skeleton className="h-28" /> : (
+                <SectionCard title="Payment Methods">
+                  <div className="space-y-3">
+                    {paymentMethods.map((m) => (
+                      <div key={m.id} className={`flex items-center justify-between p-4 border rounded-xl ${m.isDefault ? "border-green-200 bg-green-50" : "border-slate-200 bg-white"}`}>
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-sm font-bold text-slate-700">{m.type}</div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800">{m.type} — {m.detail}</p>
+                            <p className="text-xs text-slate-400">{m.isDefault ? "Default payment method" : "Saved method"}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {m.isDefault ? (
+                            <span className="text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">Default</span>
+                          ) : (
+                            <button onClick={() => handleSetDefaultPayment(m.id)} className="text-xs font-semibold text-slate-500 hover:text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors">Set Default</button>
+                          )}
+                          <button onClick={() => handleDeletePayment(m.id)} className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors px-2 py-1.5">Remove</button>
+                        </div>
                       </div>
+                    ))}
+                    {paymentMethods.length === 0 && (
+                      <p className="text-sm text-slate-400 text-center py-4">No payment methods added yet.</p>
+                    )}
+                    <button className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-slate-300 rounded-xl text-sm font-semibold text-slate-500 hover:border-slate-400 hover:text-slate-700 transition-colors">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                      Add Payment Method
+                    </button>
+                  </div>
+                </SectionCard>
+              )}
+
+              {/* Invoice History */}
+              {billingLoading ? <Skeleton className="h-40" /> : (
+                <SectionCard title="Invoice History">
+                  {invoices.length === 0 ? (
+                    <p className="text-sm text-slate-400 text-center py-4">No invoices yet.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {invoices.map((inv) => (
+                        <div key={inv.id} className="flex items-center justify-between py-3 border-b border-slate-50 last:border-0">
+                          <div><p className="text-sm font-semibold text-slate-800">{inv.month}</p><p className="text-xs text-slate-400">{inv.plan} Plan</p></div>
+                          <div className="flex items-center gap-3">
+                            <span className="text-sm font-bold text-slate-900">{inv.amount}</span>
+                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${inv.status === "Paid" ? "text-green-700 bg-green-100" : inv.status === "Pending" ? "text-amber-700 bg-amber-100" : "text-red-700 bg-red-100"}`}>{inv.status}</span>
+                            <button className="text-xs font-semibold text-slate-500 hover:text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                              PDF
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </SectionCard>
+                  )}
+                </SectionCard>
+              )}
             </div>
           )}
         </>

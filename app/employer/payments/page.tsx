@@ -26,6 +26,8 @@ export default function PaymentsPage() {
   const [txFilter, setTxFilter] = useState<"All" | TxType>("All");
   const [showFundModal, setShowFundModal] = useState(false);
   const [fundAmount, setFundAmount] = useState("");
+  const [fundContractId, setFundContractId] = useState("");
+  const [fundLoading, setFundLoading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export default function PaymentsPage() {
     <div className="space-y-6 max-w-[1200px]">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold text-slate-900">Payments & Escrow</h1><p className="text-sm text-slate-400 mt-0.5">Manage your escrow accounts and payment history</p></div>
-        <button onClick={() => setShowFundModal(true)} className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-sm">
+        <button onClick={() => { setFundContractId(""); setFundAmount(""); setShowFundModal(true); }} className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-sm">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
           Fund Escrow
         </button>
@@ -104,10 +106,18 @@ export default function PaymentsPage() {
                 </div>
                 <div className="mt-4"><ProgressBar pct={c.progress} /></div>
                 <div className="flex items-center gap-2 mt-4 flex-wrap">
-                  {c.status === "Pending Release" && <button className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg transition-colors">Release Payment ({fmt(c.totalAmount - c.releasedAmount)})</button>}
+                  {c.status === "Pending Release" && <button onClick={async () => {
+    await fetch(`/api/employer/payments/${c.id}/release`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+    setContracts((prev) => prev.map((x) => x.id === c.id ? { ...x, releasedAmount: x.totalAmount, status: "Released" } : x));
+  }} className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg transition-colors">Release Payment ({fmt(c.totalAmount - c.releasedAmount)})</button>}
                   <button className="text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-4 py-2 rounded-lg transition-colors">View Contract</button>
                   <button className="text-sm font-semibold text-blue-600 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-lg transition-colors">Message Freelancer</button>
-                  <button className="text-sm font-semibold text-red-600 border border-red-200 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors ml-auto">Raise Dispute</button>
+                  <button onClick={async () => {
+            const reason = prompt("Reason for dispute:");
+            if (!reason) return;
+            await fetch("/api/employer/payments/dispute", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contractId: c.id, reason, description: reason }) });
+            setContracts((prev) => prev.map((x) => x.id === c.id ? { ...x, status: "Disputed" } : x));
+          }} className="text-sm font-semibold text-red-600 border border-red-200 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors ml-auto">Raise Dispute</button>
                 </div>
               </div>
             ))}
@@ -149,9 +159,10 @@ export default function PaymentsPage() {
             </div>
             <div className="space-y-4">
               <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Select Contract</label>
-                <select className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500">
-                  {contracts.map((c) => <option key={c.id}>{c.jobTitle} — {c.freelancer.name}</option>)}
-                  <option>New Contract</option>
+                <select value={fundContractId} onChange={(e) => setFundContractId(e.target.value)} className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500">
+                  <option value="">Select a contract</option>
+                  {contracts.map((c) => <option key={c.id} value={c.id}>{c.jobTitle} — {c.freelancer.name}</option>)}
+                  <option value="new">New Contract</option>
                 </select>
               </div>
               <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Amount (₹)</label>
@@ -162,7 +173,13 @@ export default function PaymentsPage() {
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-3"><p className="text-xs text-amber-700"><strong>Note:</strong> Funds are held securely in escrow and released only upon your approval. A 2.5% platform fee applies.</p></div>
               <div className="flex gap-3 pt-2">
                 <button onClick={() => setShowFundModal(false)} className="flex-1 text-sm font-semibold text-slate-600 border border-slate-200 py-2.5 rounded-lg hover:bg-slate-50 transition-colors">Cancel</button>
-                <button onClick={() => setShowFundModal(false)} className="flex-1 text-sm font-bold bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-lg transition-colors">Confirm & Fund</button>
+                <button disabled={fundLoading || !fundAmount} onClick={async () => {
+                if (!fundAmount || !fundContractId) return;
+                setFundLoading(true);
+                await fetch("/api/employer/payments/fund", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contractId: fundContractId, amount: Number(fundAmount) }) }).catch(() => {});
+                setFundLoading(false);
+                setShowFundModal(false);
+              }} className="flex-1 text-sm font-bold bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white py-2.5 rounded-lg transition-colors">{fundLoading ? "Processing…" : "Confirm & Fund"}</button>
               </div>
             </div>
           </div>

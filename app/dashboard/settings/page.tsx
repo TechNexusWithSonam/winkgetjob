@@ -61,6 +61,8 @@ export default function SettingsPage() {
   });
 
   const [account, setAccount] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pwdLoading, setPwdLoading] = useState(false);
 
   useEffect(() => {
     fetch("/api/user/settings")
@@ -245,12 +247,26 @@ export default function SettingsPage() {
                       <div><label className={labelClass}>New password</label><input type="password" value={account.newPassword} onChange={(e) => setAccount((p) => ({ ...p, newPassword: e.target.value }))} placeholder="Min. 8 characters" className={inputClass} /></div>
                       <div><label className={labelClass}>Confirm new password</label><input type="password" value={account.confirmPassword} onChange={(e) => setAccount((p) => ({ ...p, confirmPassword: e.target.value }))} placeholder="Re-enter password" className={inputClass} /></div>
                     </div>
+                    {pwdMsg && <p className={`text-xs font-semibold ${pwdMsg.ok ? "text-green-600" : "text-red-500"}`}>{pwdMsg.text}</p>}
+                    <button type="button" disabled={pwdLoading} onClick={async () => {
+                      if (!account.currentPassword || !account.newPassword) { setPwdMsg({ ok: false, text: "All fields are required." }); return; }
+                      if (account.newPassword !== account.confirmPassword) { setPwdMsg({ ok: false, text: "Passwords do not match." }); return; }
+                      setPwdLoading(true); setPwdMsg(null);
+                      const res = await fetch("/api/user/settings/password", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword: account.currentPassword, newPassword: account.newPassword }) }).then((r) => r.json()).catch(() => ({ success: false, message: "Something went wrong." }));
+                      setPwdMsg({ ok: res.success, text: res.message });
+                      if (res.success) setAccount({ currentPassword: "", newPassword: "", confirmPassword: "" });
+                      setPwdLoading(false);
+                    }} className="text-sm font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg transition-colors">{pwdLoading ? "Updating…" : "Update Password"}</button>
                   </div>
                   <hr className="border-gray-100" />
                   <div className="bg-red-50 border border-red-100 rounded-2xl p-5">
                     <h3 className="font-semibold text-red-700 mb-1">Danger Zone</h3>
                     <p className="text-sm text-red-500 mb-3">Permanently delete your account and all associated data. This action cannot be undone.</p>
-                    <button type="button" className="text-sm font-semibold text-red-600 border border-red-200 bg-white hover:bg-red-50 px-4 py-2 rounded-xl transition-colors">Delete Account</button>
+                    <button type="button" onClick={async () => {
+                      if (!confirm("Are you sure? This cannot be undone.")) return;
+                      await fetch("/api/user/account", { method: "DELETE" }).catch(() => {});
+                      alert("Account deleted (demo).");
+                    }} className="text-sm font-semibold text-red-600 border border-red-200 bg-white hover:bg-red-50 px-4 py-2 rounded-xl transition-colors">Delete Account</button>
                   </div>
                 </div>
               )}
