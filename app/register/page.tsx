@@ -68,6 +68,10 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (role === "employer" && !employer.companySize) {
+      setError("Please select a company size.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -86,7 +90,7 @@ export default function RegisterPage() {
         window.location.href = role === "employer" ? "/employer" : "/dashboard";
       } else {
         setError(data.error?.message || "Registration failed. Please try again.");
-        setStep(1);
+        // stay on step 2 so the error block is visible
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -227,7 +231,7 @@ export default function RegisterPage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone number</label>
                     <input
-                      type="tel" name="phone" value={seeker.phone}
+                      type="tel" name="phone" required value={seeker.phone}
                       onChange={handleSeekerChange} placeholder="+91 98765 43210"
                       className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
                     />
@@ -446,7 +450,7 @@ export default function RegisterPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Industry</label>
                   <select
-                    name="industry" value={employer.industry}
+                    name="industry" required value={employer.industry}
                     onChange={handleEmployerChange}
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition appearance-none"
                   >
