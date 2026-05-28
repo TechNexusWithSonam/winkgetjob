@@ -74,6 +74,11 @@ export interface HomeCategory {
   text: string;
 }
 
+export interface TrustedCompany {
+  id: number;
+  name: string;
+}
+
 export interface PublicStats {
   totalFreelancers: number;
   totalProjects: number;
@@ -235,6 +240,22 @@ export const BLOG_POSTS: BlogPost[] = [
   { id: 5, category: "Industry Insights", title: "The State of Freelancing in India 2026 — Key Trends", excerpt: "We surveyed 5,000 freelancers and 1,200 employers. Here are the most surprising findings about how India works in 2026.", author: "Rohan Das", authorRole: "Head of Growth", authorEmoji: "👨‍📈", date: "Apr 8, 2026", readTime: "12 min read", featured: false, tags: ["industry", "trends", "report"], bg: "bg-orange-50", accent: "text-orange-600", badge: "bg-orange-100 text-orange-700" },
   { id: 6, category: "Freelancing Tips", title: "Setting Your Rate as a Freelancer — Stop Undercharging", excerpt: "Most new freelancers charge too little out of fear. Here's a data-backed framework to price your work confidently and get clients who respect it.", author: "Priya Sharma", authorRole: "CEO, WinkGetJob", authorEmoji: "👩‍💼", date: "Apr 2, 2026", readTime: "7 min read", featured: false, tags: ["pricing", "rates", "freelancing"], bg: "bg-rose-50", accent: "text-rose-600", badge: "bg-rose-100 text-rose-700" },
 ];
+
+// ── Trusted companies ─────────────────────────────────────────────────────────
+
+export const TRUSTED_COMPANIES: TrustedCompany[] = [
+  { id: 1, name: "Infosys" },
+  { id: 2, name: "Wipro" },
+  { id: 3, name: "Razorpay" },
+  { id: 4, name: "PhonePe" },
+  { id: 5, name: "Zomato" },
+  { id: 6, name: "Swiggy" },
+  { id: 7, name: "Meesho" },
+];
+
+export function getTrustedCompanies(): TrustedCompany[] {
+  return TRUSTED_COMPANIES;
+}
 
 // ── Homepage categories ───────────────────────────────────────────────────────
 

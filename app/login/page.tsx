@@ -20,7 +20,6 @@ function LoginForm() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setForm((prev) => ({ ...prev, email: DEMO[role].email, password: DEMO[role].password }));
     setError("");
   }, [role]);
 
