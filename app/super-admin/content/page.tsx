@@ -370,10 +370,82 @@ function CategoriesTab() {
 
 const defaultBlogForm = {
   category: "", title: "", excerpt: "", author: "", authorRole: "", authorEmoji: "✍️",
+  authorImage: "", coverImage: "",
   date: "", readTime: "5 min read", featured: false, tags: "",
   bg: "bg-gray-50", accent: "text-gray-600", badge: "bg-gray-100 text-gray-700",
 };
 type BlogForm = typeof defaultBlogForm;
+
+function ImageUploadField({
+  label, value, onChange, placeholder, aspect,
+}: {
+  label: string; value: string; onChange: (url: string) => void;
+  placeholder: string; aspect: "cover" | "avatar";
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const inputRef = useState<HTMLInputElement | null>(null);
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError("");
+    setUploading(true);
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const res = await fetch("/api/super-admin/content/blog/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.success) onChange(data.url);
+      else setError(data.error?.message ?? "Upload failed");
+    } catch {
+      setError("Upload failed — check connection");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const isCover = aspect === "cover";
+
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-slate-600 mb-1.5">{label}</label>
+      <div className={`border-2 border-dashed rounded-xl overflow-hidden transition-colors ${value ? "border-violet-200 bg-violet-50/30" : "border-slate-200 bg-slate-50"}`}>
+        {value ? (
+          <div className={`relative ${isCover ? "h-32" : "h-20"} group`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={value} alt="preview" className={`w-full h-full ${isCover ? "object-cover" : "object-contain"}`} />
+            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              <label className="cursor-pointer px-2 py-1 bg-white rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                {uploading ? "Uploading…" : "Replace"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFile} />
+              </label>
+              <button type="button" onClick={() => onChange("")} className="px-2 py-1 bg-red-500 rounded-lg text-xs font-semibold text-white hover:bg-red-600">Remove</button>
+            </div>
+          </div>
+        ) : (
+          <label className={`flex flex-col items-center justify-center gap-1.5 cursor-pointer ${isCover ? "py-6" : "py-4"}`}>
+            <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span className="text-xs text-slate-500">{uploading ? "Uploading…" : "Click to upload"}</span>
+            <span className="text-[10px] text-slate-400">JPEG, PNG, WebP · max 5 MB</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFile} disabled={uploading} />
+          </label>
+        )}
+      </div>
+      {/* URL fallback */}
+      <input
+        ref={(el) => { inputRef[0] = el; }}
+        className={`${inputCls} mt-2`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+    </div>
+  );
+}
 
 function BlogTab() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -400,6 +472,7 @@ function BlogTab() {
     setForm({
       category: p.category, title: p.title, excerpt: p.excerpt,
       author: p.author, authorRole: p.authorRole, authorEmoji: p.authorEmoji,
+      authorImage: p.authorImage ?? "", coverImage: p.coverImage ?? "",
       date: p.date, readTime: p.readTime, featured: p.featured,
       tags: p.tags.join(", "), bg: p.bg, accent: p.accent, badge: p.badge,
     });
@@ -411,7 +484,12 @@ function BlogTab() {
   async function handleSave() {
     if (!form.category.trim() || !form.title.trim() || !form.excerpt.trim() || !form.author.trim()) return;
     setSubmitting(true);
-    const payload = { ...form, tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean) };
+    const payload = {
+      ...form,
+      tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean),
+      coverImage: form.coverImage || undefined,
+      authorImage: form.authorImage || undefined,
+    };
     if (modal === "add") {
       await fetch("/api/super-admin/content/blog", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
@@ -464,16 +542,25 @@ function BlogTab() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>
+                <th className="w-14 px-3 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Cover</th>
                 <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Post</th>
                 <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Author</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Date</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Read Time</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Date · Read</th>
                 <th className="px-5 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
               {posts.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
+                  {/* Cover thumbnail */}
+                  <td className="px-3 py-2.5 hidden sm:table-cell">
+                    <div className={`w-12 h-10 rounded-lg overflow-hidden shrink-0 ${p.bg} flex items-center justify-center text-xl`}>
+                      {p.coverImage
+                        ? <img src={p.coverImage} alt="" className="w-full h-full object-cover" />
+                        : <span>{p.category === "Freelancing Tips" ? "💡" : p.category === "Hiring Guides" ? "🎯" : p.category === "Success Stories" ? "🏆" : p.category === "Product Updates" ? "🚀" : p.category === "Industry Insights" ? "📊" : "✍️"}</span>
+                      }
+                    </div>
+                  </td>
                   <td className="px-5 py-3.5 max-w-xs">
                     <div className="flex items-start gap-2">
                       {p.featured && (
@@ -487,12 +574,17 @@ function BlogTab() {
                   </td>
                   <td className="px-5 py-3.5 hidden md:table-cell">
                     <div className="flex items-center gap-1.5">
-                      <span>{p.authorEmoji}</span>
+                      {p.authorImage
+                        ? <img src={p.authorImage} alt="" className="w-6 h-6 rounded-full object-cover" />
+                        : <span className="text-base">{p.authorEmoji}</span>
+                      }
                       <span className="text-slate-600 text-xs">{p.author}</span>
                     </div>
                   </td>
-                  <td className="px-5 py-3.5 text-slate-400 text-xs hidden lg:table-cell">{p.date}</td>
-                  <td className="px-5 py-3.5 text-slate-400 text-xs hidden lg:table-cell">{p.readTime}</td>
+                  <td className="px-5 py-3.5 text-slate-400 text-xs hidden lg:table-cell">
+                    <p>{p.date}</p>
+                    <p>{p.readTime}</p>
+                  </td>
                   <td className="px-5 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1">
                       <button onClick={() => openEdit(p)} className="px-3 py-1.5 text-xs font-medium text-violet-600 hover:bg-violet-50 rounded-lg transition-colors">Edit</button>
@@ -509,6 +601,15 @@ function BlogTab() {
       {isFormModal && (
         <Modal title={modal === "add" ? "New Blog Post" : "Edit Blog Post"} onClose={closeModal}>
           <div className="space-y-4">
+            {/* Cover image */}
+            <ImageUploadField
+              label="Cover Image"
+              value={form.coverImage}
+              onChange={(url) => setField("coverImage", url)}
+              placeholder="https://… or paste URL"
+              aspect="cover"
+            />
+
             <div className="grid grid-cols-2 gap-3">
               <Field label="Category *">
                 <input className={inputCls} value={form.category} onChange={(e) => setField("category", e.target.value)} placeholder="Freelancing Tips" />
@@ -523,17 +624,30 @@ function BlogTab() {
             <Field label="Excerpt *">
               <textarea className={`${inputCls} resize-none`} rows={3} value={form.excerpt} onChange={(e) => setField("excerpt", e.target.value)} placeholder="Short summary shown in the card…" />
             </Field>
-            <div className="grid grid-cols-3 gap-3">
-              <Field label="Author *">
-                <input className={inputCls} value={form.author} onChange={(e) => setField("author", e.target.value)} placeholder="Priya Sharma" />
-              </Field>
-              <Field label="Author Role">
-                <input className={inputCls} value={form.authorRole} onChange={(e) => setField("authorRole", e.target.value)} placeholder="CEO, WinkGetJob" />
-              </Field>
-              <Field label="Emoji">
-                <input className={inputCls} value={form.authorEmoji} onChange={(e) => setField("authorEmoji", e.target.value)} placeholder="👩‍💼" />
-              </Field>
+
+            {/* Author */}
+            <div className="p-3 bg-slate-50 rounded-xl space-y-3">
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Author</p>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Name *">
+                  <input className={inputCls} value={form.author} onChange={(e) => setField("author", e.target.value)} placeholder="Priya Sharma" />
+                </Field>
+                <Field label="Role">
+                  <input className={inputCls} value={form.authorRole} onChange={(e) => setField("authorRole", e.target.value)} placeholder="CEO, WinkGetJob" />
+                </Field>
+                <Field label="Fallback Emoji">
+                  <input className={inputCls} value={form.authorEmoji} onChange={(e) => setField("authorEmoji", e.target.value)} placeholder="👩‍💼" />
+                </Field>
+              </div>
+              <ImageUploadField
+                label="Author Photo"
+                value={form.authorImage}
+                onChange={(url) => setField("authorImage", url)}
+                placeholder="https://… or paste URL"
+                aspect="avatar"
+              />
             </div>
+
             <div className="grid grid-cols-2 gap-3">
               <Field label="Date">
                 <input className={inputCls} value={form.date} onChange={(e) => setField("date", e.target.value)} placeholder="Apr 28, 2026" />
@@ -563,7 +677,7 @@ function BlogTab() {
               <button onClick={closeModal} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Cancel</button>
               <button onClick={handleSave} disabled={submitting || !form.category.trim() || !form.title.trim() || !form.excerpt.trim() || !form.author.trim()}
                 className="px-5 py-2 text-sm font-semibold bg-violet-600 text-white rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors">
-                {submitting ? "Saving…" : "Save"}
+                {submitting ? "Saving…" : "Save Post"}
               </button>
             </div>
           </div>
@@ -572,6 +686,9 @@ function BlogTab() {
 
       {isDeleteModal && deletePost && (
         <Modal title="Delete Blog Post" onClose={closeModal}>
+          {deletePost.coverImage && (
+            <img src={deletePost.coverImage} alt="" className="w-full h-28 object-cover rounded-xl mb-4" />
+          )}
           <p className="text-sm text-slate-600 mb-5">Permanently delete <span className="font-semibold text-slate-800">"{deletePost.title}"</span>?</p>
           <div className="flex justify-end gap-2">
             <button onClick={closeModal} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Cancel</button>

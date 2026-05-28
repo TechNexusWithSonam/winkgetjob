@@ -12,6 +12,8 @@ interface BlogPost {
   author: string;
   authorRole: string;
   authorEmoji: string;
+  authorImage?: string;
+  coverImage?: string;
   date: string;
   readTime: string;
   featured: boolean;
@@ -111,9 +113,10 @@ export default function BlogPage() {
               <h2 className="text-2xl font-extrabold text-gray-900 mb-4 leading-tight">{featured.title}</h2>
               <p className="text-gray-600 text-sm leading-relaxed mb-6">{featured.excerpt}</p>
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-lg shadow-sm">
-                  {featured.authorEmoji}
-                </div>
+                {featured.authorImage
+                  ? <img src={featured.authorImage} alt={featured.author} className="w-9 h-9 rounded-full object-cover shadow-sm" />
+                  : <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-lg shadow-sm">{featured.authorEmoji}</div>
+                }
                 <div>
                   <p className="text-sm font-semibold text-gray-800">{featured.author}</p>
                   <p className="text-xs text-gray-500">{featured.date} · {featured.readTime}</p>
@@ -124,9 +127,10 @@ export default function BlogPage() {
               </button>
             </div>
             <div className="hidden md:flex items-center justify-center">
-              <div className="w-48 h-48 rounded-3xl bg-white/60 backdrop-blur flex items-center justify-center text-8xl shadow-sm">
-                📝
-              </div>
+              {featured.coverImage
+                ? <img src={featured.coverImage} alt={featured.title} className="w-full h-52 object-cover rounded-3xl shadow-sm" />
+                : <div className="w-48 h-48 rounded-3xl bg-white/60 backdrop-blur flex items-center justify-center text-8xl shadow-sm">📝</div>
+              }
             </div>
           </div>
         )}
@@ -150,13 +154,18 @@ export default function BlogPage() {
           ) : (
             rest.map((post) => (
               <article key={post.id} className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group">
-                <div className={`${post.bg} h-36 flex items-center justify-center text-5xl`}>
-                  {post.category === "Freelancing Tips" ? "💡" :
-                   post.category === "Hiring Guides" ? "🎯" :
-                   post.category === "Success Stories" ? "🏆" :
-                   post.category === "Product Updates" ? "🚀" :
-                   post.category === "Industry Insights" ? "📊" : "✍️"}
-                </div>
+                {post.coverImage
+                  ? <img src={post.coverImage} alt={post.title} className="h-36 w-full object-cover" />
+                  : (
+                    <div className={`${post.bg} h-36 flex items-center justify-center text-5xl`}>
+                      {post.category === "Freelancing Tips" ? "💡" :
+                       post.category === "Hiring Guides" ? "🎯" :
+                       post.category === "Success Stories" ? "🏆" :
+                       post.category === "Product Updates" ? "🚀" :
+                       post.category === "Industry Insights" ? "📊" : "✍️"}
+                    </div>
+                  )
+                }
                 <div className="p-5">
                   <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full mb-3 ${post.badge}`}>
                     {post.category}
@@ -167,7 +176,10 @@ export default function BlogPage() {
                   <p className="text-sm text-gray-500 leading-relaxed mb-4 line-clamp-3">{post.excerpt}</p>
                   <div className="flex items-center justify-between pt-3 border-t border-gray-100">
                     <div className="flex items-center gap-2">
-                      <span className="text-base">{post.authorEmoji}</span>
+                      {post.authorImage
+                        ? <img src={post.authorImage} alt={post.author} className="w-7 h-7 rounded-full object-cover" />
+                        : <span className="text-base">{post.authorEmoji}</span>
+                      }
                       <div>
                         <p className="text-xs font-semibold text-gray-700">{post.author}</p>
                         <p className="text-xs text-gray-400">{post.date}</p>

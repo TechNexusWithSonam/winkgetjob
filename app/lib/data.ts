@@ -56,6 +56,8 @@ export interface BlogPost {
   author: string;
   authorRole: string;
   authorEmoji: string;
+  authorImage?: string;
+  coverImage?: string;
   date: string;
   readTime: string;
   featured: boolean;
