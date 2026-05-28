@@ -94,7 +94,7 @@ export default function DashboardPage() {
   const [proposals, setProposals] = useState<RecentProposal[]>([]);
   const [chart, setChart] = useState<ChartPoint[]>([]);
   const [loading, setLoading] = useState(true);
-  const [userName, setUserName] = useState("Rahul");
+  const [userName, setUserName] = useState("");
 
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -108,7 +108,7 @@ export default function DashboardPage() {
         setActiveJobs(dash.activeJobs ?? []);
         setProposals(dash.recentProposals ?? []);
         setChart(dash.earningsChart ?? []);
-        const firstName = settings?.profile?.fullName?.split(" ")[0] ?? "Rahul";
+        const firstName = settings?.profile?.fullName?.split(" ")[0] ?? "";
         setUserName(firstName);
       })
       .catch(() => {})

@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const MOCK_CREDENTIALS = {
-  seeker: { email: "rahul.sharma@email.com", password: "Demo@123" },
-  employer: { email: "hr@techvision.in", password: "Demo@123" },
-};
+import { findByEmail, makeSessionToken } from "@/lib/userStore";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
@@ -19,27 +15,23 @@ export async function POST(req: NextRequest) {
     }, { status: 400 });
   }
 
-  const creds = MOCK_CREDENTIALS[role];
-  if (!creds || email !== creds.email || password !== creds.password) {
+  const user = findByEmail(email);
+  if (!user || user.passwordHash !== password || user.role !== role) {
     return NextResponse.json({
       success: false,
-      error: { code: "UNAUTHORIZED", message: "Invalid email or password. Use the demo credentials." },
+      error: { code: "UNAUTHORIZED", message: "Invalid email or password." },
     }, { status: 401 });
   }
 
-  const user = {
-    id: role === "seeker" ? "u1" : "e1",
-    email,
-    role,
-    fullName: role === "seeker" ? "Rahul Sharma" : "TechVision Pvt Ltd",
-  };
-
   const response = NextResponse.json({
     success: true,
-    data: { user, expiresIn: 3600 },
+    data: {
+      user: { id: user.id, email: user.email, role: user.role, fullName: user.fullName },
+      expiresIn: 3600,
+    },
   });
 
-  response.cookies.set("user-session", `${role}:mock-token-001`, {
+  response.cookies.set("user-session", makeSessionToken(user), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

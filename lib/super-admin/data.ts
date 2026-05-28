@@ -340,6 +340,9 @@ export const settings: Settings = {
 
 let auditIdCounter = 2002;
 let adminIdCounter = 6;
+let companyIdCounter = 8;
+let categoryIdCounter = 9;
+let blogIdCounter = 7;
 
 export function nextAuditId() {
   return `AUD-${auditIdCounter++}`;
@@ -347,6 +350,18 @@ export function nextAuditId() {
 
 export function nextAdminId() {
   return `ADM-00${adminIdCounter++}`;
+}
+
+export function nextCompanyId() {
+  return companyIdCounter++;
+}
+
+export function nextCategoryId() {
+  return categoryIdCounter++;
+}
+
+export function nextBlogId() {
+  return blogIdCounter++;
 }
 
 export function addAuditEntry(entry: Omit<AuditEntry, "id">) {

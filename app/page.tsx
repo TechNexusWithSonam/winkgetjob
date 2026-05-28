@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Navbar from "./components/Navbar";
-import { HOME_CATEGORIES, getPublicStats, getFeaturedFreelancers } from "./lib/data";
+import { HOME_CATEGORIES, getPublicStats, getFeaturedFreelancers, getTrustedCompanies } from "./lib/data";
 
 const features = [
   {
@@ -35,6 +35,7 @@ export default async function Home() {
   const stats = getPublicStats();
   const categories = HOME_CATEGORIES;
   const featuredFreelancers = getFeaturedFreelancers(4);
+  const trustedCompanies = getTrustedCompanies();
   return (
     <div className="min-h-screen bg-white font-sans">
       <Navbar />
@@ -239,12 +240,12 @@ export default async function Home() {
             Trusted by leading companies
           </p>
           <div className="flex items-center justify-center gap-5 sm:gap-10 flex-wrap">
-            {["Infosys", "Wipro", "Razorpay", "PhonePe", "Zomato", "Swiggy", "Meesho"].map((company) => (
+            {trustedCompanies.map((company) => (
               <span
-                key={company}
+                key={company.id}
                 className="text-base sm:text-lg font-extrabold text-gray-300 tracking-tight hover:text-gray-500 transition-colors cursor-pointer select-none"
               >
-                {company}
+                {company.name}
               </span>
             ))}
           </div>
