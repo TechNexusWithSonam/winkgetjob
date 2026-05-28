@@ -15,12 +15,13 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [role, setRole] = useState<Role>("seeker");
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "", remember: false });
+  const [form, setForm] = useState({ email: DEMO.seeker.email, password: DEMO.seeker.password, remember: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     setError("");
+    setForm((prev) => ({ ...prev, email: DEMO[role].email, password: DEMO[role].password }));
   }, [role]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
