@@ -106,7 +106,7 @@ function CompaniesTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
-    } else if (typeof modal === "object" && modal.type === "edit") {
+    } else if (modal !== null && typeof modal === "object" && modal.type === "edit") {
       await fetch(`/api/super-admin/content/companies/${modal.company.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -169,7 +169,7 @@ function CompaniesTab() {
         )}
       </div>
 
-      {(modal === "add" || (typeof modal === "object" && modal.type === "edit")) && (
+      {(modal === "add" || (modal !== null && typeof modal === "object" && modal.type === "edit")) && (
         <Modal title={modal === "add" ? "Add Trusted Company" : "Edit Company"} onClose={closeModal}>
           <div className="space-y-4">
             <Field label="Company Name">
@@ -238,7 +238,7 @@ function CategoriesTab() {
       await fetch("/api/super-admin/content/categories", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
       });
-    } else if (typeof modal === "object" && modal.type === "edit") {
+    } else if (modal !== null && typeof modal === "object" && modal.type === "edit") {
       await fetch(`/api/super-admin/content/categories/${modal.slug}`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
       });
@@ -307,7 +307,7 @@ function CategoriesTab() {
         )}
       </div>
 
-      {(modal === "add" || (typeof modal === "object" && "slug" in modal && modal.type === "edit")) && (
+      {(modal === "add" || (modal !== null && typeof modal === "object" && "slug" in modal && modal.type === "edit")) && (
         <Modal title={modal === "add" ? "Add Category" : "Edit Category"} onClose={closeModal}>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
@@ -416,7 +416,7 @@ function BlogTab() {
       await fetch("/api/super-admin/content/blog", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
-    } else if (typeof modal === "object" && modal.type === "edit") {
+    } else if (modal !== null && typeof modal === "object" && modal.type === "edit") {
       await fetch(`/api/super-admin/content/blog/${modal.post.id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
