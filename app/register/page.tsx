@@ -85,15 +85,16 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
-      if (data.success) {
+      let data: { success: boolean; error?: { message: string } } | null = null;
+      try { data = await res.json(); } catch { /* non-JSON response */ }
+      if (data?.success) {
         window.location.href = role === "employer" ? "/employer" : "/dashboard";
       } else {
-        setError(data.error?.message || "Registration failed. Please try again.");
+        setError(data?.error?.message || `Registration failed (${res.status}). Please try again.`);
         // stay on step 2 so the error block is visible
       }
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("Network error — please check your connection and try again.");
     } finally {
       setLoading(false);
     }

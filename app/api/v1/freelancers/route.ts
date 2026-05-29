@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
   const rateMax = p.get("rateMax");
   const experience = p.get("experience");
   const available = p.get("available");
+  const location = p.get("location");
   const sortBy = p.get("sortBy") || "top_rated";
   const page = Math.max(1, parseInt(p.get("page") || "1"));
   const limit = Math.min(50, parseInt(p.get("limit") || "12"));
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
     list = list.filter((f) => levels.includes(f.experience));
   }
   if (available === "true") list = list.filter((f) => f.available);
+  if (location) list = list.filter((f) => f.location.toLowerCase().includes(location.toLowerCase()));
 
   switch (sortBy) {
     case "rate_low": case "rate-low": list.sort((a, b) => a.rate - b.rate); break;

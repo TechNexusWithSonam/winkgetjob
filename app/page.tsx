@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Navbar from "./components/Navbar";
+import HeroSearch from "./components/HeroSearch";
 import { HOME_CATEGORIES, getPublicStats, getFeaturedFreelancers, getTrustedCompanies } from "./lib/data";
 
 const features = [
@@ -63,55 +64,7 @@ export default async function Home() {
               </p>
 
               {/* Search Bar */}
-              <div className="bg-white rounded-2xl shadow-lg shadow-gray-100 border border-gray-100 p-2 mb-6 sm:mb-8">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
-                    <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <input
-                      type="text"
-                      placeholder="Job title or skill..."
-                      className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 rounded-xl sm:min-w-[150px]">
-                    <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                    <select className="bg-transparent text-sm text-gray-600 outline-none cursor-pointer w-full">
-                      <option>Experience Level</option>
-                      <option>Entry Level</option>
-                      <option>Mid Level</option>
-                      <option>Senior Level</option>
-                      <option>Expert</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 rounded-xl sm:min-w-[130px]">
-                    <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <select className="bg-transparent text-sm text-gray-600 outline-none cursor-pointer w-full">
-                      <option>Location</option>
-                      <option>Remote</option>
-                      <option>Mumbai</option>
-                      <option>Delhi</option>
-                      <option>Bangalore</option>
-                      <option>Hyderabad</option>
-                    </select>
-                  </div>
-
-                  <Link href="/jobs" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors whitespace-nowrap flex items-center justify-center gap-2">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    Search Jobs
-                  </Link>
-                </div>
-              </div>
+              <HeroSearch />
 
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-sm text-gray-400">Popular:</span>
@@ -219,7 +172,7 @@ export default async function Home() {
           {/* Stats row */}
           <div className="mt-10 sm:mt-16 grid grid-cols-2 sm:flex sm:flex-wrap gap-6 sm:gap-10">
             {[
-              { value: `${(stats.totalFreelancers / 1000).toFixed(0)}K+`, label: "Freelancers" },
+              { value: stats.totalFreelancers >= 1000 ? `${(stats.totalFreelancers / 1000).toFixed(1)}K+` : `${stats.totalFreelancers}+`, label: "Freelancers" },
               { value: `${stats.categoriesCount}+`, label: "Skills Listed" },
               { value: "₹0", label: "Posting Fee" },
               { value: `${stats.avgRating}★`, label: "Avg. Rating" },
@@ -417,7 +370,7 @@ export default async function Home() {
             <div>
               <h4 className="text-white font-semibold text-sm mb-4">For Clients</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Browse Freelancers</Link></li>
+                <li><Link href="/freelancers" className="hover:text-green-400 transition-colors">Browse Freelancers</Link></li>
                 <li><Link href="/register" className="hover:text-green-400 transition-colors">Post a Job</Link></li>
                 <li><Link href="/employer" className="hover:text-green-400 transition-colors">Employer Dashboard</Link></li>
               </ul>

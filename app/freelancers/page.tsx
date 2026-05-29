@@ -158,6 +158,10 @@ function FreelancersContent() {
   const searchParams = useSearchParams();
   const categorySlug = searchParams.get("category");
   const initialCategory = categorySlug ? CATEGORY_SLUG_MAP[categorySlug] : null;
+  const initialSearch = searchParams.get("search") || "";
+  const initialExperience = searchParams.get("experience") as ExperienceLevel | null;
+  const initialLocation = searchParams.get("location") || "";
+  const initialAvailable = searchParams.get("available") === "true";
 
   const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -166,14 +170,18 @@ function FreelancersContent() {
 
   const [selectedCategories, setSelectedCategories] = useState<Category[]>(initialCategory ? [initialCategory] : []);
   const [selectedRate, setSelectedRate] = useState<number | null>(null);
-  const [selectedExperience, setSelectedExperience] = useState<ExperienceLevel[]>([]);
-  const [availableOnly, setAvailableOnly] = useState(false);
+  const [selectedExperience, setSelectedExperience] = useState<ExperienceLevel[]>(initialExperience ? [initialExperience] : []);
+  const [availableOnly, setAvailableOnly] = useState(initialAvailable);
   const [sortBy, setSortBy] = useState<"rating" | "rate-low" | "rate-high" | "jobs">("rating");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
+  const [searchQuery] = useState(initialSearch);
+  const [locationFilter] = useState(initialLocation);
 
   const fetchFreelancers = useCallback(() => {
     const params = new URLSearchParams();
     if (selectedCategories.length) params.set("category", selectedCategories.join(","));
+    if (searchQuery) params.set("search", searchQuery);
+    if (locationFilter) params.set("location", locationFilter);
     if (selectedRate !== null) {
       params.set("rateMin", String(RATE_RANGES[selectedRate].min));
       if (RATE_RANGES[selectedRate].max !== Infinity) params.set("rateMax", String(RATE_RANGES[selectedRate].max));
@@ -193,7 +201,7 @@ function FreelancersContent() {
         }
       })
       .finally(() => setLoading(false));
-  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy]);
+  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, searchQuery, locationFilter]);
 
   useEffect(() => { fetchFreelancers(); }, [fetchFreelancers]);
 
@@ -250,8 +258,8 @@ function FreelancersContent() {
                 className="appearance-none bg-white/15 border border-white/30 text-white text-sm font-medium px-4 py-2.5 pr-9 rounded-xl focus:outline-none cursor-pointer hover:bg-white/25 transition-colors"
               >
                 <option value="rating" className="text-gray-900 bg-white">Top Rated</option>
-                <option value="rate-low" className="text-gray-900 bg-white">Rate: Low to High</option>
-                <option value="rate-high" className="text-gray-900 bg-white">Rate: High to Low</option>
+                <option value="rate-low" className="text-gray-900 bg-white">Rate/Hour: Low to High</option>
+                <option value="rate-high" className="text-gray-900 bg-white">Rate/Hour: High to Low</option>
                 <option value="jobs" className="text-gray-900 bg-white">Most Jobs Done</option>
               </select>
             </div>

@@ -1,4 +1,8 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Navbar from "../components/Navbar";
 
 const CATEGORIES = [
   { slug: "web-development", name: "Web Development", icon: "💻", count: "12,400+", color: "bg-blue-50 text-blue-600 border-blue-100", hoverBorder: "hover:border-blue-300", skills: ["React", "Next.js", "Node.js", "PHP"] },
@@ -9,10 +13,6 @@ const CATEGORIES = [
   { slug: "data-science", name: "Data Science", icon: "📊", count: "4,300+", color: "bg-cyan-50 text-cyan-600 border-cyan-100", hoverBorder: "hover:border-cyan-300", skills: ["Python", "ML", "TensorFlow", "SQL"] },
   { slug: "video-editing", name: "Video Editing", icon: "🎬", count: "3,700+", color: "bg-red-50 text-red-600 border-red-100", hoverBorder: "hover:border-red-300", skills: ["Premiere Pro", "After Effects", "DaVinci"] },
   { slug: "seo-sem", name: "SEO & SEM", icon: "🔍", count: "5,200+", color: "bg-yellow-50 text-yellow-600 border-yellow-100", hoverBorder: "hover:border-yellow-300", skills: ["Google Analytics", "SEMrush", "Ahrefs"] },
-  { slug: "graphic-design", name: "Graphic Design", icon: "🖌️", count: "7,500+", color: "bg-indigo-50 text-indigo-600 border-indigo-100", hoverBorder: "hover:border-indigo-300", skills: ["Illustrator", "Photoshop", "Canva"] },
-  { slug: "finance-accounting", name: "Finance & Accounting", icon: "💰", count: "3,200+", color: "bg-emerald-50 text-emerald-600 border-emerald-100", hoverBorder: "hover:border-emerald-300", skills: ["Tally", "Excel", "GST", "Audit"] },
-  { slug: "hr-recruitment", name: "HR & Recruitment", icon: "👥", count: "2,800+", color: "bg-rose-50 text-rose-600 border-rose-100", hoverBorder: "hover:border-rose-300", skills: ["Talent Acquisition", "HRIS", "Payroll"] },
-  { slug: "customer-support", name: "Customer Support", icon: "🎧", count: "4,100+", color: "bg-teal-50 text-teal-600 border-teal-100", hoverBorder: "hover:border-teal-300", skills: ["Zendesk", "Freshdesk", "CRM"] },
 ];
 
 const FEATURED_FREELANCERS = [
@@ -42,30 +42,19 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 export default function HireTalentPage() {
+  const [query, setQuery] = useState("");
+  const router = useRouter();
+
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("search", query.trim());
+    router.push(`/freelancers?${params.toString()}`);
+  }
+
   return (
     <div className="min-h-screen bg-white font-sans">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-sm">W</span>
-              </div>
-              <span className="text-xl font-extrabold text-gray-900">Wink<span className="text-green-600">GetJob</span></span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-8">
-              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/hire-talent" className="text-sm font-medium text-green-600 font-semibold">Hire Talent</Link>
-              <Link href="/about" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">About Us</Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">Post a Job</Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Hero */}
       <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-green-900 text-white pt-16 pb-20 overflow-hidden relative">
@@ -88,17 +77,23 @@ export default function HireTalentPage() {
             </p>
 
             {/* Search */}
-            <div className="bg-white rounded-2xl p-2 flex gap-2 max-w-lg">
+            <form onSubmit={handleSearch} className="bg-white rounded-2xl p-2 flex gap-2 max-w-lg">
               <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
                 <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
-                <input type="text" placeholder="Search by skill or name..." className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by skill or name..."
+                  className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
+                />
               </div>
-              <Link href="/freelancers" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors whitespace-nowrap">
+              <button type="submit" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors whitespace-nowrap">
                 Search
-              </Link>
-            </div>
+              </button>
+            </form>
 
             <div className="flex items-center gap-2 mt-4 flex-wrap">
               <span className="text-sm text-slate-400">Popular:</span>

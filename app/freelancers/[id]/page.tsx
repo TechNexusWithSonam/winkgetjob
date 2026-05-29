@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 interface Freelancer {
   id: number;
@@ -21,12 +21,14 @@ interface Freelancer {
   bio: string;
   completedJobs: number;
   successRate: number;
-  responseTime: string;
-  languages: string[];
-  education: string;
-  portfolio: { title: string; desc: string; tag: string; color: string }[];
-  testimonials: { name: string; company: string; text: string; rating: number; initials: string; color: string }[];
+  responseTime?: string;
+  languages?: string[];
+  education?: string;
+  portfolio?: { title: string; desc: string; tag: string; color: string }[];
+  testimonials?: { name: string; company: string; text: string; rating: number; initials: string; color: string }[];
 }
+
+interface SessionUser { id: string; fullName: string; role: "seeker" | "employer"; }
 
 const FREELANCERS: Freelancer[] = [
   {
@@ -344,12 +346,46 @@ function HireMeModal({ freelancer, onClose }: { freelancer: Freelancer; onClose:
 
 export default function FreelancerProfilePage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [showHireModal, setShowHireModal] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [freelancer, setFreelancer] = useState<Freelancer | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
 
-  const freelancer = FREELANCERS.find((f) => f.id === Number(id)) ?? null;
+  useEffect(() => {
+    // Auth check
+    fetch("/api/v1/auth/me")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d?.success) setSessionUser(d.user); })
+      .catch(() => {});
+    // Profile load: try local rich data first, fall back to API
+    const local = FREELANCERS.find((f) => f.id === Number(id)) ?? null;
+    if (local) {
+      setFreelancer(local);
+      setLoadingProfile(false);
+    } else {
+      fetch(`/api/v1/freelancers/${id}`)
+        .then((r) => r.json())
+        .then((res) => {
+          if (res.success && res.data) setFreelancer(res.data);
+          else setNotFound(true);
+        })
+        .catch(() => setNotFound(true))
+        .finally(() => setLoadingProfile(false));
+    }
+  }, [id]);
 
-  if (!freelancer) {
+  if (loadingProfile) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-green-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (notFound || !freelancer) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -461,7 +497,7 @@ export default function FreelancerProfilePage() {
                     </div>
                     <div>
                       <p className="text-xs text-gray-400">Response</p>
-                      <p className="font-extrabold text-gray-900 text-sm sm:text-base">{freelancer.responseTime}</p>
+                      <p className="font-extrabold text-gray-900 text-sm sm:text-base">{freelancer.responseTime ?? "< 24 hrs"}</p>
                     </div>
                   </div>
                 </div>
@@ -487,6 +523,7 @@ export default function FreelancerProfilePage() {
             </div>
 
             {/* Portfolio */}
+            {freelancer.portfolio && freelancer.portfolio.length > 0 && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">Portfolio Highlights</h2>
               <div className="space-y-3">
@@ -506,8 +543,10 @@ export default function FreelancerProfilePage() {
                 ))}
               </div>
             </div>
+            )}
 
             {/* Testimonials */}
+            {freelancer.testimonials && freelancer.testimonials.length > 0 && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">Client Reviews</h2>
               <div className="space-y-4">
@@ -530,6 +569,7 @@ export default function FreelancerProfilePage() {
                 ))}
               </div>
             </div>
+            )}
 
             {/* Similar Freelancers */}
             {relatedFreelancers.length > 0 && (
@@ -570,17 +610,30 @@ export default function FreelancerProfilePage() {
                 </div>
               </div>
 
-              <button
-                onClick={() => setShowHireModal(true)}
-                disabled={!freelancer.available}
-                className={`w-full py-3.5 rounded-xl text-sm font-bold transition-all shadow-md mb-3 ${
-                  freelancer.available
-                    ? "bg-green-600 text-white hover:bg-green-700 active:scale-[0.99] shadow-green-200"
-                    : "bg-gray-100 text-gray-400 cursor-not-allowed"
-                }`}
-              >
-                {freelancer.available ? "Hire Me" : "Currently Unavailable"}
-              </button>
+              {!sessionUser ? (
+                <button
+                  onClick={() => router.push(`/login?redirect=/freelancers/${id}`)}
+                  className="w-full py-3.5 rounded-xl text-sm font-bold bg-green-600 text-white hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-200 mb-3"
+                >
+                  Sign In to Hire
+                </button>
+              ) : sessionUser.role === "seeker" ? (
+                <div className="w-full py-3.5 rounded-xl text-sm font-semibold bg-amber-50 text-amber-700 border border-amber-200 text-center mb-3">
+                  Only employers can hire freelancers
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowHireModal(true)}
+                  disabled={!freelancer.available}
+                  className={`w-full py-3.5 rounded-xl text-sm font-bold transition-all shadow-md mb-3 ${
+                    freelancer.available
+                      ? "bg-green-600 text-white hover:bg-green-700 active:scale-[0.99] shadow-green-200"
+                      : "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  }`}
+                >
+                  {freelancer.available ? "Hire Me" : "Currently Unavailable"}
+                </button>
+              )}
 
               <button
                 className="w-full py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all mb-3 flex items-center justify-center gap-2"
@@ -608,8 +661,8 @@ export default function FreelancerProfilePage() {
                   { label: "Experience", value: freelancer.experience + " Level" },
                   { label: "Category", value: freelancer.category },
                   { label: "Location", value: freelancer.location },
-                  { label: "Response", value: freelancer.responseTime },
-                  { label: "Languages", value: freelancer.languages.slice(0, 2).join(", ") },
+                  { label: "Response", value: freelancer.responseTime ?? "< 24 hrs" },
+                  { label: "Languages", value: freelancer.languages ? freelancer.languages.slice(0, 2).join(", ") : "English" },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center justify-between text-sm">
                     <span className="text-gray-400">{item.label}</span>
@@ -629,7 +682,7 @@ export default function FreelancerProfilePage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
                   </svg>
                 </div>
-                <p className="text-sm text-gray-600 leading-relaxed">{freelancer.education}</p>
+                <p className="text-sm text-gray-600 leading-relaxed">{freelancer.education ?? "Not specified"}</p>
               </div>
             </div>
 
@@ -665,13 +718,23 @@ export default function FreelancerProfilePage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
         </button>
-        <button
-          onClick={() => freelancer.available && setShowHireModal(true)}
-          disabled={!freelancer.available}
-          className={`px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 transition-all ${freelancer.available ? "bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200" : "bg-gray-100 text-gray-400 cursor-not-allowed"}`}
-        >
-          {freelancer.available ? "Hire Me" : "Unavailable"}
-        </button>
+        {!sessionUser ? (
+          <button onClick={() => router.push(`/login?redirect=/freelancers/${id}`)} className="px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200 transition-all">
+            Sign In to Hire
+          </button>
+        ) : sessionUser.role === "seeker" ? (
+          <span className="px-4 py-2.5 rounded-xl text-xs font-semibold shrink-0 bg-amber-50 text-amber-700 border border-amber-200">
+            Employers Only
+          </span>
+        ) : (
+          <button
+            onClick={() => freelancer.available && setShowHireModal(true)}
+            disabled={!freelancer.available}
+            className={`px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 transition-all ${freelancer.available ? "bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200" : "bg-gray-100 text-gray-400 cursor-not-allowed"}`}
+          >
+            {freelancer.available ? "Hire Me" : "Unavailable"}
+          </button>
+        )}
       </div>
 
       {showHireModal && (
