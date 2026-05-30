@@ -15,6 +15,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json() as Partial<typeof employerJobs[0]>;
+  if ((body.salaryMin !== undefined && body.salaryMin < 0) || (body.salaryMax !== undefined && body.salaryMax < 0)) {
+    return Response.json({ error: "Salary values cannot be negative" }, { status: 400 });
+  }
   const newJob: typeof employerJobs[0] = {
     id: String(Date.now()),
     title: body.title ?? "Untitled Job",

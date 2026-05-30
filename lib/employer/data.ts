@@ -184,13 +184,17 @@ export interface EmployerProfile {
 }
 
 // ── Jobs ──────────────────────────────────────────────────────────────────────
-export const employerJobs: EmployerJob[] = [
+const _defaultJobs: EmployerJob[] = [
   { id: "1", title: "Senior Frontend Developer", category: "Web Development", budget: "₹2,500–₹3,500/hr", type: "Hourly", experience: "Senior", workMode: "Remote", applications: 12, newApplications: 3, postedAt: "2 days ago", deadline: "15 May 2026", status: "Active", skills: ["React", "TypeScript", "Next.js"], hires: 0 },
   { id: "2", title: "Product Designer (UI/UX)", category: "UI/UX Design", budget: "₹80,000/mo", type: "Monthly", experience: "Mid Level", workMode: "Hybrid", applications: 8, newApplications: 1, postedAt: "1 week ago", deadline: "20 May 2026", status: "Active", skills: ["Figma", "Prototyping", "Design Systems"], hires: 0 },
   { id: "3", title: "Technical Content Writer", category: "Content Writing", budget: "₹800/hr", type: "Hourly", experience: "Entry Level", workMode: "Remote", applications: 5, newApplications: 0, postedAt: "3 days ago", deadline: "10 May 2026", status: "Paused", skills: ["Technical Writing", "SEO", "WordPress"], hires: 0 },
   { id: "4", title: "DevOps & Cloud Engineer", category: "DevOps & Cloud", budget: "₹1,20,000/mo", type: "Monthly", experience: "Expert", workMode: "Remote", applications: 3, newApplications: 2, postedAt: "1 day ago", deadline: "30 May 2026", status: "Active", skills: ["AWS", "Kubernetes", "Terraform", "Docker"], hires: 0 },
   { id: "5", title: "Backend API Developer (Django)", category: "Web Development", budget: "₹75,000", type: "Fixed Price", experience: "Mid Level", workMode: "Remote", applications: 11, newApplications: 0, postedAt: "3 weeks ago", deadline: "1 Apr 2026", status: "Closed", skills: ["Python", "Django", "PostgreSQL", "REST API"], hires: 1 },
 ];
+// Singleton survives Next.js hot-reloads in dev so posted jobs aren't lost on navigation
+const _g = global as typeof global & { _employerJobs?: EmployerJob[] };
+if (!_g._employerJobs) _g._employerJobs = _defaultJobs;
+export const employerJobs: EmployerJob[] = _g._employerJobs;
 
 // ── Applications ──────────────────────────────────────────────────────────────
 export const employerApplications: EmployerApplication[] = [

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import Navbar from "@/app/components/Navbar";
 
 interface Freelancer {
   id: number;
@@ -404,30 +405,7 @@ export default function FreelancerProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans pb-24 lg:pb-0">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-sm">W</span>
-              </div>
-              <span className="text-xl font-extrabold text-gray-900">Wink<span className="text-green-600">GetJob</span></span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-8">
-              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/hire-talent" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
-            </nav>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Link href="/login" className="hidden sm:block text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-4 sm:px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors whitespace-nowrap">
-                <span className="hidden sm:inline">Post a Job</span>
-                <span className="sm:hidden">Post Job</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-100">

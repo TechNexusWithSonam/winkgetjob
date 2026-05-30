@@ -288,8 +288,9 @@ export default function PostJobPage() {
                     <span className="text-slate-500 text-sm font-semibold shrink-0">₹</span>
                     <input
                       type="number"
+                      min="0"
                       value={salaryMin}
-                      onChange={(e) => setSalaryMin(e.target.value)}
+                      onChange={(e) => { const v = e.target.value; if (v === "" || Number(v) >= 0) setSalaryMin(v); }}
                       placeholder="Min"
                       className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                     />
@@ -299,8 +300,9 @@ export default function PostJobPage() {
                     <span className="text-slate-500 text-sm font-semibold shrink-0">₹</span>
                     <input
                       type="number"
+                      min="0"
                       value={salaryMax}
-                      onChange={(e) => setSalaryMax(e.target.value)}
+                      onChange={(e) => { const v = e.target.value; if (v === "" || Number(v) >= 0) setSalaryMax(v); }}
                       placeholder="Max"
                       className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                     />
