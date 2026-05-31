@@ -18,7 +18,7 @@ export interface StoredUser {
 }
 
 // Pre-seed demo accounts so existing login demo still works
-const store: StoredUser[] = [
+const _defaultUsers: StoredUser[] = [
   {
     id: "u1",
     role: "seeker",
@@ -43,6 +43,10 @@ const store: StoredUser[] = [
     createdAt: new Date().toISOString(),
   },
 ];
+// Singleton survives Next.js hot-reloads so registered users aren't lost on navigation
+const _g = global as typeof global & { _userStore?: StoredUser[] };
+if (!_g._userStore) _g._userStore = _defaultUsers;
+const store: StoredUser[] = _g._userStore;
 
 export function findByEmail(email: string): StoredUser | undefined {
   return store.find((u) => u.email.toLowerCase() === email.toLowerCase());
