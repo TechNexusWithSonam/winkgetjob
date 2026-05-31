@@ -1,18 +1,8 @@
-import { NextRequest } from "next/server";
-import { receivedProposals } from "@/lib/employer/data";
+import { NextResponse } from "next/server";
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const status = searchParams.get("status") ?? "all";
-
-  const filtered = status === "all" ? receivedProposals : receivedProposals.filter((p) => p.status === status);
-
-  const counts = {
-    new: receivedProposals.filter((p) => p.status === "new").length,
-    shortlisted: receivedProposals.filter((p) => p.status === "shortlisted").length,
-    accepted: receivedProposals.filter((p) => p.status === "accepted").length,
-    rejected: receivedProposals.filter((p) => p.status === "rejected").length,
-  };
-
-  return Response.json({ data: filtered, counts });
+export async function GET() {
+  return NextResponse.json({
+    data: [],
+    counts: { new: 0, shortlisted: 0, accepted: 0, rejected: 0 },
+  });
 }

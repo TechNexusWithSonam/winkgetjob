@@ -1,17 +1,10 @@
-import { platformUsers, disputes, escrowContracts } from "@/lib/super-admin/data";
+import { NextResponse } from "next/server";
 
 export async function GET() {
-  const totalUsers = platformUsers.length;
-  const openDisputes = disputes.filter((d) => d.status !== "Resolved").length;
-  const escalatedDisputes = disputes.filter((d) => d.is_escalated).length;
-  const escrowHeld = escrowContracts
-    .filter((c) => !["Released", "Refunded"].includes(c.status))
-    .reduce((s, c) => s + (c.total_amount_inr - c.released_amount_inr), 0);
-
-  return Response.json({
-    total_users: { value: totalUsers, change_this_week: 312, direction: "up" },
-    active_jobs: { value: 1847, change_today: 89, direction: "up" },
-    escrow_held_inr: { value: escrowHeld, change_today: 1800000, direction: "up" },
-    open_disputes: { value: openDisputes, escalated_count: escalatedDisputes, direction: openDisputes > 5 ? "up" : "down" },
+  return NextResponse.json({
+    total_users: { value: 0, change_this_week: 0, direction: "up" },
+    active_jobs: { value: 0, change_today: 0, direction: "up" },
+    escrow_held_inr: { value: 0, change_today: 0, direction: "up" },
+    open_disputes: { value: 0, escalated_count: 0, direction: "down" },
   });
 }

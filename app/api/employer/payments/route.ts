@@ -1,11 +1,8 @@
-import { escrowContracts } from "@/lib/employer/data";
+import { NextResponse } from "next/server";
 
 export async function GET() {
-  const totalEscrow = escrowContracts.reduce((s, c) => s + c.totalAmount - c.releasedAmount, 0);
-  const pendingRelease = escrowContracts.filter((c) => c.status === "Pending Release").reduce((s, c) => s + (c.totalAmount - c.releasedAmount), 0);
-
-  return Response.json({
-    contracts: escrowContracts,
-    summary: { totalEscrow, pendingRelease, heldCount: escrowContracts.filter(c => c.status === "Held").length },
+  return NextResponse.json({
+    contracts: [],
+    summary: { totalEscrow: 0, pendingRelease: 0, heldCount: 0 },
   });
 }

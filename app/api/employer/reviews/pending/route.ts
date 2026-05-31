@@ -1,5 +1,5 @@
-import { pendingReviews } from "@/lib/employer/data";
+import { NextResponse } from "next/server";
 
 export async function GET() {
-  return Response.json({ data: pendingReviews });
+  return NextResponse.json({ data: [] });
 }

@@ -1,10 +1,8 @@
-import { sentInvitations } from "@/lib/employer/data";
+import { NextResponse } from "next/server";
 
 export async function GET() {
-  const counts = {
-    pending: sentInvitations.filter((s) => s.status === "pending").length,
-    accepted: sentInvitations.filter((s) => s.status === "accepted").length,
-    declined: sentInvitations.filter((s) => s.status === "declined").length,
-  };
-  return Response.json({ data: sentInvitations, counts });
+  return NextResponse.json({
+    data: [],
+    counts: { pending: 0, accepted: 0, declined: 0 },
+  });
 }
