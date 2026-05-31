@@ -1,18 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { userJobs } from "@/lib/user/data";
+import { NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
-  const status = req.nextUrl.searchParams.get("status");
-  const filtered = status ? userJobs.filter((j) => j.status === status) : userJobs;
+export async function GET() {
   return NextResponse.json({
-    data: filtered,
+    data: [],
     page: 1,
     limit: 20,
-    total: filtered.length,
-    counts: {
-      active: userJobs.filter((j) => j.status === "active").length,
-      completed: userJobs.filter((j) => j.status === "completed").length,
-      cancelled: userJobs.filter((j) => j.status === "cancelled").length,
-    },
+    total: 0,
+    counts: { active: 0, completed: 0, cancelled: 0 },
   });
 }

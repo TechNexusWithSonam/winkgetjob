@@ -1,19 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { userProposals } from "@/lib/user/data";
+import { NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
-  const status = req.nextUrl.searchParams.get("status");
-  const filtered = status ? userProposals.filter((p) => p.status === status) : userProposals;
+export async function GET() {
   return NextResponse.json({
-    data: filtered,
+    data: [],
     page: 1,
     limit: 20,
-    total: filtered.length,
-    counts: {
-      pending: userProposals.filter((p) => p.status === "pending").length,
-      accepted: userProposals.filter((p) => p.status === "accepted").length,
-      rejected: userProposals.filter((p) => p.status === "rejected").length,
-      withdrawn: userProposals.filter((p) => p.status === "withdrawn").length,
-    },
+    total: 0,
+    counts: { pending: 0, accepted: 0, rejected: 0, withdrawn: 0 },
   });
 }

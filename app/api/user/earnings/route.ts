@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { earningsChart, earningsSummary } from "@/lib/user/data";
 
 export async function GET() {
   return NextResponse.json({
-    summary: earningsSummary,
-    chart: earningsChart.map((e) => ({ period: e.month, amount: e.amount })),
+    summary: { totalEarned: 0, thisMonth: 0, lastMonth: 0, pending: 0, withdrawn: 0, available: 0 },
+    chart: [],
   });
 }
