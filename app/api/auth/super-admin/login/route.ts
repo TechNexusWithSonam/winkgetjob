@@ -1,40 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { admins } from "@/lib/super-admin/data";
 
-const MOCK_PASSWORD = "Admin@123";
+const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
+const SECURE = process.env.NODE_ENV === "production";
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const { email, password } = body as { email: string; password: string };
-
-  const admin = admins.find((a) => a.email === email && a.role === "Super Admin");
-
-  if (!admin || password !== MOCK_PASSWORD) {
-    return NextResponse.json(
-      { error: { code: "UNAUTHORIZED", message: "Invalid email or password", status: 401 } },
-      { status: 401 }
-    );
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => null);
+  if (!body?.email || !body?.password) {
+    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "email and password required" } }, { status: 400 });
   }
+  let data: Record<string, unknown>;
+  let status: number;
+  try {
+    const res = await fetch(`${BACKEND}/api/auth/super-admin/login`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    data = await res.json();
+    status = res.status;
+  } catch {
+    return NextResponse.json({ error: "Backend unavailable" }, { status: 503 });
+  }
+  if (status !== 200) return NextResponse.json(data, { status });
 
-  const response = NextResponse.json({
-    access_token: "mock-sa-token-001",
-    expires_in: 3600,
-    admin: {
-      id: admin.id,
-      name: admin.name,
-      email: admin.email,
-      role: admin.role,
-      permissions: admin.permissions,
-    },
-  });
-
-  response.cookies.set("sa-session", "mock-sa-token-001", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 60,
-    path: "/",
-  });
-
+  const jwt = (data.access_token ?? data.token ?? "") as string;
+  const cookieOpts = { httpOnly: true, secure: SECURE, sameSite: "lax" as const, maxAge: 3600, path: "/" };
+  const response = NextResponse.json({ success: true, ...data });
+  response.cookies.set("sa-token", jwt, cookieOpts);
+  response.cookies.set("sa-session", `SuperAdmin:${jwt}`, cookieOpts);
   return response;
 }

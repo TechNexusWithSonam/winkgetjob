@@ -1,8 +1,3 @@
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({
-    data: [],
-    stats: { total: 0, flagged: 0, suspended: 0, pending: 0 },
-  });
-}
+import { NextRequest } from "next/server";
+import { proxyAdmin } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxyAdmin(req, "/api/admin/users");

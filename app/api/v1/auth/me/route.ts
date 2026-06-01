@@ -1,21 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseSessionToken, findById } from "@/lib/userStore";
+import { cookies } from "next/headers";
+
+const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
 
 export async function GET(req: NextRequest) {
-  const token = req.cookies.get("user-session")?.value;
-  if (!token) {
-    return NextResponse.json({ success: false, user: null }, { status: 401 });
+  const cookieStore = await cookies();
+  const session = cookieStore.get("user-session")?.value ?? "";
+  const isEmployer = session.startsWith("employer:");
+  const token = cookieStore.get(isEmployer ? "employer-token" : "user-token")?.value ?? "";
+  const path = isEmployer ? "/api/employer/auth/me" : "/api/user/auth/me";
+  try {
+    const res = await fetch(`${BACKEND}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    const data = await res.json().catch(() => ({}));
+    return NextResponse.json(data, { status: res.status });
+  } catch {
+    return NextResponse.json({ error: "Backend unavailable" }, { status: 503 });
   }
-  const parsed = parseSessionToken(token);
-  if (!parsed) {
-    return NextResponse.json({ success: false, user: null }, { status: 401 });
-  }
-  const user = findById(parsed.id);
-  if (!user) {
-    return NextResponse.json({ success: false, user: null }, { status: 401 });
-  }
-  return NextResponse.json({
-    success: true,
-    user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role, companyName: user.companyName },
-  });
 }

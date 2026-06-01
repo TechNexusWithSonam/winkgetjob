@@ -1,8 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-import { employerSettings } from "@/lib/employer/data";
-
-export async function POST(req: NextRequest) {
-  const { dataUrl } = await req.json();
-  employerSettings.company.logoUrl = dataUrl ?? "";
-  return NextResponse.json({ logoUrl: employerSettings.company.logoUrl });
-}
+import { NextRequest } from "next/server";
+import { proxyEmployer } from "@/lib/proxy";
+export const POST = (req: NextRequest) => proxyEmployer(req, "/api/employer/profile/me/logo");

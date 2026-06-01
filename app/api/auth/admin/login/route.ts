@@ -1,32 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ADMIN_CREDENTIALS: Record<string, { password: string; role: string }> = {
-  "priya.admin@winkgetjob.com": { password: "Admin@123", role: "Admin" },
-  "karan.mod@winkgetjob.com": { password: "Admin@123", role: "Moderator" },
-  "rohan.finance@winkgetjob.com": { password: "Admin@123", role: "Finance" },
-};
+const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
+const SECURE = process.env.NODE_ENV === "production";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  if (!body) return NextResponse.json({ error: { message: "Invalid request" } }, { status: 400 });
-
-  const { email, password } = body as { email: string; password: string };
-  const creds = ADMIN_CREDENTIALS[email];
-
-  if (!creds || password !== creds.password) {
-    return NextResponse.json(
-      { error: { message: "Invalid email or password" } },
-      { status: 401 }
-    );
+  if (!body?.email || !body?.password) {
+    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "email and password are required" } }, { status: 400 });
   }
+  let data: Record<string, unknown>;
+  let status: number;
+  try {
+    const res = await fetch(`${BACKEND}/api/admin/auth/login`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    data = await res.json();
+    status = res.status;
+  } catch {
+    return NextResponse.json({ error: "Backend unavailable" }, { status: 503 });
+  }
+  if (status !== 200) return NextResponse.json(data, { status });
 
-  const response = NextResponse.json({ success: true, role: creds.role });
-  response.cookies.set("admin-session", `${creds.role}:mock-admin-token-001`, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 60,
-    path: "/",
-  });
+  const jwt = (data.access_token ?? data.token ?? "") as string;
+  const admin = (data.admin as Record<string, unknown>) ?? {};
+  const role = (admin.role ?? "Admin") as string;
+  const cookieOpts = { httpOnly: true, secure: SECURE, sameSite: "lax" as const, maxAge: 3600, path: "/" };
+
+  const response = NextResponse.json({ success: true, ...data });
+  response.cookies.set("admin-token", jwt, cookieOpts);
+  response.cookies.set("admin-session", `${role}:${jwt}`, cookieOpts);
   return response;
 }

@@ -1,12 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
-import { userProfile } from "@/lib/user/data";
-
-export async function GET() {
-  return NextResponse.json(userProfile);
-}
-
-export async function PUT(req: NextRequest) {
-  const body = await req.json();
-  Object.assign(userProfile, body);
-  return NextResponse.json(userProfile);
-}
+import { NextRequest } from "next/server";
+import { proxyUser } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxyUser(req, "/api/user/profile");
+export const PUT = (req: NextRequest) => proxyUser(req, "/api/user/profile");

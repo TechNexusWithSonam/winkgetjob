@@ -1,6 +1,4 @@
-import { NextResponse } from "next/server";
-
-export async function DELETE() {
-  // In production: delete user data, revoke sessions, send confirmation email
-  return NextResponse.json({ success: true, message: "Account deleted successfully." });
-}
+import { NextRequest } from "next/server";
+import { proxyUser } from "@/lib/proxy";
+export const PUT    = (req: NextRequest) => proxyUser(req, "/api/user/settings/account/contact");
+export const DELETE = (req: NextRequest) => proxyUser(req, "/api/user/settings/account");

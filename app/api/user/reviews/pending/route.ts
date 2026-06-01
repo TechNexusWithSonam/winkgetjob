@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({ data: [] });
-}
+import { NextRequest } from "next/server";
+import { proxyUser } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxyUser(req, "/api/user/reviews/pending");

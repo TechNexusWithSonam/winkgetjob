@@ -1,5 +1,3 @@
-import { rolePermissions } from "@/lib/super-admin/data";
-
-export async function GET() {
-  return Response.json({ roles: rolePermissions });
-}
+import { NextRequest } from "next/server";
+import { proxySA } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxySA(req, "/api/super-admin/admins/roles");

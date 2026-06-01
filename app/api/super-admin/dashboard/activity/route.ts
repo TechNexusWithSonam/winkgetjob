@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({ items: [] });
-}
+import { NextRequest } from "next/server";
+import { proxySA } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxySA(req, "/api/super-admin/dashboard/activity");

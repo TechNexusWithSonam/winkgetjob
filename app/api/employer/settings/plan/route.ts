@@ -1,5 +1,3 @@
-import { employerPlan } from "@/lib/employer/data";
-
-export async function GET() {
-  return Response.json(employerPlan);
-}
+import { NextRequest } from "next/server";
+import { proxyEmployer } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxyEmployer(req, "/api/employer/settings/plan");

@@ -1,11 +1,3 @@
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({
-    counts: { critical: 0, warning: 0, info: 0 },
-    data: [],
-    total: 0,
-    page: 1,
-    limit: 50,
-  });
-}
+import { NextRequest } from "next/server";
+import { proxySA } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxySA(req, "/api/super-admin/audit-logs");

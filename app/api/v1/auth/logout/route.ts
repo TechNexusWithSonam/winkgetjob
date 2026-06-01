@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 
 export async function POST() {
-  const response = NextResponse.json({ success: true });
-  response.cookies.set("user-session", "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 0,
-    path: "/",
-  });
-  return response;
+  const res = NextResponse.json({ success: true });
+  const clear = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, maxAge: 0, path: "/" };
+  res.cookies.set("user-token", "", clear);
+  res.cookies.set("employer-token", "", clear);
+  res.cookies.set("user-session", "", clear);
+  return res;
 }

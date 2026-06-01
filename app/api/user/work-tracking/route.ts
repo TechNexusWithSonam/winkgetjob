@@ -1,9 +1,3 @@
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({
-    stats: { activeJobs: 0, overdueJobs: 0, totalHoursLogged: 0, avgProgress: 0 },
-    jobs: [],
-    notifications: [],
-  });
-}
+import { NextRequest } from "next/server";
+import { proxyUser } from "@/lib/proxy";
+export const GET = (req: NextRequest) => proxyUser(req, "/api/user/work-tracking");
