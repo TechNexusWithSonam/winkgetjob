@@ -3,41 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
 
-async function buildRequest(
-  req: NextRequest,
-  backendPath: string,
-  tokenCookie: string,
-  methodOverride?: string,
-): Promise<{ url: string; init: RequestInit }> {
-  const method = methodOverride ?? req.method;
-  const url = new URL(backendPath, BACKEND);
-  req.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
-
-  const cookieStore = await cookies();
-  const token = cookieStore.get(tokenCookie)?.value;
-  const headers: Record<string, string> = {};
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-
-  const contentType = req.headers.get("content-type") ?? "";
-  let body: BodyInit | undefined;
-
-  if (!["GET", "HEAD"].includes(method)) {
-    if (contentType.includes("multipart/form-data")) {
-      const fd = await req.formData();
-      body = fd as FormData;
-      // Don't set Content-Type — fetch sets it with boundary automatically
-    } else {
-      const text = await req.text();
-      if (text) {
-        body = text;
-        headers["Content-Type"] = "application/json";
-      }
-    }
-  }
-
-  return { url: url.toString(), init: { method, headers, body } };
-}
-
 async function doProxy(
   req: NextRequest,
   backendPath: string,
@@ -45,8 +10,43 @@ async function doProxy(
   methodOverride?: string,
 ): Promise<NextResponse> {
   try {
-    const { url, init } = await buildRequest(req, backendPath, tokenCookie, methodOverride);
-    const res = await fetch(url, init);
+    const cookieStore = await cookies();
+    const token = cookieStore.get(tokenCookie)?.value;
+
+    // Auth guard — block unauthenticated requests before hitting the backend
+    if (!token) {
+      return NextResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "Not authenticated." } },
+        { status: 401 },
+      );
+    }
+
+    const method = methodOverride ?? req.method;
+    const url = new URL(backendPath, BACKEND);
+    req.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${token}`,
+    };
+
+    const contentType = req.headers.get("content-type") ?? "";
+    let body: BodyInit | undefined;
+
+    if (!["GET", "HEAD"].includes(method)) {
+      if (contentType.includes("multipart/form-data")) {
+        // Stream multipart as-is; fetch sets Content-Type with boundary
+        const fd = await req.formData();
+        body = fd as FormData;
+      } else {
+        const text = await req.text();
+        if (text) {
+          body = text;
+          headers["Content-Type"] = "application/json";
+        }
+      }
+    }
+
+    const res = await fetch(url.toString(), { method, headers, body });
 
     if (res.status === 204) return new NextResponse(null, { status: 204 });
 
