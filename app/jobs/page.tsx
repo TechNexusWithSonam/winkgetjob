@@ -207,7 +207,7 @@ export default function JobsPage() {
         if (res.success) {
           setJobs(res.data);
           setTotal(res.pagination.total);
-          setFilterMeta(res.filterMeta);
+          if (res.filterMeta) setFilterMeta(res.filterMeta);
         }
       })
       .finally(() => setLoading(false));

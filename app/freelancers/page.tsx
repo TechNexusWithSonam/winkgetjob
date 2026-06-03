@@ -197,7 +197,7 @@ function FreelancersContent() {
         if (res.success) {
           setFreelancers(res.data);
           setTotal(res.pagination.total);
-          setFilterMeta(res.filterMeta);
+          if (res.filterMeta) setFilterMeta(res.filterMeta);
         }
       })
       .finally(() => setLoading(false));
