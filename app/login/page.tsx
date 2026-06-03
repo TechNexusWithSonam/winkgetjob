@@ -7,8 +7,8 @@ import Link from "next/link";
 type Role = "seeker" | "employer";
 
 const DEMO = {
-  seeker: { email: "rahul.sharma@email.com", password: "Demo@123" },
-  employer: { email: "hr@techvision.in", password: "Demo@123" },
+  seeker: { email: "amit@example.com", password: "Amit@12345" },
+  employer: { email: "ops@buildcraft.com", password: "BuildCraft@123" },
 };
 
 function LoginForm() {

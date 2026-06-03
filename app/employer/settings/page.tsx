@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import type { EmployerPlan, PaymentMethod, EmployerInvoice } from "@/lib/employer/data";
 
 type Tab = "company" | "account" | "notifications" | "billing";
@@ -42,8 +43,11 @@ function Skeleton({ className }: { className: string }) {
 const inputCls = "w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all";
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("company");
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // ── Company ──────────────────────────────────────────────────────────────
@@ -88,15 +92,11 @@ export default function SettingsPage() {
   const [invoices, setInvoices] = useState<EmployerInvoice[]>([]);
   const [billingLoading, setBillingLoading] = useState(true);
 
-  // ── Load settings ─────────────────────────────────────────────────────────
-  useEffect(() => {
-    fetch("/api/employer/settings")
-      .then((r) => r.json())
-      .then((d) => {
-        const c = d.company ?? {};
-        const a = d.account ?? {};
-        const n = d.notifications ?? {};
-        const b = d.billing ?? {};
+  function applySettingsPayload(d: Record<string, unknown>) {
+    const c = (d.company ?? {}) as Record<string, string>;
+    const a = (d.account ?? {}) as Record<string, string>;
+    const n = (d.notifications ?? {}) as Record<string, boolean>;
+    const b = (d.billing ?? {}) as Record<string, string>;
         setCompanyName(c.name ?? "");
         setWebsite(c.website ?? "");
         setIndustry(c.industry ?? "Information Technology");
@@ -114,22 +114,41 @@ export default function SettingsPage() {
         setBillingAddress(b.billingAddress ?? "");
         setBillingCity(b.billingCity ?? "");
         setBillingPin(b.billingPin ?? "");
+  }
+
+  // ── Load settings ─────────────────────────────────────────────────────────
+  useEffect(() => {
+    fetch("/api/employer/settings", { credentials: "include", cache: "no-store" })
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const msg =
+            (d as { message?: string }).message ||
+            (d as { error?: { message?: string } }).error?.message ||
+            "Could not load settings.";
+          setSaveError(msg);
+          if (r.status === 401) {
+            router.push("/login?redirect=/employer/settings");
+          }
+          return;
+        }
+        applySettingsPayload(d as Record<string, unknown>);
       })
-      .catch(() => {})
+      .catch(() => setSaveError("Could not load settings. Is the backend running on port 5000?"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]);
 
   // ── Load billing extras ───────────────────────────────────────────────────
   useEffect(() => {
     Promise.all([
-      fetch("/api/employer/settings/plan").then((r) => r.json()),
-      fetch("/api/employer/settings/payment-methods").then((r) => r.json()),
-      fetch("/api/employer/settings/invoices").then((r) => r.json()),
+      fetch("/api/employer/settings/plan", { credentials: "include" }).then((r) => r.json()),
+      fetch("/api/employer/settings/payment-methods", { credentials: "include" }).then((r) => r.json()),
+      fetch("/api/employer/settings/invoices", { credentials: "include" }).then((r) => r.json()),
     ])
       .then(([p, pm, inv]) => {
-        setPlan(p);
-        setPaymentMethods(pm);
-        setInvoices(inv);
+        setPlan(p?.data ?? p);
+        setPaymentMethods(Array.isArray(pm) ? pm : pm?.data ?? []);
+        setInvoices(Array.isArray(inv) ? inv : inv?.data ?? []);
       })
       .catch(() => {})
       .finally(() => setBillingLoading(false));
@@ -145,6 +164,7 @@ export default function SettingsPage() {
       try {
         const res = await fetch(`/api/employer/settings/${type}`, {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ dataUrl }),
         });
@@ -161,20 +181,35 @@ export default function SettingsPage() {
     reader.readAsDataURL(file);
   }
 
-  function handleSave() {
+  async function handleSave() {
+    setSaving(true);
+    setSaveError("");
     const body = {
-      company: { name: companyName, website, industry, companySize, description, location, founded },
+      company: { name: companyName, website, industry, companySize, description, location, founded, logoUrl, bannerUrl },
       account: { email, phone },
       notifications: notifs,
       billing: { billingName, gstin, billingAddress, billingCity, billingPin },
     };
-    fetch("/api/employer/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).catch(() => {});
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    try {
+      const res = await fetch("/api/employer/settings", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSaveError((data as { message?: string }).message || "Failed to save settings. Please try again.");
+        return;
+      }
+      applySettingsPayload(data as Record<string, unknown>);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch {
+      setSaveError("Failed to save settings. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleChangePassword() {
@@ -191,6 +226,7 @@ export default function SettingsPage() {
     try {
       const res = await fetch("/api/employer/settings/password", {
         method: "PUT",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword: currentPwd, newPassword: newPwd }),
       });
@@ -247,14 +283,19 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-extrabold text-slate-900">Settings</h1>
           <p className="text-sm text-slate-400 mt-0.5">Manage your company profile and account preferences</p>
         </div>
-        <button onClick={handleSave}
-          className={`inline-flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-lg transition-all shadow-sm ${saved ? "bg-green-100 text-green-700 border border-green-200" : "bg-green-600 hover:bg-green-700 text-white"}`}>
-          {saved ? (
-            <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>Saved!</>
-          ) : (
-            <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>Save Changes</>
-          )}
-        </button>
+        <div className="flex flex-col items-end gap-1">
+          {saveError && <p className="text-xs text-red-600 font-medium">{saveError}</p>}
+          <button onClick={handleSave} disabled={saving}
+            className={`inline-flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-lg transition-all shadow-sm disabled:opacity-60 ${saved ? "bg-green-100 text-green-700 border border-green-200" : "bg-green-600 hover:bg-green-700 text-white"}`}>
+            {saved ? (
+              <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>Saved!</>
+            ) : saving ? (
+              <>Saving…</>
+            ) : (
+              <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>Save Changes</>
+            )}
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm overflow-x-auto">

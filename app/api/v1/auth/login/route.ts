@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
 
   let backendData: Record<string, unknown> | null = null;
   let status = 0;
+  let backendUnreachable = false;
 
   try {
     const res = await fetch(`${BACKEND}${backendPath}`, {
@@ -40,30 +41,74 @@ export async function POST(req: NextRequest) {
     backendData = await res.json();
     status = res.status;
   } catch {
-    // backend unreachable — try demo fallback below
+    backendUnreachable = true;
+  }
+
+  function setAuthCookies(
+    response: NextResponse,
+    opts: {
+      jwt: string;
+      refreshToken?: string;
+      userId: string;
+      role: "seeker" | "employer";
+      fullName: string;
+      email: string;
+    },
+  ) {
+    const tokenCookie = opts.role === "employer" ? "employer-token" : "user-token";
+    const refreshCookie = opts.role === "employer" ? "employer-refresh-token" : "user-refresh-token";
+    const sessionPrefix = opts.role === "employer" ? "employer" : "seeker";
+    response.cookies.set(tokenCookie, opts.jwt, cookieOpts);
+    if (opts.refreshToken) {
+      response.cookies.set(refreshCookie, opts.refreshToken, {
+        ...cookieOpts,
+        maxAge: 7 * 24 * 60 * 60,
+      });
+    }
+    response.cookies.set("user-session", `${sessionPrefix}:${opts.userId}`, cookieOpts);
+    response.cookies.set(
+      "user-profile",
+      JSON.stringify({
+        id: opts.userId,
+        fullName: opts.fullName,
+        email: opts.email,
+        role: opts.role,
+      }),
+      cookieOpts,
+    );
   }
 
   // Backend succeeded
   if (status === 200 && backendData) {
     const jwt = (backendData.token ?? backendData.access_token ?? "") as string;
+    const refreshToken = (backendData.refreshToken ?? backendData.refresh_token ?? "") as string;
     const user = (backendData.user ?? backendData.employer ?? {}) as Record<string, unknown>;
     const userId = (user.userId ?? user.id ?? "unknown") as string;
-    const tokenCookie = role === "employer" ? "employer-token" : "user-token";
-    const sessionPrefix = role === "employer" ? "employer" : "seeker";
+    const fullName = String(user.name ?? user.fullName ?? "User");
+    const userEmail = String(user.email ?? email);
     const response = NextResponse.json({ success: true, data: { user, expiresIn: 3600 } });
-    response.cookies.set(tokenCookie, jwt, cookieOpts);
-    response.cookies.set("user-session", `${sessionPrefix}:${userId}`, cookieOpts);
+    setAuthCookies(response, {
+      jwt,
+      refreshToken: refreshToken || undefined,
+      userId,
+      role,
+      fullName,
+      email: userEmail,
+    });
     return response;
   }
 
-  // Backend failed — try demo credentials
-  const demo = demoFallback(email, password, role);
+  // Backend unreachable only — demo login cannot call employer APIs
+  const demo = backendUnreachable ? demoFallback(email, password, role) : null;
   if (demo) {
-    const tokenCookie = role === "employer" ? "employer-token" : "user-token";
-    const sessionPrefix = role === "employer" ? "employer" : "seeker";
     const response = NextResponse.json({ success: true, data: { user: { id: demo.id, name: demo.name, email: demo.email }, expiresIn: 3600 } });
-    response.cookies.set(tokenCookie, "demo-token", cookieOpts);
-    response.cookies.set("user-session", `${sessionPrefix}:${demo.id}`, cookieOpts);
+    setAuthCookies(response, {
+      jwt: "demo-token",
+      userId: demo.id,
+      role,
+      fullName: demo.name,
+      email: demo.email,
+    });
     return response;
   }
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Navbar from "../components/Navbar";
 
 const stats = [
   { value: "50K+", label: "Registered professionals" },
@@ -34,32 +35,7 @@ const milestones = [
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-white font-sans">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-sm">W</span>
-              </div>
-              <span className="text-xl font-extrabold text-gray-900">
-                Wink<span className="text-green-600">GetJob</span>
-              </span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-8">
-              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/register" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
-              <Link href="/about" className="text-sm font-medium text-green-600 font-semibold transition-colors">About Us</Link>
-              <Link href="/blog" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Blog</Link>
-              <Link href="/contact" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Contact</Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">Post a Job</Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Hero */}
       <section className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-20 border-b border-gray-100">
@@ -177,10 +153,10 @@ export default function AboutPage() {
           <h2 className="text-3xl font-extrabold mb-4">Ready to get started?</h2>
           <p className="text-green-100 mb-8">Join 50,000+ professionals already using WinkGetJob.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/register" className="bg-white text-green-700 font-semibold px-8 py-3.5 rounded-xl hover:bg-green-50 transition-colors text-sm">
+            <Link href="/jobs" className="bg-white text-green-700 font-semibold px-8 py-3.5 rounded-xl hover:bg-green-50 transition-colors text-sm">
               Find Work
             </Link>
-            <Link href="/register" className="bg-green-500 text-white font-semibold px-8 py-3.5 rounded-xl hover:bg-green-400 transition-colors text-sm border border-green-400">
+            <Link href="/hire-talent" className="bg-green-500 text-white font-semibold px-8 py-3.5 rounded-xl hover:bg-green-400 transition-colors text-sm border border-green-400">
               Hire Talent
             </Link>
           </div>

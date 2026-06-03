@@ -96,22 +96,30 @@ export default function PostJobPage() {
     const budgetStr = salaryMin
       ? `₹${Number(salaryMin).toLocaleString("en-IN")}${salaryMax ? ` – ₹${Number(salaryMax).toLocaleString("en-IN")}` : "+"}${budgetSuffix}`
       : "TBD";
-    const typeMap: Record<string, "Hourly" | "Monthly" | "Fixed Price"> = {
-      Monthly: "Monthly", Annual: "Fixed Price", Hourly: "Hourly",
+    const budgetTypeMap: Record<string, string> = {
+      Monthly: "Monthly",
+      Annual: "Fixed",
+      Hourly: "Hourly",
     };
+    if (!salaryMin || Number(salaryMin) <= 0) {
+      setSubmitError("Please enter a valid minimum salary / budget.");
+      setSubmitting(false);
+      return;
+    }
     try {
       const res = await fetch("/api/employer/jobs", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
           category: department,
           department,
           jobRole,
-          budget: budgetStr,
-          type: typeMap[salaryType],
-          salaryMin: salaryMin ? Number(salaryMin) : undefined,
+          budget: Number(salaryMin),
+          salaryMin: Number(salaryMin),
           salaryMax: salaryMax ? Number(salaryMax) : undefined,
+          budgetType: budgetTypeMap[salaryType] ?? "Fixed",
           salaryType,
           jobType,
           workMode: jobType,
@@ -125,7 +133,11 @@ export default function PostJobPage() {
           faqs: faqs.filter((f) => f.q.trim()),
         }),
       });
-      if (!res.ok) throw new Error("Failed to post job");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSubmitError((data as { message?: string }).message || "Failed to post job. Please try again.");
+        return;
+      }
       setSubmitted(true);
     } catch {
       setSubmitError("Something went wrong. Please try again.");

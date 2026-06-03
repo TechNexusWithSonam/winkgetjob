@@ -86,7 +86,7 @@ function CheckboxItem({ checked, onChange, label, count }: { checked: boolean; o
   );
 }
 
-function JobCard({ job, saved, onToggleSave }: { job: Job; saved: boolean; onToggleSave: () => void }) {
+function JobCard({ job, saved, onToggleSave, canApply }: { job: Job; saved: boolean; onToggleSave: () => void; canApply: boolean }) {
   return (
     <div className={`bg-white rounded-2xl border transition-all duration-200 hover:shadow-md hover:border-green-200 group ${job.isFeatured ? "border-green-200 shadow-sm" : "border-gray-100"}`}>
       {job.isFeatured && (
@@ -145,7 +145,11 @@ function JobCard({ job, saved, onToggleSave }: { job: Job; saved: boolean; onTog
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-400">{job.postedAt}</span>
-                <Link href={`/jobs/${job.id}`} className="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors">Apply Now</Link>
+                {canApply ? (
+                  <Link href={`/jobs/${job.id}`} className="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors">Apply Now</Link>
+                ) : (
+                  <Link href={`/jobs/${job.id}`} className="border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-semibold px-4 py-2 rounded-xl transition-colors">View Details</Link>
+                )}
               </div>
             </div>
           </div>
@@ -186,6 +190,17 @@ export default function JobsPage() {
   const [selectedWorkModes, setSelectedWorkModes] = useState<WorkMode[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("latest");
   const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
+  const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
+
+  useEffect(() => {
+    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && data.user?.role) setUserRole(data.user.role);
+        else setUserRole(null);
+      })
+      .catch(() => setUserRole(null));
+  }, []);
 
   const fetchJobs = useCallback(() => {
     const params = new URLSearchParams();
@@ -374,7 +389,7 @@ export default function JobsPage() {
             ) : jobs.length > 0 ? (
               <div className="space-y-4">
                 {jobs.map((job) => (
-                  <JobCard key={job.id} job={job} saved={savedJobs.has(job.id)} onToggleSave={() => toggleSave(job.id)} />
+                  <JobCard key={job.id} job={job} saved={savedJobs.has(job.id)} onToggleSave={() => toggleSave(job.id)} canApply={userRole !== "employer"} />
                 ))}
               </div>
             ) : (

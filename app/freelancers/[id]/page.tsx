@@ -171,8 +171,37 @@ function HireMeModal({ freelancer, onClose }: { freelancer: Freelancer; onClose:
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [projectType, setProjectType] = useState<"hourly" | "fixed">("hourly");
   const [budget, setBudget] = useState("");
+  const [budgetError, setBudgetError] = useState("");
   const [duration, setDuration] = useState("1 week");
   const [description, setDescription] = useState("");
+
+  function handleBudgetChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const raw = e.target.value;
+    if (raw === "") {
+      setBudget("");
+      setBudgetError("");
+      return;
+    }
+    const num = Number(raw);
+    if (Number.isNaN(num) || num < 0) return;
+    setBudget(raw);
+    setBudgetError("");
+  }
+
+  function handleStep1Submit(e: React.FormEvent) {
+    e.preventDefault();
+    const num = Number(budget);
+    if (!budget.trim() || Number.isNaN(num) || num <= 0) {
+      setBudgetError(
+        projectType === "hourly"
+          ? "Enter hours greater than 0."
+          : "Enter a budget amount greater than 0.",
+      );
+      return;
+    }
+    setBudgetError("");
+    setStep(2);
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -243,7 +272,7 @@ function HireMeModal({ freelancer, onClose }: { freelancer: Freelancer; onClose:
               </div>
             </div>
           ) : step === 1 ? (
-            <form onSubmit={(e) => { e.preventDefault(); setStep(2); }} className="space-y-5">
+            <form onSubmit={handleStep1Submit} className="space-y-5">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-3">Project Type</label>
                 <div className="grid grid-cols-2 gap-3">
@@ -251,7 +280,7 @@ function HireMeModal({ freelancer, onClose }: { freelancer: Freelancer; onClose:
                     <button
                       key={type}
                       type="button"
-                      onClick={() => setProjectType(type)}
+                      onClick={() => { setProjectType(type); setBudgetError(""); }}
                       className={`py-3 rounded-xl border text-sm font-semibold transition ${
                         projectType === type ? "border-green-500 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:border-gray-300"
                       }`}
@@ -271,15 +300,26 @@ function HireMeModal({ freelancer, onClose }: { freelancer: Freelancer; onClose:
                   <input
                     type="number"
                     required
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
                     value={budget}
-                    onChange={(e) => setBudget(e.target.value)}
+                    onChange={handleBudgetChange}
+                    onKeyDown={(e) => {
+                      if (e.key === "-" || e.key === "e" || e.key === "E" || e.key === "+") e.preventDefault();
+                    }}
                     placeholder={projectType === "hourly" ? "e.g. 20 hours/week" : "e.g. 50000"}
-                    className={`w-full ${projectType === "fixed" ? "pl-8" : "pl-4"} pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition`}
+                    className={`w-full ${projectType === "fixed" ? "pl-8" : "pl-4"} pr-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition ${
+                      budgetError ? "border-red-300 bg-red-50" : "border-gray-200 bg-gray-50"
+                    }`}
                   />
                 </div>
-                {projectType === "hourly" && (
+                {budgetError && (
+                  <p className="text-xs text-red-600 mt-1.5">{budgetError}</p>
+                )}
+                {projectType === "hourly" && !budgetError && (
                   <p className="text-xs text-gray-400 mt-1.5">
-                    Estimated cost: ₹{budget ? (Number(budget) * (freelancer.rate ?? 0)).toLocaleString() : "0"}/week at ₹{(freelancer.rate ?? 0).toLocaleString()}/hr
+                    Estimated cost: ₹{budget && Number(budget) > 0 ? (Number(budget) * (freelancer.rate ?? 0)).toLocaleString() : "0"}/week at ₹{(freelancer.rate ?? 0).toLocaleString()}/hr
                   </p>
                 )}
               </div>

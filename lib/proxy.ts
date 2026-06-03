@@ -2,6 +2,76 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
+const SECURE = process.env.NODE_ENV === "production";
+
+const COOKIE_OPTS = {
+  httpOnly: true,
+  secure: SECURE,
+  sameSite: "lax" as const,
+  path: "/",
+};
+
+type RefreshedTokens = { access: string; refresh?: string };
+
+async function refreshEmployerToken(refreshToken: string): Promise<RefreshedTokens | null> {
+  try {
+    const res = await fetch(`${BACKEND}/api/employer/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.token) return null;
+    return { access: data.token as string, refresh: data.refreshToken as string | undefined };
+  } catch {
+    return null;
+  }
+}
+
+async function refreshUserToken(refreshToken: string): Promise<RefreshedTokens | null> {
+  try {
+    const res = await fetch(`${BACKEND}/api/user/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    const access = (data.token ?? data.access_token) as string | undefined;
+    if (!res.ok || !access) return null;
+    return {
+      access,
+      refresh: (data.refreshToken ?? data.refresh_token) as string | undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function applyTokenCookies(
+  response: NextResponse,
+  tokenCookie: string,
+  tokens: RefreshedTokens,
+) {
+  response.cookies.set(tokenCookie, tokens.access, { ...COOKIE_OPTS, maxAge: 3600 });
+  const refreshCookie =
+    tokenCookie === "employer-token" ? "employer-refresh-token" : "user-refresh-token";
+  if (tokens.refresh) {
+    response.cookies.set(refreshCookie, tokens.refresh, { ...COOKIE_OPTS, maxAge: 7 * 24 * 3600 });
+  }
+}
+
+async function tryRefreshToken(tokenCookie: string): Promise<RefreshedTokens | null> {
+  const cookieStore = await cookies();
+  const refreshCookieName =
+    tokenCookie === "employer-token" ? "employer-refresh-token" : "user-refresh-token";
+  const refreshToken = cookieStore.get(refreshCookieName)?.value;
+  if (!refreshToken) return null;
+  return tokenCookie === "employer-token"
+    ? refreshEmployerToken(refreshToken)
+    : refreshUserToken(refreshToken);
+}
 
 async function doProxy(
   req: NextRequest,
@@ -11,12 +81,16 @@ async function doProxy(
 ): Promise<NextResponse> {
   try {
     const cookieStore = await cookies();
-    const token = cookieStore.get(tokenCookie)?.value;
+    const initialToken = cookieStore.get(tokenCookie)?.value;
 
-    // Auth guard — block unauthenticated requests before hitting the backend
-    if (!token) {
+    if (!initialToken || initialToken === "demo-token") {
       return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Not authenticated." } },
+        {
+          success: false,
+          message: initialToken === "demo-token"
+            ? "Demo login cannot access this feature. Please sign in with a real account."
+            : "Not authenticated.",
+        },
         { status: 401 },
       );
     }
@@ -25,44 +99,66 @@ async function doProxy(
     const url = new URL(backendPath, BACKEND);
     req.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
 
-    const headers: Record<string, string> = {
-      Authorization: `Bearer ${token}`,
-    };
-
     const contentType = req.headers.get("content-type") ?? "";
     let body: BodyInit | undefined;
 
     if (!["GET", "HEAD"].includes(method)) {
       if (contentType.includes("multipart/form-data")) {
-        // Stream multipart as-is; fetch sets Content-Type with boundary
         const fd = await req.formData();
         body = fd as FormData;
       } else {
         const text = await req.text();
-        if (text) {
-          body = text;
-          headers["Content-Type"] = "application/json";
-        }
+        if (text) body = text;
       }
     }
 
-    const res = await fetch(url.toString(), { method, headers, body });
+    let accessToken = initialToken;
+    let refreshedTokens: RefreshedTokens | undefined;
 
-    if (res.status === 204) return new NextResponse(null, { status: 204 });
+    async function backendFetch() {
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${accessToken}`,
+      };
+      if (body && typeof body === "string") {
+        headers["Content-Type"] = "application/json";
+      }
+      return fetch(url.toString(), { method, headers, body, cache: "no-store" });
+    }
+
+    let res = await backendFetch();
+
+    if (res.status === 401) {
+      const refreshed = await tryRefreshToken(tokenCookie);
+      if (refreshed) {
+        accessToken = refreshed.access;
+        refreshedTokens = refreshed;
+        res = await backendFetch();
+      }
+    }
+
+    if (res.status === 204) {
+      const empty = new NextResponse(null, { status: 204 });
+      if (refreshedTokens) applyTokenCookies(empty, tokenCookie, refreshedTokens);
+      return empty;
+    }
 
     const ct = res.headers.get("content-type") ?? "";
     if (ct.includes("text/csv")) {
-      return new NextResponse(await res.text(), {
+      const csvRes = new NextResponse(await res.text(), {
         status: res.status,
         headers: {
           "Content-Type": "text/csv",
           "Content-Disposition": res.headers.get("content-disposition") ?? "",
         },
       });
+      if (refreshedTokens) applyTokenCookies(csvRes, tokenCookie, refreshedTokens);
+      return csvRes;
     }
 
     const data = await res.json().catch(() => ({}));
-    return NextResponse.json(data, { status: res.status });
+    const response = NextResponse.json(data, { status: res.status });
+    if (refreshedTokens) applyTokenCookies(response, tokenCookie, refreshedTokens);
+    return response;
   } catch {
     return NextResponse.json(
       { error: { code: "PROXY_ERROR", message: "Backend unavailable" } },

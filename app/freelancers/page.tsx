@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import Navbar from "../components/Navbar";
 
@@ -154,14 +154,56 @@ function FreelancerSkeleton() {
   );
 }
 
+function FreelancerSearchInput({
+  value,
+  onChange,
+  onSubmit,
+  onClear,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: (e?: React.FormEvent) => void;
+  onClear: () => void;
+}) {
+  return (
+    <form onSubmit={onSubmit}>
+      <div className="relative">
+        <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Job title or skill..."
+          className="w-full pl-9 pr-9 py-2.5 text-sm text-gray-700 placeholder-gray-400 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-400 transition-colors"
+        />
+        {value && (
+          <button
+            type="button"
+            onClick={onClear}
+            aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
 function FreelancersContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const categorySlug = searchParams.get("category");
   const initialCategory = categorySlug ? CATEGORY_SLUG_MAP[categorySlug] : null;
-  const initialSearch = searchParams.get("search") || "";
   const initialExperience = searchParams.get("experience") as ExperienceLevel | null;
   const initialLocation = searchParams.get("location") || "";
   const initialAvailable = searchParams.get("available") === "true";
+  const urlSearch = searchParams.get("search") || "";
 
   const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,13 +216,37 @@ function FreelancersContent() {
   const [availableOnly, setAvailableOnly] = useState(initialAvailable);
   const [sortBy, setSortBy] = useState<"rating" | "rate-low" | "rate-high" | "jobs">("rating");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
-  const [searchQuery] = useState(initialSearch);
+  const [searchInput, setSearchInput] = useState(urlSearch);
   const [locationFilter] = useState(initialLocation);
+
+  useEffect(() => {
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
+
+  function updateQueryParams(updates: Record<string, string | null>) {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    });
+    const qs = params.toString();
+    router.push(qs ? `/freelancers?${qs}` : "/freelancers");
+  }
+
+  function applySearch(e?: React.FormEvent) {
+    e?.preventDefault();
+    updateQueryParams({ search: searchInput.trim() || null });
+  }
+
+  function clearSearch() {
+    setSearchInput("");
+    updateQueryParams({ search: null });
+  }
 
   const fetchFreelancers = useCallback(() => {
     const params = new URLSearchParams();
     if (selectedCategories.length) params.set("category", selectedCategories.join(","));
-    if (searchQuery) params.set("search", searchQuery);
+    if (urlSearch) params.set("search", urlSearch);
     if (locationFilter) params.set("location", locationFilter);
     if (selectedRate !== null) {
       params.set("rateMin", String(RATE_RANGES[selectedRate].min));
@@ -195,13 +261,19 @@ function FreelancersContent() {
       .then((r) => r.json())
       .then((res) => {
         if (res.success) {
-          setFreelancers(res.data);
+          setFreelancers(
+            res.data.map((f: Freelancer & { hourlyRate?: number; reviewCount?: number }) => ({
+              ...f,
+              rate: f.rate ?? f.hourlyRate ?? 0,
+              reviews: f.reviews ?? f.reviewCount ?? 0,
+            })),
+          );
           setTotal(res.pagination.total);
           if (res.filterMeta) setFilterMeta(res.filterMeta);
         }
       })
       .finally(() => setLoading(false));
-  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, searchQuery, locationFilter]);
+  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, locationFilter]);
 
   useEffect(() => { fetchFreelancers(); }, [fetchFreelancers]);
 
@@ -212,13 +284,16 @@ function FreelancersContent() {
     setSelectedExperience((prev) => prev.includes(lvl) ? prev.filter((e) => e !== lvl) : [...prev, lvl]);
   }
 
-  const activeFiltersCount = selectedCategories.length + (selectedRate !== null ? 1 : 0) + selectedExperience.length + (availableOnly ? 1 : 0);
+  const activeFiltersCount =
+    selectedCategories.length + (selectedRate !== null ? 1 : 0) + selectedExperience.length + (availableOnly ? 1 : 0) + (urlSearch ? 1 : 0);
 
   function clearAll() {
     setSelectedCategories([]);
     setSelectedRate(null);
     setSelectedExperience([]);
     setAvailableOnly(false);
+    setSearchInput("");
+    router.push("/freelancers");
   }
 
   return (
@@ -240,6 +315,9 @@ function FreelancersContent() {
               <h1 className="text-3xl font-extrabold mb-1">{selectedCategories.length === 1 ? selectedCategories[0] : "Browse Freelancers"}</h1>
               <p className="text-slate-300 text-sm">
                 {loading ? "Loading..." : `${total} freelancers found`}
+                {urlSearch && !loading && (
+                  <span className="ml-2 text-slate-400">· matching &quot;{urlSearch}&quot;</span>
+                )}
                 {activeFiltersCount > 0 && <span className="ml-2 text-slate-400">· {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied</span>}
               </p>
             </div>
@@ -280,6 +358,16 @@ function FreelancersContent() {
                     <span className="bg-green-100 text-green-700 w-5 h-5 rounded-full inline-flex items-center justify-center font-bold">{activeFiltersCount}</span>
                   </button>
                 )}
+              </div>
+
+              {/* Search */}
+              <div className="px-5 py-4 border-b border-gray-50">
+                <FreelancerSearchInput
+                  value={searchInput}
+                  onChange={setSearchInput}
+                  onSubmit={applySearch}
+                  onClear={clearSearch}
+                />
               </div>
 
               {/* Availability */}
@@ -402,6 +490,17 @@ function FreelancersContent() {
               </div>
             </div>
             <div className="overflow-y-auto flex-1">
+              <div className="px-5 py-4 border-b border-gray-50">
+                <FreelancerSearchInput
+                  value={searchInput}
+                  onChange={setSearchInput}
+                  onSubmit={() => {
+                    applySearch();
+                    setShowMobileFilter(false);
+                  }}
+                  onClear={clearSearch}
+                />
+              </div>
               <div className="px-5 py-4 border-b border-gray-50">
                 <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Availability</h3>
                 <label className="flex items-center gap-3 cursor-pointer group py-1">

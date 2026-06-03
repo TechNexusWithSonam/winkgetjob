@@ -1,3 +1,3 @@
 import { NextRequest } from "next/server";
 import { proxyEmployer } from "@/lib/proxy";
-export const POST = (req: NextRequest) => proxyEmployer(req, "/api/employer/profile/me/banner");
+export const POST = (req: NextRequest) => proxyEmployer(req, "/api/employer/settings/banner");

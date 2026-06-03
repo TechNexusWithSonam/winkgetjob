@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -390,7 +390,19 @@ export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [showApply, setShowApply] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
 
+  useEffect(() => {
+    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && data.user?.role) setUserRole(data.user.role);
+        else setUserRole(null);
+      })
+      .catch(() => setUserRole(null));
+  }, []);
+
+  const canApply = userRole !== "employer";
   const job = JOBS.find((j) => j.id === Number(id));
 
   if (!job) {
@@ -615,12 +627,21 @@ export default function JobDetailPage() {
                 <p className="text-sm text-gray-400 mt-1">Application deadline: {job.deadline}</p>
               </div>
 
-              <button
-                onClick={() => setShowApply(true)}
-                className="w-full py-3.5 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-200 mb-3"
-              >
-                Apply Now
-              </button>
+              {canApply ? (
+                <button
+                  onClick={() => setShowApply(true)}
+                  className="w-full py-3.5 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-200 mb-3"
+                >
+                  Apply Now
+                </button>
+              ) : (
+                <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center">
+                  <p className="text-sm font-medium text-amber-900">Employer accounts cannot apply to jobs.</p>
+                  <Link href="/employer/post-job" className="mt-2 inline-block text-sm font-semibold text-green-700 hover:text-green-800">
+                    Post a Job instead →
+                  </Link>
+                </div>
+              )}
 
               <button
                 onClick={() => setSaved((v) => !v)}
@@ -715,15 +736,24 @@ export default function JobDetailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
         </button>
-        <button
-          onClick={() => setShowApply(true)}
-          className="bg-green-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-green-700 active:scale-[0.99] transition-all shrink-0 shadow-md shadow-green-200"
-        >
-          Apply Now
-        </button>
+        {canApply ? (
+          <button
+            onClick={() => setShowApply(true)}
+            className="bg-green-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-green-700 active:scale-[0.99] transition-all shrink-0 shadow-md shadow-green-200"
+          >
+            Apply Now
+          </button>
+        ) : (
+          <Link
+            href="/employer/post-job"
+            className="bg-gray-800 text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-gray-900 active:scale-[0.99] transition-all shrink-0"
+          >
+            Post a Job
+          </Link>
+        )}
       </div>
 
-      {showApply && <ApplyModal job={job} onClose={() => setShowApply(false)} />}
+      {canApply && showApply && <ApplyModal job={job} onClose={() => setShowApply(false)} />}
     </div>
   );
 }
