@@ -279,7 +279,7 @@ function HireMeModal({ freelancer, onClose }: { freelancer: Freelancer; onClose:
                 </div>
                 {projectType === "hourly" && (
                   <p className="text-xs text-gray-400 mt-1.5">
-                    Estimated cost: ₹{budget ? (Number(budget) * (freelancer.rate ?? freelancer.hourlyRate ?? 0)).toLocaleString() : "0"}/week at ₹{(freelancer.rate ?? freelancer.hourlyRate ?? 0).toLocaleString()}/hr
+                    Estimated cost: ₹{budget ? (Number(budget) * (freelancer.rate ?? 0)).toLocaleString() : "0"}/week at ₹{(freelancer.rate ?? 0).toLocaleString()}/hr
                   </p>
                 )}
               </div>
@@ -561,7 +561,7 @@ export default function FreelancerProfilePage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-gray-800 group-hover:text-green-700 transition-colors">{rf.name}</p>
-                        <p className="text-xs text-gray-400">{rf.role} · ₹{(rf.rate ?? rf.hourlyRate ?? 0).toLocaleString()}/hr</p>
+                        <p className="text-xs text-gray-400">{rf.role} · ₹{(rf.rate ?? 0).toLocaleString()}/hr</p>
                       </div>
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${rf.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
                         {rf.available ? "Available" : "Busy"}
@@ -579,7 +579,7 @@ export default function FreelancerProfilePage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sticky top-20">
               <div className="text-center mb-5">
                 <p className="text-3xl font-extrabold text-gray-900">
-                  ₹{(freelancer.rate ?? freelancer.hourlyRate ?? 0).toLocaleString()}
+                  ₹{(freelancer.rate ?? 0).toLocaleString()}
                   <span className="text-base font-normal text-gray-400">/hr</span>
                 </p>
                 <div className={`inline-flex items-center gap-1.5 mt-2 text-xs font-semibold px-3 py-1.5 rounded-full ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
@@ -684,7 +684,7 @@ export default function FreelancerProfilePage() {
         <div className="flex-1 min-w-0">
           <p className="text-xs text-gray-400">Hourly Rate</p>
           <p className="text-base font-extrabold text-gray-900">
-            ₹{(freelancer.rate ?? freelancer.hourlyRate ?? 0).toLocaleString()}
+            ₹{(freelancer.rate ?? 0).toLocaleString()}
             <span className="text-sm font-normal text-gray-400">/hr</span>
           </p>
         </div>
