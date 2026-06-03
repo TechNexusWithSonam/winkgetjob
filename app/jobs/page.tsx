@@ -338,7 +338,7 @@ export default function JobsPage() {
                 <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Experience Level</h3>
                 <div className="space-y-0.5">
                   {EXPERIENCE_LEVELS.map((lvl) => (
-                    <CheckboxItem key={lvl} checked={selectedExperience.includes(lvl)} onChange={() => toggleExperience(lvl)} label={lvl} count={filterMeta.experienceCounts[lvl]} />
+                    <CheckboxItem key={lvl} checked={selectedExperience.includes(lvl)} onChange={() => toggleExperience(lvl)} label={lvl} count={filterMeta.experienceCounts?.[lvl]} />
                   ))}
                 </div>
               </div>
@@ -348,7 +348,7 @@ export default function JobsPage() {
                 <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Job Type</h3>
                 <div className="space-y-0.5">
                   {JOB_TYPES.map((t) => (
-                    <CheckboxItem key={t} checked={selectedJobTypes.includes(t)} onChange={() => toggleJobType(t)} label={t} count={filterMeta.jobTypeCounts[t]} />
+                    <CheckboxItem key={t} checked={selectedJobTypes.includes(t)} onChange={() => toggleJobType(t)} label={t} count={filterMeta.jobTypeCounts?.[t]} />
                   ))}
                 </div>
               </div>
@@ -358,7 +358,7 @@ export default function JobsPage() {
                 <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Work Mode</h3>
                 <div className="space-y-0.5">
                   {WORK_MODES.map((m) => (
-                    <CheckboxItem key={m} checked={selectedWorkModes.includes(m)} onChange={() => toggleWorkMode(m)} label={m} count={filterMeta.workModeCounts[m]} />
+                    <CheckboxItem key={m} checked={selectedWorkModes.includes(m)} onChange={() => toggleWorkMode(m)} label={m} count={filterMeta.workModeCounts?.[m]} />
                   ))}
                 </div>
               </div>

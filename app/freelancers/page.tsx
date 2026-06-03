@@ -300,7 +300,7 @@ function FreelancersContent() {
                 <div className="space-y-0.5 max-h-52 overflow-y-auto">
                   {CATEGORIES.map((cat) => {
                     const checked = selectedCategories.includes(cat);
-                    const count = filterMeta.categoryCounts[cat];
+                    const count = filterMeta.categoryCounts?.[cat];
                     return (
                       <label key={cat} className="flex items-center justify-between gap-3 cursor-pointer group py-1">
                         <div className="flex items-center gap-2.5">
@@ -339,7 +339,7 @@ function FreelancersContent() {
                 <div className="space-y-0.5">
                   {EXPERIENCE_LEVELS.map((lvl) => {
                     const checked = selectedExperience.includes(lvl);
-                    const count = filterMeta.experienceCounts[lvl];
+                    const count = filterMeta.experienceCounts?.[lvl];
                     return (
                       <label key={lvl} className="flex items-center justify-between gap-3 cursor-pointer group py-1">
                         <div className="flex items-center gap-2.5">
@@ -417,7 +417,7 @@ function FreelancersContent() {
                 <div className="space-y-0.5">
                   {CATEGORIES.map((cat) => {
                     const checked = selectedCategories.includes(cat);
-                    const count = filterMeta.categoryCounts[cat];
+                    const count = filterMeta.categoryCounts?.[cat];
                     return (
                       <label key={cat} className="flex items-center justify-between gap-3 cursor-pointer py-2">
                         <div className="flex items-center gap-2.5">
@@ -452,7 +452,7 @@ function FreelancersContent() {
                 <div className="space-y-0.5">
                   {EXPERIENCE_LEVELS.map((lvl) => {
                     const checked = selectedExperience.includes(lvl);
-                    const count = filterMeta.experienceCounts[lvl];
+                    const count = filterMeta.experienceCounts?.[lvl];
                     return (
                       <label key={lvl} className="flex items-center justify-between gap-3 cursor-pointer py-2">
                         <div className="flex items-center gap-2.5">
