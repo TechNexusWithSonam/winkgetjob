@@ -75,3 +75,44 @@ export const proxyUser     = (req: NextRequest, path: string, m?: string) => doP
 export const proxyEmployer = (req: NextRequest, path: string, m?: string) => doProxy(req, path, "employer-token", m);
 export const proxyAdmin    = (req: NextRequest, path: string, m?: string) => doProxy(req, path, "admin-token",    m);
 export const proxySA       = (req: NextRequest, path: string, m?: string) => doProxy(req, path, "sa-token",       m);
+
+async function doProxyPublic(
+  req: NextRequest,
+  backendPath: string,
+  methodOverride?: string,
+): Promise<NextResponse> {
+  try {
+    const method = methodOverride ?? req.method;
+    const url = new URL(backendPath, BACKEND);
+    req.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+
+    const headers: Record<string, string> = {};
+    const contentType = req.headers.get("content-type") ?? "";
+    let body: BodyInit | undefined;
+
+    if (!["GET", "HEAD"].includes(method)) {
+      if (contentType.includes("multipart/form-data")) {
+        const fd = await req.formData();
+        body = fd as FormData;
+      } else {
+        const text = await req.text();
+        if (text) {
+          body = text;
+          headers["Content-Type"] = "application/json";
+        }
+      }
+    }
+
+    const res = await fetch(url.toString(), { method, headers, body });
+    if (res.status === 204) return new NextResponse(null, { status: 204 });
+    const data = await res.json().catch(() => ({}));
+    return NextResponse.json(data, { status: res.status });
+  } catch {
+    return NextResponse.json(
+      { error: { code: "PROXY_ERROR", message: "Backend unavailable" } },
+      { status: 503 },
+    );
+  }
+}
+
+export const proxyPublic = (req: NextRequest, path: string, m?: string) => doProxyPublic(req, path, m);

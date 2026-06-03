@@ -1,6 +1,4 @@
-import { NextResponse } from "next/server";
-import { getPublicStats } from "@/app/lib/data";
+import { NextRequest } from "next/server";
+import { proxyPublic } from "@/lib/proxy";
 
-export async function GET() {
-  return NextResponse.json({ success: true, data: getPublicStats() });
-}
+export const GET = (req: NextRequest) => proxyPublic(req, "/api/v1/public/stats");
