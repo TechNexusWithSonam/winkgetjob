@@ -110,7 +110,7 @@ function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
           <div className="mt-4 pt-4 border-t border-gray-50">
             <div className="flex items-center justify-between mb-3">
               <div>
-                <span className="text-lg font-extrabold text-gray-900">₹{freelancer.rate.toLocaleString()}</span>
+                <span className="text-lg font-extrabold text-gray-900">₹{(freelancer.rate ?? freelancer.hourlyRate ?? 0).toLocaleString()}</span>
                 <span className="text-sm text-gray-400">/hr</span>
               </div>
               <div className="text-xs text-gray-400">
