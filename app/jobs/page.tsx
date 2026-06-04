@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import JobApplyActions from "../components/JobApplyActions";
+import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
 
 type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
@@ -10,7 +12,7 @@ type ExperienceLevel = "Entry" | "Mid" | "Senior" | "Expert";
 type SortOption = "latest" | "budget-high" | "budget-low" | "rating";
 
 interface Job {
-  id: number;
+  id: string;
   title: string;
   company: string;
   location: string;
@@ -59,6 +61,31 @@ const WORK_MODE_COLORS: Record<WorkMode, string> = {
   Hybrid: "bg-cyan-100 text-cyan-700",
 };
 
+const AVATAR_BG: Record<string, string> = {
+  blue: "bg-blue-500", green: "bg-green-500", purple: "bg-purple-500", orange: "bg-orange-500",
+  pink: "bg-pink-500", teal: "bg-teal-500", red: "bg-red-500", indigo: "bg-indigo-500",
+};
+
+function resolveAvatarClass(color: string) {
+  if (!color) return "bg-gray-500";
+  if (color.startsWith("bg-")) return color;
+  return AVATAR_BG[color] || "bg-gray-500";
+}
+
+function formatPostedAt(value: string) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  const diff = Date.now() - d.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 function StarRating({ rating }: { rating: number }) {
   return (
     <div className="flex items-center gap-0.5">
@@ -86,7 +113,21 @@ function CheckboxItem({ checked, onChange, label, count }: { checked: boolean; o
   );
 }
 
-function JobCard({ job, saved, onToggleSave, canApply }: { job: Job; saved: boolean; onToggleSave: () => void; canApply: boolean }) {
+function JobCard({
+  job,
+  saved,
+  onToggleSave,
+  isSeeker,
+  hasApplied,
+  onApplied,
+}: {
+  job: Job;
+  saved: boolean;
+  onToggleSave: () => void;
+  isSeeker: boolean;
+  hasApplied: boolean;
+  onApplied: (jobId: string) => void;
+}) {
   return (
     <div className={`bg-white rounded-2xl border transition-all duration-200 hover:shadow-md hover:border-green-200 group ${job.isFeatured ? "border-green-200 shadow-sm" : "border-gray-100"}`}>
       {job.isFeatured && (
@@ -145,11 +186,12 @@ function JobCard({ job, saved, onToggleSave, canApply }: { job: Job; saved: bool
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-400">{job.postedAt}</span>
-                {canApply ? (
-                  <Link href={`/jobs/${job.id}`} className="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors">Apply Now</Link>
-                ) : (
-                  <Link href={`/jobs/${job.id}`} className="border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-semibold px-4 py-2 rounded-xl transition-colors">View Details</Link>
-                )}
+                <JobApplyActions
+                  job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetType: job.budgetType }}
+                  isSeeker={isSeeker}
+                  hasApplied={hasApplied}
+                  onApplied={onApplied}
+                />
               </div>
             </div>
           </div>
@@ -189,8 +231,10 @@ export default function JobsPage() {
   const [selectedJobTypes, setSelectedJobTypes] = useState<JobType[]>([]);
   const [selectedWorkModes, setSelectedWorkModes] = useState<WorkMode[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("latest");
-  const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
+  const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
+  const isSeeker = userRole === "seeker";
+  const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
 
   useEffect(() => {
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
@@ -220,7 +264,14 @@ export default function JobsPage() {
       .then((r) => r.json())
       .then((res) => {
         if (res.success) {
-          setJobs(res.data);
+          setJobs(
+            res.data.map((j: Job & { avatarColor?: string; postedAt?: string }) => ({
+              ...j,
+              id: String(j.id),
+              avatarColor: resolveAvatarClass(j.avatarColor || ""),
+              postedAt: formatPostedAt(String(j.postedAt || "")),
+            })),
+          );
           setTotal(res.pagination.total);
           if (res.filterMeta) setFilterMeta(res.filterMeta);
         }
@@ -239,7 +290,7 @@ export default function JobsPage() {
   function toggleWorkMode(mode: WorkMode) {
     setSelectedWorkModes((prev) => prev.includes(mode) ? prev.filter((x) => x !== mode) : [...prev, mode]);
   }
-  function toggleSave(id: number) {
+  function toggleSave(id: string) {
     setSavedJobs((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   }
   function clearAll() {
@@ -389,7 +440,15 @@ export default function JobsPage() {
             ) : jobs.length > 0 ? (
               <div className="space-y-4">
                 {jobs.map((job) => (
-                  <JobCard key={job.id} job={job} saved={savedJobs.has(job.id)} onToggleSave={() => toggleSave(job.id)} canApply={userRole !== "employer"} />
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    saved={savedJobs.has(job.id)}
+                    onToggleSave={() => toggleSave(job.id)}
+                    isSeeker={isSeeker}
+                    hasApplied={hasApplied(job.id)}
+                    onApplied={markApplied}
+                  />
                 ))}
               </div>
             ) : (

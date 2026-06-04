@@ -4,9 +4,15 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 
 interface ActiveJob { id: string; title: string; clientName: string; budget: string; progressPercent: number; daysLeft: number; }
-interface RecentProposal { id: string; jobTitle: string; bidAmount: string; status: string; submittedAt: string; }
+interface RecentItem { id: string; jobTitle: string; clientName?: string; bidAmount: string; status: string; submittedAt: string; }
 interface ChartPoint { period: string; amount: number; }
-interface Stats { activeJobs: number; totalEarnings: number; pendingProposals: number; completedJobs: number; }
+interface Stats {
+  activeJobs: number;
+  totalEarnings: number;
+  pendingApplications: number;
+  pendingProposals: number;
+  completedJobs: number;
+}
 
 function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
@@ -84,14 +90,16 @@ function getGreeting() {
 const STAT_META = [
   { key: "activeJobs", label: "Active Jobs", bg: "bg-green-50", iconBg: "bg-green-100", iconColor: "text-green-600", valueColor: "text-green-700", iconD: "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" },
   { key: "totalEarnings", label: "Total Earnings", bg: "bg-blue-50", iconBg: "bg-blue-100", iconColor: "text-blue-600", valueColor: "text-blue-700", iconD: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
-  { key: "pendingProposals", label: "Pending Proposals", bg: "bg-amber-50", iconBg: "bg-amber-100", iconColor: "text-amber-600", valueColor: "text-amber-700", iconD: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
+  { key: "pendingApplications", label: "Pending Applications", bg: "bg-amber-50", iconBg: "bg-amber-100", iconColor: "text-amber-600", valueColor: "text-amber-700", iconD: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" },
+  { key: "pendingProposals", label: "Hire Requests", bg: "bg-orange-50", iconBg: "bg-orange-100", iconColor: "text-orange-600", valueColor: "text-orange-700", iconD: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
   { key: "completedJobs", label: "Completed Jobs", bg: "bg-purple-50", iconBg: "bg-purple-100", iconColor: "text-purple-600", valueColor: "text-purple-700", iconD: "M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" },
 ];
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [activeJobs, setActiveJobs] = useState<ActiveJob[]>([]);
-  const [proposals, setProposals] = useState<RecentProposal[]>([]);
+  const [applications, setApplications] = useState<RecentItem[]>([]);
+  const [proposals, setProposals] = useState<RecentItem[]>([]);
   const [chart, setChart] = useState<ChartPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [userName, setUserName] = useState("");
@@ -106,6 +114,7 @@ export default function DashboardPage() {
       .then(([dash, settings]) => {
         setStats(dash.stats ?? null);
         setActiveJobs(dash.activeJobs ?? []);
+        setApplications(dash.recentApplications ?? []);
         setProposals(dash.recentProposals ?? []);
         setChart(dash.earningsChart ?? []);
         const firstName = settings?.profile?.fullName?.split(" ")[0] ?? "";
@@ -139,7 +148,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {loading ? [...Array(4)].map((_, i) => <Skeleton key={i} className="h-32" />) : (
           STAT_META.map((m) => {
             const val = stats ? (stats as unknown as Record<string, number>)[m.key] ?? 0 : 0;
@@ -160,8 +169,69 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Active Jobs + Recent Proposals */}
-      <div className="grid lg:grid-cols-[1fr_340px] gap-6">
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
+            <div>
+              <h2 className="font-bold text-gray-900">Recent Applications</h2>
+              <p className="text-xs text-gray-400 mt-0.5">Jobs you applied to</p>
+            </div>
+            <Link href="/dashboard/applications" className="text-xs font-semibold text-green-600 hover:text-green-700">View All →</Link>
+          </div>
+          <div className="divide-y divide-gray-50 max-h-[320px] overflow-y-auto">
+            {loading ? [...Array(2)].map((_, i) => <div key={i} className="p-4"><Skeleton className="h-12" /></div>) :
+              applications.length === 0 ? (
+                <div className="p-8 text-center text-sm text-gray-400">No applications yet</div>
+              ) : (
+                applications.map((a) => {
+                  const badge = PROPOSAL_STATUS[a.status] ?? PROPOSAL_STATUS.pending;
+                  return (
+                    <div key={a.id} className="px-5 py-3.5 hover:bg-gray-50/60">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <p className="text-sm font-medium text-gray-800 line-clamp-1">{a.jobTitle}</p>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${badge.bg} ${badge.text}`}>{a.status}</span>
+                      </div>
+                      <p className="text-xs text-gray-400">{a.clientName}</p>
+                      <p className="text-sm font-bold text-green-700 mt-1">{a.bidAmount}</p>
+                    </div>
+                  );
+                })
+              )}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
+            <div>
+              <h2 className="font-bold text-gray-900">Hire Requests</h2>
+              <p className="text-xs text-gray-400 mt-0.5">Invitations from employers</p>
+            </div>
+            <Link href="/dashboard/proposals" className="text-xs font-semibold text-green-600 hover:text-green-700">View All →</Link>
+          </div>
+          <div className="divide-y divide-gray-50 max-h-[320px] overflow-y-auto">
+            {loading ? [...Array(2)].map((_, i) => <div key={i} className="p-4"><Skeleton className="h-12" /></div>) :
+              proposals.length === 0 ? (
+                <div className="p-8 text-center text-sm text-gray-400">No hire requests yet</div>
+              ) : (
+                proposals.map((p) => {
+                  const badge = PROPOSAL_STATUS[p.status] ?? PROPOSAL_STATUS.pending;
+                  return (
+                    <div key={p.id} className="px-5 py-3.5 hover:bg-gray-50/60">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <p className="text-sm font-medium text-gray-800 line-clamp-1">{p.jobTitle}</p>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${badge.bg} ${badge.text}`}>{p.status}</span>
+                      </div>
+                      <p className="text-xs text-gray-400">{p.clientName}</p>
+                      <p className="text-sm font-bold text-green-700 mt-1">{p.bidAmount}</p>
+                    </div>
+                  );
+                })
+              )}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-1 gap-6">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
             <div>
@@ -207,38 +277,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
-            <div>
-              <h2 className="font-bold text-gray-900">Recent Proposals</h2>
-              <p className="text-xs text-gray-400 mt-0.5">Your latest bids</p>
-            </div>
-            <Link href="/dashboard/proposals" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">View All →</Link>
-          </div>
-          <div className="divide-y divide-gray-50">
-            {loading ? [...Array(3)].map((_, i) => <div key={i} className="p-4"><Skeleton className="h-12" /></div>) :
-              proposals.length === 0 ? (
-                <div className="p-8 text-center text-sm text-gray-400">No proposals yet</div>
-              ) : (
-                proposals.map((p) => {
-                  const badge = PROPOSAL_STATUS[p.status] ?? PROPOSAL_STATUS["pending"];
-                  return (
-                    <div key={p.id} className="px-5 py-3.5 hover:bg-gray-50/60 transition-colors">
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <p className="text-sm font-medium text-gray-800 leading-snug line-clamp-2 flex-1">{p.jobTitle}</p>
-                        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${badge.bg} ${badge.text}`}>{p.status}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-green-700">{p.bidAmount}</span>
-                        <span className="text-xs text-gray-400">{p.submittedAt}</span>
-                      </div>
-                    </div>
-                  );
-                })
-              )
-            }
-          </div>
-        </div>
       </div>
 
       {/* Earnings Chart */}

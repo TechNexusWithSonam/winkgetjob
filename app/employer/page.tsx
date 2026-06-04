@@ -49,7 +49,7 @@ export default function EmployerDashboard() {
   const [ongoingJobs, setOngoingJobs] = useState<OngoingJob[]>([]);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [escrowTotal, setEscrowTotal] = useState(0);
-  const [appFilter, setAppFilter] = useState<"All" | "Pending" | "Accepted" | "Rejected">("All");
+  const [appFilter, setAppFilter] = useState<"All" | "Pending" | "Accepted" | "Rejected">("Pending");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

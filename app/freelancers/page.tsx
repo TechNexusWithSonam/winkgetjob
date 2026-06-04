@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import Navbar from "../components/Navbar";
+import HireMeModal, { type HireFreelancerInfo } from "../components/HireMeModal";
 
 type Category = "Web Development" | "UI/UX Design" | "Digital Marketing" | "Content Writing" | "Mobile App Dev" | "Data Science" | "Video Editing" | "SEO & SEM" | "Graphic Design";
 type RateRange = { label: string; min: number; max: number };
 type ExperienceLevel = "Entry" | "Mid" | "Senior" | "Expert";
 
 interface Freelancer {
-  id: number;
+  id: string | number;
   name: string;
   role: string;
   initials: string;
@@ -68,7 +69,15 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
-function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
+function FreelancerCard({
+  freelancer,
+  isEmployer,
+  onHire,
+}: {
+  freelancer: Freelancer;
+  isEmployer: boolean;
+  onHire: (f: HireFreelancerInfo) => void;
+}) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 hover:shadow-md hover:border-green-200 transition-all duration-200 group p-5">
       <div className="flex gap-4">
@@ -124,12 +133,35 @@ function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
               >
                 View Profile
               </Link>
-              <Link
-                href={`/freelancers/${freelancer.id}`}
-                className="flex-1 text-center text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors"
-              >
-                Hire Me
-              </Link>
+              {isEmployer ? (
+                <button
+                  type="button"
+                  disabled={!freelancer.available}
+                  onClick={() =>
+                    onHire({
+                      id: String(freelancer.id),
+                      name: freelancer.name,
+                      role: freelancer.role,
+                      initials: freelancer.initials,
+                      avatarColor: freelancer.avatarColor,
+                      rating: freelancer.rating,
+                      reviews: freelancer.reviews,
+                      rate: freelancer.rate ?? 0,
+                    })
+                  }
+                  className={`flex-1 text-center text-sm font-semibold px-4 py-2 rounded-xl transition-colors ${
+                    freelancer.available
+                      ? "bg-green-600 text-white hover:bg-green-700"
+                      : "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  }`}
+                >
+                  Hire Me
+                </button>
+              ) : (
+                <span className="flex-1 text-center text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl">
+                  Employers only
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -218,6 +250,15 @@ function FreelancersContent() {
   const [showMobileFilter, setShowMobileFilter] = useState(false);
   const [searchInput, setSearchInput] = useState(urlSearch);
   const [locationFilter] = useState(initialLocation);
+  const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
+  const [hireTarget, setHireTarget] = useState<HireFreelancerInfo | null>(null);
+
+  useEffect(() => {
+    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.success && d.user?.role) setUserRole(d.user.role); })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setSearchInput(urlSearch);
@@ -455,7 +496,20 @@ function FreelancersContent() {
             ) : freelancers.length > 0 ? (
               <div className="space-y-4">
                 {freelancers.map((f) => (
-                  <FreelancerCard key={f.id} freelancer={f} />
+                  <FreelancerCard
+                    key={f.id}
+                    freelancer={f}
+                    isEmployer={userRole === "employer"}
+                    onHire={(target) => {
+                      fetch("/api/v1/auth/me", { credentials: "include" })
+                        .then((r) => (r.ok ? r.json() : null))
+                        .then((d) => {
+                          if (d?.success && d.user?.role === "employer") setHireTarget(target);
+                          else router.push(`/login?role=employer&redirect=/freelancers`);
+                        })
+                        .catch(() => router.push(`/login?role=employer&redirect=/freelancers`));
+                    }}
+                  />
                 ))}
               </div>
             ) : (
@@ -578,6 +632,10 @@ function FreelancersContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {hireTarget && (
+        <HireMeModal freelancer={hireTarget} onClose={() => setHireTarget(null)} />
       )}
     </div>
   );

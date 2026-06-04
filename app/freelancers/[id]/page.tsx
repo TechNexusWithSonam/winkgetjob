@@ -4,9 +4,10 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
+import HireMeModal from "@/app/components/HireMeModal";
 
 interface Freelancer {
-  id: number;
+  id: string | number;
   name: string;
   role: string;
   initials: string;
@@ -167,224 +168,6 @@ function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md
   );
 }
 
-function HireMeModal({ freelancer, onClose }: { freelancer: Freelancer; onClose: () => void }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [projectType, setProjectType] = useState<"hourly" | "fixed">("hourly");
-  const [budget, setBudget] = useState("");
-  const [budgetError, setBudgetError] = useState("");
-  const [duration, setDuration] = useState("1 week");
-  const [description, setDescription] = useState("");
-
-  function handleBudgetChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const raw = e.target.value;
-    if (raw === "") {
-      setBudget("");
-      setBudgetError("");
-      return;
-    }
-    const num = Number(raw);
-    if (Number.isNaN(num) || num < 0) return;
-    setBudget(raw);
-    setBudgetError("");
-  }
-
-  function handleStep1Submit(e: React.FormEvent) {
-    e.preventDefault();
-    const num = Number(budget);
-    if (!budget.trim() || Number.isNaN(num) || num <= 0) {
-      setBudgetError(
-        projectType === "hourly"
-          ? "Enter hours greater than 0."
-          : "Enter a budget amount greater than 0.",
-      );
-      return;
-    }
-    setBudgetError("");
-    setStep(2);
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setStep(3);
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-5 text-white">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
-                {freelancer.initials}
-              </div>
-              <div>
-                <p className="text-slate-300 text-xs">Sending hire request to</p>
-                <h2 className="font-bold text-base">{freelancer.name}</h2>
-                <p className="text-slate-300 text-xs mt-0.5">{freelancer.role}</p>
-              </div>
-            </div>
-            <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div className="p-6">
-          {step === 3 ? (
-            <div className="text-center py-4">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Hire Request Sent!</h3>
-              <p className="text-gray-500 text-sm mb-1">
-                Your request has been sent to <span className="font-semibold text-gray-800">{freelancer.name}</span>.
-              </p>
-              <p className="text-gray-400 text-sm mb-6">Expected response time: <span className="font-medium text-gray-700">{freelancer.responseTime}</span></p>
-
-              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-left mb-6">
-                <p className="text-sm font-semibold text-gray-900 mb-2">What happens next?</p>
-                <div className="space-y-2">
-                  {[
-                    `${freelancer.name} reviews your request and accepts`,
-                    "A contract is created with agreed terms",
-                    "You fund the escrow to start the project",
-                    "Work begins — tracked and secured",
-                  ].map((step, i) => (
-                    <div key={i} className="flex items-start gap-2 text-xs text-gray-600">
-                      <span className="w-5 h-5 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-bold shrink-0 text-xs">{i + 1}</span>
-                      {step}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <button onClick={onClose} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
-                  Close
-                </button>
-                <Link href="/employer" className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold text-center hover:bg-green-700 transition">
-                  Go to Dashboard
-                </Link>
-              </div>
-            </div>
-          ) : step === 1 ? (
-            <form onSubmit={handleStep1Submit} className="space-y-5">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-3">Project Type</label>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["hourly", "fixed"] as const).map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => { setProjectType(type); setBudgetError(""); }}
-                      className={`py-3 rounded-xl border text-sm font-semibold transition ${
-                        projectType === type ? "border-green-500 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:border-gray-300"
-                      }`}
-                    >
-                      {type === "hourly" ? "Hourly Rate" : "Fixed Price"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  {projectType === "hourly" ? "Estimated Hours/Week" : "Total Budget (₹)"}
-                </label>
-                <div className="relative">
-                  {projectType === "fixed" && <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-sm">₹</span>}
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    step={1}
-                    inputMode="numeric"
-                    value={budget}
-                    onChange={handleBudgetChange}
-                    onKeyDown={(e) => {
-                      if (e.key === "-" || e.key === "e" || e.key === "E" || e.key === "+") e.preventDefault();
-                    }}
-                    placeholder={projectType === "hourly" ? "e.g. 20 hours/week" : "e.g. 50000"}
-                    className={`w-full ${projectType === "fixed" ? "pl-8" : "pl-4"} pr-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition ${
-                      budgetError ? "border-red-300 bg-red-50" : "border-gray-200 bg-gray-50"
-                    }`}
-                  />
-                </div>
-                {budgetError && (
-                  <p className="text-xs text-red-600 mt-1.5">{budgetError}</p>
-                )}
-                {projectType === "hourly" && !budgetError && (
-                  <p className="text-xs text-gray-400 mt-1.5">
-                    Estimated cost: ₹{budget && Number(budget) > 0 ? (Number(budget) * (freelancer.rate ?? 0)).toLocaleString() : "0"}/week at ₹{(freelancer.rate ?? 0).toLocaleString()}/hr
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Project Duration</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {["1 week", "2 weeks", "1 month", "3 months", "6 months", "Ongoing"].map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setDuration(d)}
-                      className={`py-2.5 rounded-xl border text-xs font-semibold transition ${
-                        duration === d ? "border-green-500 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:border-gray-300"
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button type="submit" className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all">
-                Continue →
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Project Description <span className="text-gray-400 font-normal">(required)</span>
-                </label>
-                <textarea
-                  rows={6}
-                  required
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={`Tell ${freelancer.name} about your project — what you need, your timeline, any specific requirements, and how you'll measure success...`}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none"
-                />
-              </div>
-
-              <div className="bg-green-50 border border-green-100 rounded-xl p-3 flex items-start gap-2 text-xs text-green-700">
-                <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>{freelancer.name} typically responds within {freelancer.responseTime}. You won't be charged until they accept and a contract is created.</span>
-              </div>
-
-              <div className="flex gap-3">
-                <button type="button" onClick={() => setStep(1)} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
-                  ← Back
-                </button>
-                <button type="submit" className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all">
-                  Send Request
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function FreelancerProfilePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -410,7 +193,14 @@ export default function FreelancerProfilePage() {
       fetch(`/api/v1/freelancers/${id}`)
         .then((r) => r.json())
         .then((res) => {
-          if (res.success && res.data) setFreelancer(res.data);
+          if (res.success && res.data) {
+            setFreelancer({
+              ...res.data,
+              id: res.data.id ?? id,
+              rate: res.data.rate ?? res.data.hourlyRate ?? 0,
+              reviews: res.data.reviews ?? res.data.reviewCount ?? 0,
+            });
+          }
           else setNotFound(true);
         })
         .catch(() => setNotFound(true))
@@ -757,7 +547,17 @@ export default function FreelancerProfilePage() {
 
       {showHireModal && (
         <HireMeModal
-          freelancer={freelancer}
+          freelancer={{
+            id: String(freelancer.id),
+            name: freelancer.name,
+            role: freelancer.role,
+            initials: freelancer.initials,
+            avatarColor: freelancer.avatarColor,
+            rating: freelancer.rating,
+            reviews: freelancer.reviews,
+            rate: freelancer.rate ?? 0,
+            responseTime: freelancer.responseTime,
+          }}
           onClose={() => setShowHireModal(false)}
         />
       )}

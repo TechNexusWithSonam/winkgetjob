@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
-interface NavBadges { myJobs: number; proposals: number; reviews: number; workTracking: number; messages: number; }
+interface NavBadges { myJobs: number; applications: number; proposals: number; reviews: number; workTracking: number; messages: number; }
 
 interface NavItem {
   label: string;
@@ -17,6 +17,7 @@ interface NavItem {
 const NAVIGATION: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", exact: true, iconD: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
   { label: "My Jobs", href: "/dashboard/jobs", badgeKey: "myJobs", iconD: "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" },
+  { label: "Applications", href: "/dashboard/applications", badgeKey: "applications", iconD: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" },
   { label: "Proposals", href: "/dashboard/proposals", badgeKey: "proposals", iconD: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
   { label: "Earnings", href: "/dashboard/earnings", iconD: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
   { label: "Reviews", href: "/dashboard/reviews", badgeKey: "reviews", iconD: "M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" },
@@ -49,7 +50,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push("/login");
     router.refresh();
   }
-  const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, proposals: 0, reviews: 0, workTracking: 0, messages: 0 });
+  const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, applications: 0, proposals: 0, reviews: 0, workTracking: 0, messages: 0 });
   const [userName, setUserName] = useState("Rahul Sharma");
   const [userTitle, setUserTitle] = useState("React Developer");
 

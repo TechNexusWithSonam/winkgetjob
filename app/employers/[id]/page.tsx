@@ -1,7 +1,11 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import Navbar from "../../components/Navbar";
+import JobApplyActions from "../../components/JobApplyActions";
+import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
 
 interface EmployerReview {
   freelancer: string;
@@ -12,8 +16,33 @@ interface EmployerReview {
   date: string;
 }
 
+interface EmployerJob {
+  id: string;
+  title: string;
+  budget: number;
+  budgetType: string;
+  workMode: string;
+  experience: string;
+  applicants: number;
+  skills: string[];
+}
+
+interface RelatedEmployer {
+  id: string;
+  name: string;
+  initials: string;
+  avatarColor: string;
+  industry: string;
+  category: string;
+  location: string;
+  avgRating: number;
+  reviewCount: number;
+  activeJobs: number;
+  about: string;
+}
+
 interface Employer {
-  id: number;
+  id: string;
   name: string;
   initials: string;
   avatarColor: string;
@@ -22,188 +51,54 @@ interface Employer {
   memberSince: string;
   website?: string;
   industry: string;
+  category: string;
+  subCategory: string;
+  companyType: string;
   companySize: string;
-  totalSpent: string;
   totalJobs: number;
   activeJobs: number;
   avgRating: number;
   totalReviews: number;
-  hireRate: string;
+  hireRate: number;
   isVerified?: boolean;
   about: string;
   skills: string[];
   reviews: EmployerReview[];
 }
 
-const EMPLOYERS: Employer[] = [
-  {
-    id: 1,
-    name: "TechNova Solutions",
-    initials: "TN",
-    avatarColor: "bg-blue-500",
-    tagline: "Building next-gen e-commerce technology",
-    location: "Mumbai, India",
-    memberSince: "Jan 2023",
-    website: "technovasolutions.in",
-    industry: "E-Commerce & Retail Tech",
-    companySize: "11–50 employees",
-    totalSpent: "₹8,40,000",
-    totalJobs: 34,
-    activeJobs: 4,
-    avgRating: 4.8,
-    totalReviews: 47,
-    hireRate: "91%",
-    isVerified: true,
-    about:
-      "TechNova Solutions is a Mumbai-based product company building scalable e-commerce and retail technology. We partner with top freelancers to ship dashboards, APIs, and mobile experiences that power our platform serving millions of customers.",
-    skills: ["React", "Next.js", "TypeScript", "Node.js", "AWS", "PostgreSQL"],
-    reviews: [
-      {
-        freelancer: "Priya Sharma",
-        initials: "PS",
-        rating: 5,
-        comment: "Excellent client! Clear requirements, prompt payments, and very professional communication throughout.",
-        project: "React Admin Dashboard",
-        date: "Mar 2026",
-      },
-      {
-        freelancer: "Rahul Verma",
-        initials: "RV",
-        rating: 5,
-        comment: "Great experience. They know exactly what they want and respect the freelancer's time.",
-        project: "API Integration Module",
-        date: "Feb 2026",
-      },
-      {
-        freelancer: "Ankit Joshi",
-        initials: "AJ",
-        rating: 4,
-        comment: "Good client overall. Milestones were well-defined. Minor scope changes but handled professionally.",
-        project: "Mobile App Backend",
-        date: "Jan 2026",
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "StartupHub India",
-    initials: "SH",
-    avatarColor: "bg-purple-500",
-    tagline: "Connecting founders, investors & mentors",
-    location: "Bangalore, India",
-    memberSince: "Jun 2023",
-    website: "startuphubindia.com",
-    industry: "SaaS & Startup Ecosystem",
-    companySize: "2–10 employees",
-    totalSpent: "₹2,10,000",
-    totalJobs: 12,
-    activeJobs: 2,
-    avgRating: 4.5,
-    totalReviews: 23,
-    hireRate: "78%",
-    isVerified: true,
-    about:
-      "StartupHub India is a fast-growing startup ecosystem platform. We build and launch tech products for founders and work with skilled freelancers to move fast without compromising quality.",
-    skills: ["MERN Stack", "React", "Node.js", "MongoDB", "AWS", "Docker"],
-    reviews: [
-      {
-        freelancer: "Sneha Patel",
-        initials: "SP",
-        rating: 5,
-        comment: "Very collaborative team. Gave me creative freedom and were always available for quick syncs.",
-        project: "SaaS Dashboard",
-        date: "Apr 2026",
-      },
-      {
-        freelancer: "Dev Malhotra",
-        initials: "DM",
-        rating: 4,
-        comment: "Solid client. Requirements changed a couple of times but they were transparent about it.",
-        project: "Auth & Notification Service",
-        date: "Feb 2026",
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: "Creative Works",
-    initials: "CW",
-    avatarColor: "bg-orange-500",
-    tagline: "Design & branding for modern businesses",
-    location: "Delhi, India",
-    memberSince: "Mar 2024",
-    website: "creativeworks.in",
-    industry: "Design & Branding Agency",
-    companySize: "2–10 employees",
-    totalSpent: "₹95,000",
-    totalJobs: 8,
-    activeJobs: 1,
-    avgRating: 4.2,
-    totalReviews: 11,
-    hireRate: "70%",
-    about:
-      "Creative Works is a design and branding agency in Delhi serving mid-size businesses. We hire skilled freelance developers to build websites and digital experiences for our clients.",
-    skills: ["WordPress", "PHP", "WooCommerce", "CSS", "SEO"],
-    reviews: [
-      {
-        freelancer: "Vikram Das",
-        initials: "VD",
-        rating: 4,
-        comment: "Good client. Clear about deliverables and paid on time. Would work again.",
-        project: "Business Website",
-        date: "Apr 2026",
-      },
-      {
-        freelancer: "Tanvi Shah",
-        initials: "TS",
-        rating: 4,
-        comment: "Decent experience. They had a clear vision and were responsive to questions.",
-        project: "E-commerce Store",
-        date: "Feb 2026",
-      },
-    ],
-  },
-  {
-    id: 4,
-    name: "DataStream Labs",
-    initials: "DL",
-    avatarColor: "bg-cyan-600",
-    tagline: "Next-gen financial data infrastructure",
-    location: "Hyderabad, India",
-    memberSince: "Aug 2022",
-    website: "datastreamlabs.io",
-    industry: "FinTech & Data Engineering",
-    companySize: "11–50 employees",
-    totalSpent: "₹14,20,000",
-    totalJobs: 58,
-    activeJobs: 6,
-    avgRating: 4.9,
-    totalReviews: 82,
-    hireRate: "96%",
-    isVerified: true,
-    about:
-      "DataStream Labs builds financial data infrastructure for investment firms and banks across India. We regularly engage expert freelancers in Python, data engineering, and backend development.",
-    skills: ["Python", "Django", "PostgreSQL", "Docker", "Kubernetes", "AWS"],
-    reviews: [
-      {
-        freelancer: "Nisha Gupta",
-        initials: "NG",
-        rating: 5,
-        comment: "Exceptional client. Very technical, knows what they want, and provides excellent feedback.",
-        project: "Financial Data API",
-        date: "Mar 2026",
-      },
-      {
-        freelancer: "Arjun Reddy",
-        initials: "AR",
-        rating: 5,
-        comment: "Best client experience I've had. Detailed specs, fast approvals, and generous with bonuses.",
-        project: "Data Pipeline Automation",
-        date: "Jan 2026",
-      },
-    ],
-  },
-];
+const AVATAR_BG: Record<string, string> = {
+  blue: "bg-blue-500", green: "bg-green-500", purple: "bg-purple-500", orange: "bg-orange-500",
+  pink: "bg-pink-500", teal: "bg-teal-500", red: "bg-red-500", indigo: "bg-indigo-500",
+};
+
+function resolveAvatarClass(color: string) {
+  if (!color) return "bg-gray-500";
+  if (color.startsWith("bg-")) return color;
+  return AVATAR_BG[color] || "bg-gray-500";
+}
+
+function formatMemberSince(value: string) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+}
+
+function budgetLabel(type: string) {
+  return type === "Fixed" || type === "Fixed Price" ? "project" : type.toLowerCase();
+}
+
+function isValidWebsite(url: string) {
+  if (!url?.trim()) return false;
+  if (/localhost|127\.0\.0\.1|\/api\//i.test(url)) return false;
+  return true;
+}
+
+function ratingTone(avg: number, totalReviews: number) {
+  if (totalReviews === 0) return "text-gray-400";
+  if (avg >= 4.5) return "text-green-600";
+  if (avg >= 3.5) return "text-amber-600";
+  return "text-red-500";
+}
 
 function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
   const cls = size === "md" ? "w-4 h-4" : "w-3.5 h-3.5";
@@ -218,52 +113,212 @@ function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md
   );
 }
 
+function mapRelatedEmployer(raw: Record<string, unknown>): RelatedEmployer {
+  return {
+    id: String(raw.id),
+    name: String(raw.name || ""),
+    initials: String(raw.initials || "??"),
+    avatarColor: resolveAvatarClass(String(raw.avatarColor || "blue")),
+    industry: String(raw.industry || ""),
+    category: String(raw.category || ""),
+    location: String(raw.location || ""),
+    avgRating: Number(raw.avgRating) || 0,
+    reviewCount: Number(raw.reviewCount) || 0,
+    activeJobs: Number(raw.activeJobs) || 0,
+    about: String(raw.about || ""),
+  };
+}
+
+function RelatedEmployerCard({ employer }: { employer: RelatedEmployer }) {
+  return (
+    <Link
+      href={`/employers/${employer.id}`}
+      className="snap-start shrink-0 w-[260px] sm:w-[280px] bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group"
+    >
+      <div className="flex items-start gap-3">
+        <div className={`w-11 h-11 rounded-xl ${employer.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
+          {employer.initials}
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="text-sm font-semibold text-gray-900 group-hover:text-green-700 truncate">{employer.name}</h3>
+          <p className="text-xs text-gray-500 mt-0.5 truncate">{employer.industry || employer.category || "Employer"}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-1 mt-3">
+        <StarRating rating={employer.avgRating} />
+        <span className="text-xs text-gray-500">({employer.reviewCount})</span>
+      </div>
+      <div className="flex flex-wrap gap-2 mt-2 text-xs text-gray-500">
+        {employer.location && <span>{employer.location}</span>}
+        {employer.activeJobs > 0 && <span>· {employer.activeJobs} open jobs</span>}
+      </div>
+      {employer.about && <p className="text-xs text-gray-400 mt-2 line-clamp-2">{employer.about}</p>}
+    </Link>
+  );
+}
+
+function JobSlideCard({
+  job,
+  companyName,
+  isSeeker,
+  hasApplied,
+  onApplied,
+}: {
+  job: EmployerJob;
+  companyName: string;
+  isSeeker: boolean;
+  hasApplied: boolean;
+  onApplied: (jobId: string) => void;
+}) {
+  return (
+    <div className="snap-start shrink-0 w-[280px] bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group">
+      <Link href={`/jobs/${job.id}`} className="block">
+        <h3 className="text-sm font-semibold text-gray-900 group-hover:text-green-700 line-clamp-2">{job.title}</h3>
+        <p className="text-sm font-extrabold text-gray-900 mt-2">
+          ₹{job.budget.toLocaleString()}
+          <span className="text-xs font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+        </p>
+        <div className="flex gap-2 mt-2 text-xs text-gray-500">
+          <span>{job.workMode}</span>
+          <span>· {job.experience}</span>
+          <span>· {job.applicants} applicants</span>
+        </div>
+        {job.skills.length > 0 && (
+          <div className="flex gap-1.5 mt-2 flex-wrap">
+            {job.skills.slice(0, 3).map((s) => (
+              <span key={s} className="text-xs bg-gray-50 text-gray-600 px-2 py-0.5 rounded-md border border-gray-100">{s}</span>
+            ))}
+          </div>
+        )}
+      </Link>
+      {isSeeker && (
+        <div className="mt-3 pt-3 border-t border-gray-50">
+          <JobApplyActions
+            job={{ id: job.id, title: job.title, company: companyName, budget: job.budget, budgetType: job.budgetType }}
+            isSeeker
+            hasApplied={hasApplied}
+            onApplied={onApplied}
+            layout="stacked"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PublicEmployerProfilePage() {
   const { id } = useParams<{ id: string }>();
-  const employer = EMPLOYERS.find((e) => e.id === Number(id));
+  const [employer, setEmployer] = useState<Employer | null>(null);
+  const [jobs, setJobs] = useState<EmployerJob[]>([]);
+  const [relatedEmployers, setRelatedEmployers] = useState<RelatedEmployer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
+  const isSeeker = userRole === "seeker";
+  const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
 
-  if (!employer) {
+  useEffect(() => {
+    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && data.user?.role) setUserRole(data.user.role);
+        else setUserRole(null);
+      })
+      .catch(() => setUserRole(null));
+  }, []);
+
+  useEffect(() => {
+    if (!id) return;
+    setLoading(true);
+    Promise.all([
+      fetch(`/api/v1/employers/${id}`).then((r) => r.json()),
+      fetch(`/api/v1/employers/${id}/jobs?status=active&limit=12`).then((r) => r.json()),
+      fetch(`/api/v1/employers/${id}/related`).then((r) => r.json()),
+    ])
+      .then(([empRes, jobsRes, relatedRes]) => {
+        if (empRes.success && empRes.data) {
+          const d = empRes.data;
+          setEmployer({
+            id: String(d.id),
+            name: d.name,
+            initials: d.initials,
+            avatarColor: resolveAvatarClass(d.avatarColor),
+            tagline: d.tagline || d.about?.slice(0, 120) || "",
+            location: d.location || "",
+            memberSince: formatMemberSince(d.memberSince),
+            website: d.website,
+            industry: d.industry || "",
+            category: d.category || "",
+            subCategory: d.subCategory || "",
+            companyType: d.companyType || "",
+            companySize: d.companySize || "",
+            totalJobs: d.totalJobs || 0,
+            activeJobs: d.activeJobs || 0,
+            avgRating: d.avgRating || 0,
+            totalReviews: d.reviewCount || 0,
+            hireRate: d.hireRate || 0,
+            isVerified: d.isVerified,
+            about: d.about || d.description || "",
+            skills: d.skills || d.services || [],
+            reviews: d.reviews || [],
+          });
+        } else {
+          setEmployer(null);
+          setError(empRes.error?.message || "Employer not found.");
+        }
+        if (jobsRes.success && Array.isArray(jobsRes.data)) {
+          setJobs(jobsRes.data);
+        }
+        if (relatedRes.success && Array.isArray(relatedRes.data)) {
+          setRelatedEmployers(relatedRes.data.map((r: Record<string, unknown>) => mapRelatedEmployer(r)));
+        } else {
+          setRelatedEmployers([]);
+        }
+      })
+      .catch(() => {
+        setEmployer(null);
+        setError("Could not load employer profile.");
+      })
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-5xl mb-4">🔍</p>
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Employer Not Found</h1>
-          <p className="text-gray-500 text-sm mb-6">This employer profile may not exist.</p>
-          <Link href="/jobs" className="bg-green-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors text-sm">
-            Browse Jobs
-          </Link>
+      <div className="min-h-screen bg-gray-50 font-sans">
+        <Navbar />
+        <div className="max-w-7xl mx-auto px-4 py-16 animate-pulse">
+          <div className="h-32 bg-gray-200 rounded-2xl mb-6" />
+          <div className="h-48 bg-gray-200 rounded-2xl" />
         </div>
       </div>
     );
   }
 
-  const ratingColor = employer.avgRating >= 4.5 ? "text-green-600" : employer.avgRating >= 3.5 ? "text-amber-600" : "text-red-500";
+  if (!employer) {
+    return (
+      <div className="min-h-screen bg-gray-50 font-sans">
+        <Navbar />
+        <div className="flex items-center justify-center py-24">
+          <div className="text-center">
+            <p className="text-5xl mb-4">🔍</p>
+            <h1 className="text-xl font-bold text-gray-900 mb-2">Employer Not Found</h1>
+            <p className="text-gray-500 text-sm mb-6">{error}</p>
+            <Link href="/jobs" className="bg-green-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors text-sm">
+              Browse Jobs
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const ratingColor = ratingTone(employer.avgRating, employer.totalReviews);
+  const showWebsite = isValidWebsite(employer.website || "");
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-sm">W</span>
-              </div>
-              <span className="text-xl font-extrabold text-gray-900">Wink<span className="text-green-600">GetJob</span></span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-8">
-              <Link href="/jobs" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Find Work</Link>
-              <Link href="/hire-talent" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">Hire Talent</Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">Sign In</Link>
-              <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">Post a Job</Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
-      {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <nav className="flex items-center gap-2 text-sm text-gray-400">
@@ -277,7 +332,6 @@ export default function PublicEmployerProfilePage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Hero */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="h-24 bg-gradient-to-r from-green-500 to-emerald-600" />
           <div className="px-6 pb-6">
@@ -285,12 +339,11 @@ export default function PublicEmployerProfilePage() {
               <div className={`w-16 h-16 rounded-2xl border-4 border-white shadow-md flex items-center justify-center text-lg font-bold text-white shrink-0 ${employer.avatarColor}`}>
                 {employer.initials}
               </div>
-              <Link
-                href={`/jobs?company=${encodeURIComponent(employer.name)}`}
-                className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0"
-              >
-                View Open Jobs
-              </Link>
+              {jobs.length > 0 && (
+                <a href="#open-jobs" className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0">
+                  View Open Jobs ({employer.activeJobs})
+                </a>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h1 className="text-xl font-extrabold text-gray-900">{employer.name}</h1>
@@ -303,39 +356,129 @@ export default function PublicEmployerProfilePage() {
                 </span>
               )}
             </div>
-            <p className="text-sm text-gray-500 mt-0.5">{employer.tagline}</p>
+            {employer.tagline && <p className="text-sm text-gray-500 mt-0.5">{employer.tagline}</p>}
             <div className="flex flex-wrap items-center gap-3 mt-3 text-xs text-gray-500">
-              <span className="flex items-center gap-1">
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                {employer.location}
-              </span>
-              <span className="flex items-center gap-1">
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                Member since {employer.memberSince}
-              </span>
-              {employer.website && (
+              {employer.location && (
                 <span className="flex items-center gap-1">
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" />
-                  </svg>
-                  {employer.website}
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  {employer.location}
                 </span>
               )}
+              <span>Member since {employer.memberSince}</span>
+              {showWebsite && employer.website && (
+                <a
+                  href={employer.website.startsWith("http") ? employer.website : `https://${employer.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-green-600 hover:underline"
+                >
+                  {employer.website.replace(/^https?:\/\//, "")}
+                </a>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 mt-5 border-t border-gray-100">
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-4">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Employer Stats</h3>
+                <div className="space-y-2.5">
+                  {[
+                    { label: "Jobs Posted", value: employer.totalJobs },
+                    { label: "Active Jobs", value: employer.activeJobs },
+                    { label: "Hire Rate", value: `${employer.hireRate}%` },
+                  ].map((stat) => (
+                    <div key={stat.label} className="flex items-center justify-between text-sm">
+                      <span className="text-gray-500">{stat.label}</span>
+                      <span className="font-bold text-gray-900">{stat.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-4">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Company Info</h3>
+                <dl className="space-y-2.5 text-sm">
+                  {employer.industry && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Industry</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.industry}</dd>
+                    </div>
+                  )}
+                  {(employer.category || employer.subCategory) && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Sector</dt>
+                      <dd className="font-medium text-gray-800 text-right">
+                        {[employer.category, employer.subCategory].filter(Boolean).join(" · ")}
+                      </dd>
+                    </div>
+                  )}
+                  {employer.companyType && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Type</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.companyType}</dd>
+                    </div>
+                  )}
+                  {employer.companySize && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Size</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.companySize}</dd>
+                    </div>
+                  )}
+                  {employer.location && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Location</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.location}</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-4 flex flex-col justify-center">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Overall Rating</h3>
+                {employer.totalReviews > 0 ? (
+                  <div className="flex items-center gap-4">
+                    <span className={`text-4xl font-extrabold leading-none ${ratingColor}`}>{employer.avgRating}</span>
+                    <div>
+                      <StarRating rating={employer.avgRating} size="md" />
+                      <p className="text-sm text-gray-600 mt-1.5 font-medium">{employer.totalReviews} review{employer.totalReviews !== 1 ? "s" : ""}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-1">
+                    <div className="flex justify-center mb-2">
+                      <StarRating rating={0} size="md" />
+                    </div>
+                    <p className="text-sm font-medium text-gray-600">No ratings yet</p>
+                    <p className="text-xs text-gray-400 mt-1">Be the first to work with this employer</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Left */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* About */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="font-bold text-gray-900 mb-3">About</h2>
-              <p className="text-sm text-gray-600 leading-relaxed">{employer.about}</p>
+        {jobs.length > 0 && (
+          <div id="open-jobs" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <h2 className="font-bold text-gray-900 text-base mb-4">Open Jobs by {employer.name}</h2>
+            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
+              {jobs.map((job) => (
+                <JobSlideCard
+                  key={job.id}
+                  job={job}
+                  companyName={employer?.name || ""}
+                  isSeeker={isSeeker}
+                  hasApplied={hasApplied(job.id)}
+                  onApplied={markApplied}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <h2 className="font-bold text-gray-900 mb-3">About</h2>
+            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{employer.about || "No description available."}</p>
+            {employer.skills.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
                 {employer.skills.map((skill) => (
                   <span key={skill} className="bg-green-50 text-green-700 border border-green-200 text-xs font-medium px-2.5 py-1 rounded-lg">
@@ -343,9 +486,10 @@ export default function PublicEmployerProfilePage() {
                   </span>
                 ))}
               </div>
-            </div>
+            )}
+          </div>
 
-            {/* Reviews */}
+          {employer.reviews.length > 0 && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="flex items-center justify-between mb-5">
                 <h2 className="font-bold text-gray-900">Freelancer Reviews</h2>
@@ -378,62 +522,22 @@ export default function PublicEmployerProfilePage() {
                 ))}
               </div>
             </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-5">
-            {/* Stats */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-bold text-gray-900 text-sm mb-4">Employer Stats</h3>
-              <div className="space-y-3">
-                {[
-                  { label: "Total Spent", value: employer.totalSpent, icon: "💰" },
-                  { label: "Jobs Posted", value: employer.totalJobs, icon: "📋" },
-                  { label: "Active Jobs", value: employer.activeJobs, icon: "🟢" },
-                  { label: "Hire Rate", value: employer.hireRate, icon: "📊" },
-                ].map((stat) => (
-                  <div key={stat.label} className="flex items-center justify-between">
-                    <span className="text-xs text-gray-500 flex items-center gap-1.5">
-                      <span>{stat.icon}</span>{stat.label}
-                    </span>
-                    <span className="text-sm font-bold text-gray-900">{stat.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Company Info */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-bold text-gray-900 text-sm mb-4">Company Info</h3>
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Industry</span>
-                  <span className="font-medium text-gray-700 text-right max-w-[55%]">{employer.industry}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Company Size</span>
-                  <span className="font-medium text-gray-700">{employer.companySize}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Location</span>
-                  <span className="font-medium text-gray-700">{employer.location}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Rating */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-bold text-gray-900 text-sm mb-3">Overall Rating</h3>
-              <div className="flex items-center gap-3">
-                <span className={`text-3xl font-extrabold ${ratingColor}`}>{employer.avgRating}</span>
-                <div>
-                  <StarRating rating={employer.avgRating} size="md" />
-                  <p className="text-xs text-gray-400 mt-1">{employer.totalReviews} reviews</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
+
+        {relatedEmployers.length > 0 && (
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-bold text-gray-900 text-base">Similar Employers</h2>
+              <span className="text-xs text-gray-400">Same industry or sector</span>
+            </div>
+            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
+              {relatedEmployers.map((emp) => (
+                <RelatedEmployerCard key={emp.id} employer={emp} />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

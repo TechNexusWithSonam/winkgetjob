@@ -66,9 +66,9 @@ export default function ProposalsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-gray-900">Proposals</h1>
-          <p className="text-sm text-gray-500 mt-0.5">All proposals you&apos;ve submitted to employers</p>
+          <p className="text-sm text-gray-500 mt-0.5">Hire requests from employers and direct invitations</p>
         </div>
-        <Link href="/jobs" className="inline-flex items-center gap-2 bg-green-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">+ Submit New Proposal</Link>
+        <Link href="/freelancers" className="inline-flex items-center gap-2 border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50 transition-colors">Browse Employers</Link>
       </div>
 
       {/* Summary cards */}
@@ -137,7 +137,7 @@ export default function ProposalsPage() {
                       {p.status === "pending" && (
                         <button onClick={() => handleWithdraw(p.id)}
                           className="text-xs font-semibold text-red-500 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors">
-                          Withdraw
+                          {p.tagLabel === "Hire Request" ? "Decline" : "Withdraw"}
                         </button>
                       )}
                       {p.status === "accepted" && (
