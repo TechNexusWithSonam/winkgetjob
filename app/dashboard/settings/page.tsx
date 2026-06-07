@@ -39,6 +39,7 @@ function Skeleton({ className }: { className: string }) {
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("profile");
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [profile, setProfile] = useState({
@@ -68,7 +69,14 @@ export default function SettingsPage() {
     fetch("/api/user/settings")
       .then((r) => r.json())
       .then((d) => {
-        if (d.profile) setProfile((prev) => ({ ...prev, ...d.profile }));
+        if (d.profile) {
+          const rate = d.profile.hourlyRate;
+          setProfile((prev) => ({
+            ...prev,
+            ...d.profile,
+            hourlyRate: rate == null || rate === "" ? "" : String(Math.max(0, Number(rate) || 0)),
+          }));
+        }
         if (d.notifications) setNotifications((prev) => ({ ...prev, ...d.notifications }));
         if (d.privacy) setPrivacy((prev) => ({ ...prev, ...d.privacy }));
       })
@@ -78,6 +86,14 @@ export default function SettingsPage() {
 
   function handleProfileChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value } = e.target;
+    if (name === "hourlyRate") {
+      if (value === "") {
+        setProfile((prev) => ({ ...prev, hourlyRate: "" }));
+        return;
+      }
+      const n = Number(value);
+      if (Number.isNaN(n) || n < 0) return;
+    }
     setProfile((prev) => ({ ...prev, [name]: value }));
   }
 
@@ -108,6 +124,11 @@ export default function SettingsPage() {
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setSaveError("");
+    if (activeTab === "profile" && profile.hourlyRate !== "" && Number(profile.hourlyRate) < 0) {
+      setSaveError("Hourly rate cannot be negative.");
+      return;
+    }
     let endpoint = "/api/user/settings/profile";
     let body: Record<string, unknown> = profile;
     if (activeTab === "notifications") { endpoint = "/api/user/settings/notifications"; body = notifications; }
@@ -115,8 +136,16 @@ export default function SettingsPage() {
     if (activeTab === "account") { endpoint = "/api/user/settings/profile"; body = { email: profile.email, phone: profile.phone }; }
 
     fetch(endpoint, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(() => { setSaved(true); setTimeout(() => setSaved(false), 2500); })
-      .catch(() => {});
+      .then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          setSaveError((data as { error?: { message?: string }; message?: string }).error?.message || (data as { message?: string }).message || "Failed to save changes.");
+          return;
+        }
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
+      })
+      .catch(() => setSaveError("Failed to save changes."));
   }
 
   const inputClass = "w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition";
@@ -200,7 +229,7 @@ export default function SettingsPage() {
                     <div><label className={labelClass}>Full name</label><input type="text" name="fullName" value={profile.fullName} onChange={handleProfileChange} className={inputClass} /></div>
                     <div><label className={labelClass}>Professional title</label><input type="text" name="title" value={profile.title} onChange={handleProfileChange} className={inputClass} /></div>
                     <div><label className={labelClass}>Location</label><input type="text" name="location" value={profile.location} onChange={handleProfileChange} className={inputClass} /></div>
-                    <div><label className={labelClass}>Hourly rate (₹/hr)</label><input type="number" name="hourlyRate" value={profile.hourlyRate} onChange={handleProfileChange} className={inputClass} /></div>
+                    <div><label className={labelClass}>Hourly rate (₹/hr)</label><input type="number" name="hourlyRate" min={0} step={1} value={profile.hourlyRate} onChange={handleProfileChange} placeholder="0" className={inputClass} /></div>
                     <div>
                       <label className={labelClass}>Availability</label>
                       <select name="availability" value={profile.availability} onChange={handleProfileChange} className={`${inputClass} appearance-none`}>
@@ -336,6 +365,7 @@ export default function SettingsPage() {
 
               {activeTab !== "billing" && (
                 <div className="flex items-center justify-end gap-3 mt-5">
+                  {saveError && <span className="text-sm text-red-500 font-medium">{saveError}</span>}
                   {saved && <span className="text-sm text-green-600 font-medium flex items-center gap-1.5">✓ Changes saved</span>}
                   <button type="submit" className="px-6 py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 active:scale-[0.99] transition-all">Save Changes</button>
                 </div>

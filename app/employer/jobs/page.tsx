@@ -46,11 +46,14 @@ export default function MyJobsPage() {
   async function toggleStatus(id: string, current: JobStatus) {
     const newStatus: JobStatus = current === "Active" ? "Paused" : "Active";
     setJobs((prev) => prev.map((j) => j.id === id ? { ...j, status: newStatus } : j));
-    await fetch(`/api/employer/jobs/${id}`, {
+    const res = await fetch(`/api/employer/jobs/${id}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: newStatus }),
-    }).catch(() => {});
+    }).catch(() => null);
+    if (!res?.ok) {
+      setJobs((prev) => prev.map((j) => j.id === id ? { ...j, status: current } : j));
+    }
   }
 
   const filtered = jobs.filter((j) => {
@@ -108,7 +111,7 @@ export default function MyJobsPage() {
                     {job.newApplications > 0 && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-600">{job.newApplications} new</span>}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap mb-3">
-                    <span className="text-xs text-slate-500">{job.category}</span>
+                    <span className="text-xs text-slate-500">{job.category || "General"}</span>
                     <span className="text-slate-300 text-xs">·</span>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${TYPE_STYLE[job.type] ?? "bg-slate-100 text-slate-600"}`}>{job.type}</span>
                     <span className="text-slate-300 text-xs">·</span>
@@ -119,12 +122,12 @@ export default function MyJobsPage() {
                     <span className="text-xs text-slate-500">{job.workMode}</span>
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {job.skills.map((s) => <span key={s} className="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-1 rounded-lg">{s}</span>)}
+                    {(job.skills ?? []).map((s) => <span key={s} className="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-1 rounded-lg">{s}</span>)}
                   </div>
                 </div>
                 <div className="flex sm:flex-col items-center sm:items-end gap-4 sm:gap-2 shrink-0">
                   <div className="text-center sm:text-right">
-                    <p className="text-2xl font-extrabold text-slate-900">{job.applications}</p>
+                    <p className="text-2xl font-extrabold text-slate-900">{job.applications ?? 0}</p>
                     <p className="text-xs text-slate-400">Applications</p>
                   </div>
                   {job.hires > 0 && <div className="text-center sm:text-right"><p className="text-lg font-bold text-green-700">{job.hires}</p><p className="text-xs text-slate-400">Hired</p></div>}
@@ -138,18 +141,18 @@ export default function MyJobsPage() {
                 <span>Deadline: {job.deadline}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Link href="/employer/applications" className="text-xs font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
-                  View Applications ({job.applications})
+                <Link href={`/employer/applications?jobId=${job.id}`} className="text-xs font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
+                  View Applications ({job.applications ?? 0})
                 </Link>
                 {job.status !== "Closed" && (
                   <button onClick={() => toggleStatus(job.id, job.status)} className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors">
                     {job.status === "Active" ? "Pause" : "Activate"}
                   </button>
                 )}
-                <button className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                <Link href={`/employer/jobs/${job.id}/edit`} className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                   Edit
-                </button>
+                </Link>
               </div>
             </div>
           </div>
