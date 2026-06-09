@@ -405,16 +405,20 @@ export default function JobDetailPage() {
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
   const jobApplied = job ? hasApplied(job.id) : false;
 
-  function openApplyModal() {
+  async function openApplyModal() {
     if (jobApplied) return;
     if (!isSeeker) return;
-    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && data.user?.role === "seeker") setShowApply(true);
-        else router.push(`/login?redirect=/jobs/${id}`);
-      })
-      .catch(() => router.push(`/login?redirect=/jobs/${id}`));
+    try {
+      const meRes = await fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" });
+      const data = meRes.ok ? await meRes.json() : null;
+      if (!(data?.success && data.user?.role === "seeker")) {
+        router.push(`/login?redirect=/jobs/${id}`);
+        return;
+      }
+      setShowApply(true);
+    } catch {
+      router.push(`/login?redirect=/jobs/${id}`);
+    }
   }
 
   if (loading) {

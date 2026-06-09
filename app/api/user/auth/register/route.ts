@@ -11,6 +11,16 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+  const skillsList = String(body.skills ?? "")
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+  if (skillsList.length === 0) {
+    return NextResponse.json(
+      { error: { code: "VALIDATION_ERROR", message: "At least one skill is required. Enter skills separated by commas.", status: 400 } },
+      { status: 400 },
+    );
+  }
   // forward only known fields to backend
   const payload: Record<string, unknown> = {
     name: body.name,

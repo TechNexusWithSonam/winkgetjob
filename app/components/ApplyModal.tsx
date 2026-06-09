@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { checkSeekerCanApply, SKILLS_REQUIRED_MSG } from "@/lib/seekerSkills";
 
 export interface ApplyJobInfo {
   id: string;
@@ -30,6 +31,19 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
   const [availability, setAvailability] = useState("Immediately");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [skillsBlocked, setSkillsBlocked] = useState(false);
+  const [checkingSkills, setCheckingSkills] = useState(true);
+
+  useEffect(() => {
+    checkSeekerCanApply()
+      .then((result) => {
+        if (!result.ok) {
+          setSkillsBlocked(true);
+          setError(result.message);
+        }
+      })
+      .finally(() => setCheckingSkills(false));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,12 +68,16 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
         return;
       }
       if (!res.ok) {
+        const code = data?.error?.code;
         const msg =
           data?.error?.message ||
           data?.message ||
-          (data?.error?.code === "ALREADY_APPLIED"
+          (code === "ALREADY_APPLIED"
             ? "You have already applied to this job."
-            : "Could not submit application. Please try again.");
+            : code === "SKILLS_REQUIRED"
+              ? SKILLS_REQUIRED_MSG
+              : "Could not submit application. Please try again.");
+        if (code === "SKILLS_REQUIRED") setSkillsBlocked(true);
         setError(msg);
         return;
       }
@@ -109,7 +127,23 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
         </div>
 
         <div className="p-6">
-          {step === 3 ? (
+          {checkingSkills ? (
+            <div className="py-10 text-center text-sm text-gray-500">Checking your profile…</div>
+          ) : skillsBlocked ? (
+            <div className="text-center py-4">
+              <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">⚠️</div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Skills required</h3>
+              <p className="text-sm text-gray-500 mb-6 leading-relaxed">{SKILLS_REQUIRED_MSG}</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={onClose} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+                  Close
+                </button>
+                <Link href="/dashboard/settings" className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold text-center hover:bg-green-700 transition">
+                  Add Skills
+                </Link>
+              </div>
+            </div>
+          ) : step === 3 ? (
             <div className="text-center py-4">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -35,8 +35,9 @@ export default function PaymentsPage() {
       fetch("/api/employer/payments").then((r) => r.json()),
       fetch("/api/employer/payments/transactions").then((r) => r.json()),
     ]).then(([pay, tx]) => {
-      setContracts(pay.contracts ?? []);
-      setSummary(pay.summary ?? summary);
+      const payData = pay.data ?? pay;
+      setContracts(payData.contracts ?? pay.contracts ?? []);
+      setSummary(payData.summary ?? pay.summary ?? summary);
       setTransactions(tx.data ?? []);
       setTotalReleased(tx.totalReleased ?? 0);
     }).catch(() => {}).finally(() => setLoading(false));

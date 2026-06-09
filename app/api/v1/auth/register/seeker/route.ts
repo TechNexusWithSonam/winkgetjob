@@ -18,6 +18,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const skillsList = String(body.skills ?? "")
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+  if (skillsList.length === 0) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "At least one skill is required. Enter skills separated by commas.",
+        },
+      },
+      { status: 400 },
+    );
+  }
+
   const payload = {
     name: body.fullName,
     email: body.email,

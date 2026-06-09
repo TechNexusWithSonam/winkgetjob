@@ -66,15 +66,9 @@ export default function MyJobsPage() {
 
   return (
     <div className="space-y-6 max-w-[1200px]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">My Jobs</h1>
-          <p className="text-sm text-slate-400 mt-0.5">{counts.Active} active · {counts.Paused} paused · {counts.Closed} closed</p>
-        </div>
-        <Link href="/employer/post-job" className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-sm">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
-          Post New Job
-        </Link>
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">My Jobs</h1>
+        <p className="text-sm text-slate-400 mt-0.5">{counts.Active} active · {counts.Paused} paused · {counts.Closed} closed</p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
