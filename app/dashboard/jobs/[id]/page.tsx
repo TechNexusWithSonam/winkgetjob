@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import TrackingProgressModal from "@/app/components/TrackingProgressModal";
+import { useWorkTracking } from "@/lib/workTracking/WorkTrackingProvider";
 
 type MilestoneStatus = "completed" | "in-progress" | "upcoming";
 
@@ -283,9 +285,12 @@ function Skeleton({ className }: { className: string }) {
 export default function DashboardJobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [showSubmit, setShowSubmit] = useState(false);
+  const [showTracking, setShowTracking] = useState(false);
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const { isActive, session } = useWorkTracking();
+  const trackingThisJob = isActive && session?.jobId === id;
 
   useEffect(() => {
     if (!id) return;
@@ -368,7 +373,18 @@ export default function DashboardJobDetailPage() {
           </div>
 
           {job.status === "active" && (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowTracking(true)}
+                className={`text-sm font-semibold px-4 py-2 rounded-xl transition-colors border ${
+                  trackingThisJob
+                    ? "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
+                    : "text-gray-700 bg-white border-gray-200 hover:bg-gray-50"
+                }`}
+              >
+                {trackingThisJob ? "View Tracking" : "Track Progress"}
+              </button>
               <Link href="/dashboard/messages" className="text-sm font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors">
                 Message Client
               </Link>
@@ -565,6 +581,14 @@ export default function DashboardJobDetailPage() {
               .then((r) => r.ok ? r.json() : null)
               .then((data) => { if (data) setJob(mapApiJob(data as Record<string, unknown>)); });
           }}
+        />
+      )}
+
+      {showTracking && (
+        <TrackingProgressModal
+          jobId={job.id}
+          jobTitle={job.title}
+          onClose={() => setShowTracking(false)}
         />
       )}
     </div>
