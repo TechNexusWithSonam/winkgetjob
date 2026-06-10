@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Navbar from "./components/Navbar";
 import HeroSearch from "./components/HeroSearch";
+import TopRatedFreelancers from "./components/TopRatedFreelancers";
 import { HOME_CATEGORIES, getPublicStats, getFeaturedFreelancers, getTrustedCompanies } from "./lib/data";
 
 const features = [
@@ -238,6 +239,9 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── Top Rated Freelancers ── */}
+      <TopRatedFreelancers />
 
       {/* ── Features ── */}
       <section className="py-12 sm:py-20 bg-gradient-to-br from-green-600 to-emerald-700">

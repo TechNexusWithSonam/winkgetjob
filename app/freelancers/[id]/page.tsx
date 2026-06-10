@@ -5,6 +5,28 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
 import HireMeModal from "@/app/components/HireMeModal";
+import ProfileAvatar from "@/app/components/ProfileAvatar";
+
+const AVATAR_BG: Record<string, string> = {
+  blue: "bg-gradient-to-br from-blue-400 to-blue-600",
+  green: "bg-gradient-to-br from-green-400 to-green-600",
+  purple: "bg-gradient-to-br from-purple-400 to-purple-600",
+  orange: "bg-gradient-to-br from-orange-400 to-orange-600",
+  pink: "bg-gradient-to-br from-pink-400 to-pink-600",
+  teal: "bg-gradient-to-br from-teal-400 to-teal-600",
+  red: "bg-gradient-to-br from-red-400 to-red-600",
+  indigo: "bg-gradient-to-br from-indigo-400 to-indigo-600",
+  cyan: "bg-gradient-to-br from-cyan-400 to-cyan-600",
+  yellow: "bg-gradient-to-br from-yellow-400 to-yellow-600",
+  rose: "bg-gradient-to-br from-rose-400 to-rose-600",
+  emerald: "bg-gradient-to-br from-emerald-400 to-emerald-600",
+};
+
+function resolveAvatarColor(color: string | null | undefined): string {
+  if (!color) return "bg-gradient-to-br from-gray-400 to-gray-600";
+  if (color.startsWith("bg-") || color.startsWith("from-")) return color;
+  return AVATAR_BG[color.toLowerCase()] ?? "bg-gradient-to-br from-gray-400 to-gray-600";
+}
 
 interface Freelancer {
   id: string | number;
@@ -12,6 +34,7 @@ interface Freelancer {
   role: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   rating: number;
   reviews: number;
   rate: number;
@@ -199,6 +222,7 @@ export default function FreelancerProfilePage() {
               id: res.data.id ?? id,
               rate: res.data.rate ?? res.data.hourlyRate ?? 0,
               reviews: res.data.reviews ?? res.data.reviewCount ?? 0,
+              avatarColor: resolveAvatarColor(res.data.avatarColor),
             });
           }
           else setNotFound(true);
@@ -260,9 +284,13 @@ export default function FreelancerProfilePage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
                 <div className="flex items-start gap-4 sm:block">
-                  <div className={`w-20 h-20 rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-xl shrink-0`}>
-                    {freelancer.initials}
-                  </div>
+                  <ProfileAvatar
+                    avatarUrl={freelancer.avatarUrl}
+                    initials={freelancer.initials}
+                    avatarColor={freelancer.avatarColor}
+                    className="w-20 h-20 rounded-2xl shrink-0"
+                    textClassName="text-xl"
+                  />
                   <div className="sm:hidden flex-1 min-w-0">
                     <h1 className="text-xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
                     <p className="text-gray-500 text-sm mt-0.5">{freelancer.role}</p>
@@ -386,9 +414,13 @@ export default function FreelancerProfilePage() {
                 <div className="space-y-3">
                   {relatedFreelancers.map((rf) => (
                     <Link key={rf.id} href={`/freelancers/${rf.id}`} className="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <div className={`w-10 h-10 rounded-xl ${rf.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
-                        {rf.initials}
-                      </div>
+                      <ProfileAvatar
+                        avatarUrl={rf.avatarUrl}
+                        initials={rf.initials}
+                        avatarColor={rf.avatarColor}
+                        className="w-10 h-10 rounded-xl shrink-0"
+                        textClassName="text-xs"
+                      />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-gray-800 group-hover:text-green-700 transition-colors">{rf.name}</p>
                         <p className="text-xs text-gray-400">{rf.role} · ₹{(rf.rate ?? 0).toLocaleString()}/hr</p>
@@ -553,6 +585,7 @@ export default function FreelancerProfilePage() {
             role: freelancer.role,
             initials: freelancer.initials,
             avatarColor: freelancer.avatarColor,
+            avatarUrl: freelancer.avatarUrl,
             rating: freelancer.rating,
             reviews: freelancer.reviews,
             rate: freelancer.rate ?? 0,

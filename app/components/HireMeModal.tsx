@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import ProfileAvatar from "./ProfileAvatar";
 
 export interface HireFreelancerInfo {
   id: string;
@@ -9,6 +10,7 @@ export interface HireFreelancerInfo {
   role: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   rating: number;
   reviews: number;
   rate: number;
@@ -83,9 +85,13 @@ export default function HireMeModal({ freelancer, onClose }: HireMeModalProps) {
         <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-5 text-white">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
-                {freelancer.initials}
-              </div>
+              <ProfileAvatar
+                avatarUrl={freelancer.avatarUrl}
+                initials={freelancer.initials}
+                avatarColor={freelancer.avatarColor}
+                className="w-10 h-10 rounded-xl shrink-0"
+                textClassName="text-sm"
+              />
               <div>
                 <p className="text-slate-300 text-xs">Sending hire request to</p>
                 <h2 className="font-bold text-base">{freelancer.name}</h2>

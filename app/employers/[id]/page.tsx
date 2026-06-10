@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import JobApplyActions from "../../components/JobApplyActions";
+import ProfileAvatar from "../../components/ProfileAvatar";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
 
 interface EmployerReview {
@@ -32,6 +33,7 @@ interface RelatedEmployer {
   name: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   industry: string;
   category: string;
   location: string;
@@ -46,6 +48,7 @@ interface Employer {
   name: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   tagline: string;
   location: string;
   memberSince: string;
@@ -119,6 +122,7 @@ function mapRelatedEmployer(raw: Record<string, unknown>): RelatedEmployer {
     name: String(raw.name || ""),
     initials: String(raw.initials || "??"),
     avatarColor: resolveAvatarClass(String(raw.avatarColor || "blue")),
+    avatarUrl: raw.avatarUrl ? String(raw.avatarUrl) : null,
     industry: String(raw.industry || ""),
     category: String(raw.category || ""),
     location: String(raw.location || ""),
@@ -136,9 +140,13 @@ function RelatedEmployerCard({ employer }: { employer: RelatedEmployer }) {
       className="snap-start shrink-0 w-[260px] sm:w-[280px] bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group"
     >
       <div className="flex items-start gap-3">
-        <div className={`w-11 h-11 rounded-xl ${employer.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
-          {employer.initials}
-        </div>
+        <ProfileAvatar
+          avatarUrl={employer.avatarUrl}
+          initials={employer.initials}
+          avatarColor={employer.avatarColor}
+          className="w-11 h-11 rounded-xl shrink-0"
+          textClassName="text-xs"
+        />
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-gray-900 group-hover:text-green-700 truncate">{employer.name}</h3>
           <p className="text-xs text-gray-500 mt-0.5 truncate">{employer.industry || employer.category || "Employer"}</p>
@@ -243,6 +251,7 @@ export default function PublicEmployerProfilePage() {
             name: d.name,
             initials: d.initials,
             avatarColor: resolveAvatarClass(d.avatarColor),
+            avatarUrl: d.avatarUrl || null,
             tagline: d.tagline || d.about?.slice(0, 120) || "",
             location: d.location || "",
             memberSince: formatMemberSince(d.memberSince),
@@ -336,8 +345,14 @@ export default function PublicEmployerProfilePage() {
           <div className="h-24 bg-gradient-to-r from-green-500 to-emerald-600" />
           <div className="px-6 pb-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-8 mb-5">
-              <div className={`w-16 h-16 rounded-2xl border-4 border-white shadow-md flex items-center justify-center text-lg font-bold text-white shrink-0 ${employer.avatarColor}`}>
-                {employer.initials}
+              <div className="w-16 h-16 rounded-2xl border-4 border-white shadow-md shrink-0 overflow-hidden">
+                <ProfileAvatar
+                  avatarUrl={employer.avatarUrl}
+                  initials={employer.initials}
+                  avatarColor={employer.avatarColor}
+                  className="w-full h-full rounded-none"
+                  textClassName="text-lg"
+                />
               </div>
               {jobs.length > 0 && (
                 <a href="#open-jobs" className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0">

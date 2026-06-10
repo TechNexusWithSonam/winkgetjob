@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import Navbar from "../components/Navbar";
 import HireMeModal, { type HireFreelancerInfo } from "../components/HireMeModal";
+import ProfileAvatar from "../components/ProfileAvatar";
 
 type Category = "Web Development" | "UI/UX Design" | "Digital Marketing" | "Content Writing" | "Mobile App Dev" | "Data Science" | "Video Editing" | "SEO & SEM" | "Graphic Design";
 type RateRange = { label: string; min: number; max: number };
@@ -17,6 +18,7 @@ interface Freelancer {
   role: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   rating: number;
   reviews: number;
   rate: number;
@@ -57,6 +59,27 @@ const CATEGORY_SLUG_MAP: Record<string, Category> = {
   "graphic-design": "Graphic Design",
 };
 
+const AVATAR_BG: Record<string, string> = {
+  blue: "bg-gradient-to-br from-blue-400 to-blue-600",
+  green: "bg-gradient-to-br from-green-400 to-green-600",
+  purple: "bg-gradient-to-br from-purple-400 to-purple-600",
+  orange: "bg-gradient-to-br from-orange-400 to-orange-600",
+  pink: "bg-gradient-to-br from-pink-400 to-pink-600",
+  teal: "bg-gradient-to-br from-teal-400 to-teal-600",
+  red: "bg-gradient-to-br from-red-400 to-red-600",
+  indigo: "bg-gradient-to-br from-indigo-400 to-indigo-600",
+  cyan: "bg-gradient-to-br from-cyan-400 to-cyan-600",
+  yellow: "bg-gradient-to-br from-yellow-400 to-yellow-600",
+  rose: "bg-gradient-to-br from-rose-400 to-rose-600",
+  emerald: "bg-gradient-to-br from-emerald-400 to-emerald-600",
+};
+
+function resolveAvatarColor(color: string | null | undefined): string {
+  if (!color) return "bg-gradient-to-br from-gray-400 to-gray-600";
+  if (color.startsWith("bg-") || color.startsWith("from-")) return color;
+  return AVATAR_BG[color.toLowerCase()] ?? "bg-gradient-to-br from-gray-400 to-gray-600";
+}
+
 function StarRating({ rating }: { rating: number }) {
   return (
     <div className="flex items-center gap-0.5">
@@ -81,9 +104,13 @@ function FreelancerCard({
   return (
     <div className="bg-white rounded-2xl border border-gray-100 hover:shadow-md hover:border-green-200 transition-all duration-200 group p-5">
       <div className="flex gap-4">
-        <div className={`w-14 h-14 rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-base shrink-0`}>
-          {freelancer.initials}
-        </div>
+        <ProfileAvatar
+          avatarUrl={freelancer.avatarUrl}
+          initials={freelancer.initials}
+          avatarColor={freelancer.avatarColor}
+          className="w-14 h-14 rounded-2xl shrink-0"
+          textClassName="text-base"
+        />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -307,6 +334,7 @@ function FreelancersContent() {
               ...f,
               rate: f.rate ?? f.hourlyRate ?? 0,
               reviews: f.reviews ?? f.reviewCount ?? 0,
+              avatarColor: resolveAvatarColor(f.avatarColor),
             })),
           );
           setTotal(res.pagination.total);
@@ -504,7 +532,7 @@ function FreelancersContent() {
                       fetch("/api/v1/auth/me", { credentials: "include" })
                         .then((r) => (r.ok ? r.json() : null))
                         .then((d) => {
-                          if (d?.success && d.user?.role === "employer") setHireTarget(target);
+                          if (d?.success && d.user?.role === "employer") setHireTarget({ ...target, avatarUrl: f.avatarUrl });
                           else router.push(`/login?role=employer&redirect=/freelancers`);
                         })
                         .catch(() => router.push(`/login?role=employer&redirect=/freelancers`));
