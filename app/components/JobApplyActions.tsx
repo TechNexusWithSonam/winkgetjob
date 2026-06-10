@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ApplyModal, { type ApplyJobInfo } from "./ApplyModal";
+import { checkSeekerCanApply } from "@/lib/seekerSkills";
 
 interface JobApplyActionsProps {
   job: ApplyJobInfo;
@@ -24,25 +25,34 @@ export default function JobApplyActions({
 }: JobApplyActionsProps) {
   const router = useRouter();
   const [showApply, setShowApply] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
 
   const btnClass =
     size === "sm"
       ? "text-xs font-semibold px-4 py-2 rounded-xl transition-colors"
       : "text-sm font-bold px-5 py-2.5 rounded-xl transition-all";
 
-  function openApply(e: React.MouseEvent) {
+  async function openApply(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && data.user?.role === "seeker") {
-          setShowApply(true);
-        } else {
-          router.push(`/login?redirect=/jobs/${job.id}`);
-        }
-      })
-      .catch(() => router.push(`/login?redirect=/jobs/${job.id}`));
+    setApplyError(null);
+    try {
+      const meRes = await fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" });
+      const data = meRes.ok ? await meRes.json() : null;
+      if (!(data?.success && data.user?.role === "seeker")) {
+        router.push(`/login?redirect=/jobs/${job.id}`);
+        return;
+      }
+      const skillsCheck = await checkSeekerCanApply();
+      if (!skillsCheck.ok) {
+        setApplyError(skillsCheck.message);
+        setShowApply(true);
+        return;
+      }
+      setShowApply(true);
+    } catch {
+      router.push(`/login?redirect=/jobs/${job.id}`);
+    }
   }
 
   if (!isSeeker) {
@@ -76,10 +86,13 @@ export default function JobApplyActions({
           View Details
         </Link>
       </div>
+      {applyError && !showApply && (
+        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{applyError}</p>
+      )}
       {showApply && (
         <ApplyModal
           job={job}
-          onClose={() => setShowApply(false)}
+          onClose={() => { setShowApply(false); setApplyError(null); }}
           onSuccess={() => onApplied?.(job.id)}
         />
       )}

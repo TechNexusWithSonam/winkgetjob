@@ -33,6 +33,10 @@ const INDUSTRIES = [
   "Marketing", "Media & Entertainment", "Consulting", "Manufacturing", "Other",
 ];
 
+function parseSkillsInput(value: string): string[] {
+  return value.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
 export default function RegisterPage() {
   const [role, setRole] = useState<Role>("seeker");
   const [step, setStep] = useState<Step>(1);
@@ -69,6 +73,10 @@ export default function RegisterPage() {
     e.preventDefault();
     if (role === "employer" && !employer.companySize) {
       setError("Please select a company size.");
+      return;
+    }
+    if (role === "seeker" && parseSkillsInput(seeker.skills).length === 0) {
+      setError("Please enter at least one skill (comma-separated).");
       return;
     }
     setLoading(true);
@@ -110,6 +118,8 @@ export default function RegisterPage() {
   const stepLabel = step === 1
     ? (role === "seeker" ? "Step 1 of 2 — Account Setup" : "Step 1 of 2 — Company Info")
     : (role === "seeker" ? "Step 2 of 2 — Skills & Bio" : "Step 2 of 2 — Preferences");
+
+  const seekerSkillsValid = parseSkillsInput(seeker.skills).length > 0;
 
   const inputCls = "w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition";
 
@@ -287,7 +297,10 @@ export default function RegisterPage() {
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Top skills <span className="text-red-500">*</span></label>
-                      <input type="text" name="skills" value={seeker.skills} onChange={handleSeekerChange} placeholder="React, Node.js, Figma, Python…" className={inputCls} />
+                      <input type="text" name="skills" required value={seeker.skills} onChange={handleSeekerChange} placeholder="React, Node.js, Figma, Python…" className={inputCls} />
+                      {!seekerSkillsValid && seeker.skills.length > 0 && (
+                        <p className="text-xs text-amber-600 mt-1">Enter at least one skill separated by commas.</p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Professional bio</label>
@@ -303,7 +316,7 @@ export default function RegisterPage() {
                       <button type="button" onClick={() => setStep(1)} className="py-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
                         ← Back
                       </button>
-                      <button type="submit" disabled={loading} className="col-span-2 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition shadow-sm shadow-green-200 disabled:opacity-60 disabled:cursor-not-allowed">
+                      <button type="submit" disabled={loading || !seekerSkillsValid} className="col-span-2 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition shadow-sm shadow-green-200 disabled:opacity-60 disabled:cursor-not-allowed">
                         {loading ? "Creating…" : "Create account"}
                       </button>
                     </div>

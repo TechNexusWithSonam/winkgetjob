@@ -5,7 +5,8 @@ import Link from "next/link";
 
 interface Stat { label: string; value: string; change: string; up: boolean | null; accentColor: string; iconColor: string; iconBg: string; iconD: string; }
 interface RecentJob { id: string; title: string; postedAt: string; applications: number; status: string; budget: string; }
-interface Application { id: string; name: string; role: string; initials: string; avatarColor: string; rating: number; proposed: string; jobTitle: string; experience: string; excerpt: string; submittedAt: string; status: "Pending" | "Accepted" | "Rejected" | "Shortlisted"; }
+type AppStatus = "Pending" | "Accepted" | "Rejected" | "Shortlisted";
+interface Application { id: string; name: string; role: string; initials: string; avatarColor: string; rating: number; proposed: string; jobTitle: string; experience: string; excerpt: string; submittedAt: string; status: AppStatus; }
 interface OngoingJob { id: string; jobTitle: string; freelancer: { name: string; initials: string; color: string }; progress: number; totalAmount: number; releasedAmount: number; status: string; dueDate: string; }
 interface ActivityItem { type: string; text: string; time: string; color: string; }
 
@@ -49,22 +50,29 @@ export default function EmployerDashboard() {
   const [ongoingJobs, setOngoingJobs] = useState<OngoingJob[]>([]);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [escrowTotal, setEscrowTotal] = useState(0);
-  const [appFilter, setAppFilter] = useState<"All" | "Pending" | "Accepted" | "Rejected">("Pending");
+  const [appFilter, setAppFilter] = useState<"All" | AppStatus>("All");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/employer/dashboard").then((r) => r.json()),
-      fetch("/api/employer/jobs?status=active").then((r) => r.json()),
-      fetch("/api/employer/applications").then((r) => r.json()),
+      fetch("/api/employer/jobs?limit=4").then((r) => r.json()),
+      fetch("/api/employer/applications?limit=20").then((r) => r.json()),
       fetch("/api/employer/payments").then((r) => r.json()),
     ]).then(([dash, jobs, apps, payments]) => {
-      setStats(dash.stats ?? []);
+      const pay = payments.data ?? payments;
+      setStats(Array.isArray(dash.stats) ? dash.stats : []);
       setActivity(dash.recentActivity ?? []);
-      setRecentJobs((jobs.data ?? []).slice(0, 4));
-      setApplications(apps.data ?? []);
-      setOngoingJobs(payments.contracts ?? []);
-      setEscrowTotal(payments.summary?.totalEscrow ?? 0);
+      const fromDash = dash.recentJobPosts ?? [];
+      const fromJobs = jobs.data ?? [];
+      setRecentJobs((fromDash.length ? fromDash : fromJobs).slice(0, 4));
+      const appRows = (dash.applications?.length ? dash.applications : apps.data) ?? [];
+      setApplications(appRows);
+      const jobRows = (dash.ongoingJobs?.length ? dash.ongoingJobs : pay.contracts) ?? [];
+      setOngoingJobs(jobRows);
+      setEscrowTotal(Number(
+        dash.escrowSummary?.total ?? pay.summary?.totalEscrow ?? pay.summary?.totalHeld ?? 0,
+      ));
     }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
@@ -79,19 +87,19 @@ export default function EmployerDashboard() {
 
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const visibleApps = appFilter === "All" ? applications : applications.filter((a) => a.status === appFilter);
-  const appCounts = { All: applications.length, Pending: applications.filter((a) => a.status === "Pending").length, Accepted: applications.filter((a) => a.status === "Accepted").length, Rejected: applications.filter((a) => a.status === "Rejected").length };
+  const appCounts = {
+    All: applications.length,
+    Pending: applications.filter((a) => a.status === "Pending").length,
+    Shortlisted: applications.filter((a) => a.status === "Shortlisted").length,
+    Accepted: applications.filter((a) => a.status === "Accepted").length,
+    Rejected: applications.filter((a) => a.status === "Rejected").length,
+  };
 
   return (
     <div className="space-y-6 max-w-[1200px]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Employer Dashboard</h1>
-          <p className="text-sm text-slate-400 mt-0.5">{today}</p>
-        </div>
-        <Link href="/employer/post-job" className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-sm">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
-          Post a New Job
-        </Link>
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">Employer Dashboard</h1>
+        <p className="text-sm text-slate-400 mt-0.5">{today}</p>
       </div>
 
       {/* Stats */}
@@ -126,7 +134,7 @@ export default function EmployerDashboard() {
           <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
             <div>
               <h2 className="font-bold text-slate-900">Recent Job Posts</h2>
-              <p className="text-xs text-slate-400 mt-0.5">{recentJobs.length} active listings</p>
+              <p className="text-xs text-slate-400 mt-0.5">{recentJobs.length} posted job{recentJobs.length !== 1 ? "s" : ""}</p>
             </div>
             <Link href="/employer/jobs" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">View All →</Link>
           </div>
@@ -151,12 +159,6 @@ export default function EmployerDashboard() {
               ))}
             </div>
           )}
-          <div className="px-5 py-3 border-t border-slate-50 bg-slate-50/50">
-            <Link href="/employer/post-job" className="flex items-center justify-center gap-2 w-full text-sm font-semibold text-green-600 hover:text-green-700 transition-colors py-1">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-              Post a New Job
-            </Link>
-          </div>
         </div>
 
         <div className="space-y-4">
@@ -198,7 +200,7 @@ export default function EmployerDashboard() {
             <p className="text-xs text-slate-400 mt-0.5">{appCounts.Pending} pending review</p>
           </div>
           <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
-            {(["All", "Pending", "Accepted", "Rejected"] as const).map((f) => (
+            {(["All", "Pending", "Shortlisted", "Accepted", "Rejected"] as const).map((f) => (
               <button key={f} onClick={() => setAppFilter(f)}
                 className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${appFilter === f ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
                 {f} {appCounts[f] > 0 && <span className="ml-0.5 opacity-60">({appCounts[f]})</span>}
@@ -238,8 +240,14 @@ export default function EmployerDashboard() {
                             <button onClick={() => handleDecision(app.id, "Accepted")} className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors">Accept</button>
                           </>
                         ) : (
-                          <span className={`text-xs font-bold px-3 py-1.5 rounded-lg ${app.status === "Accepted" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>
-                            {app.status === "Accepted" ? "✓ Accepted" : "✕ Rejected"}
+                          <span className={`text-xs font-bold px-3 py-1.5 rounded-lg ${
+                            app.status === "Accepted" ? "bg-green-100 text-green-700"
+                              : app.status === "Shortlisted" ? "bg-blue-100 text-blue-700"
+                                : "bg-red-100 text-red-600"
+                          }`}>
+                            {app.status === "Accepted" ? "✓ Accepted"
+                              : app.status === "Shortlisted" ? "★ Shortlisted"
+                                : "✕ Rejected"}
                           </span>
                         )}
                       </div>
@@ -261,6 +269,11 @@ export default function EmployerDashboard() {
         </div>
         {loading ? (
           <div className="p-4 space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
+        ) : ongoingJobs.length === 0 ? (
+          <div className="py-12 text-center text-slate-400">
+            <p className="text-3xl mb-2">💼</p>
+            <p className="text-sm">No ongoing jobs yet</p>
+          </div>
         ) : (
           <div className="divide-y divide-slate-50">
             {ongoingJobs.map((job) => (

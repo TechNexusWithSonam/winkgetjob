@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
 type MilestoneStatus = "completed" | "in-progress" | "upcoming";
 
 interface Milestone {
-  id: number;
+  id: string;
   title: string;
   amount: string;
   dueDate: string;
@@ -16,8 +16,8 @@ interface Milestone {
 }
 
 interface ActivityItem {
-  id: number;
-  type: "milestone" | "message" | "payment" | "revision" | "joined";
+  id: string;
+  type: string;
   text: string;
   time: string;
   icon: string;
@@ -25,7 +25,8 @@ interface ActivityItem {
 }
 
 interface JobDetail {
-  id: number;
+  id: string;
+  clientId: string;
   title: string;
   client: string;
   clientInitials: string;
@@ -50,488 +51,16 @@ interface JobDetail {
   escrowReleased: string;
   contractDate: string;
   skills: string[];
+  canLeaveReview: boolean;
 }
 
-const JOB_DETAILS: JobDetail[] = [
-  {
-    id: 1,
-    title: "Build a React E-Commerce Dashboard",
-    client: "TechVentures Pvt. Ltd.",
-    clientInitials: "TV",
-    clientBg: "bg-blue-100 text-blue-700",
-    clientRating: 4.8,
-    clientReviews: 31,
-    clientLocation: "Mumbai, India",
-    clientMemberSince: "Jan 2024",
-    budget: "₹45,000",
-    budgetType: "Fixed",
-    deadline: "May 18, 2026",
-    daysLeft: 16,
-    progress: 65,
-    status: "active",
-    category: "Web Development",
-    tagLabel: "In Progress",
-    tagColor: "bg-green-100 text-green-700",
-    description:
-      "Build a comprehensive React e-commerce dashboard with product management, order tracking, analytics charts, and role-based access control. The dashboard should be fully responsive and integrate with the existing REST API.",
-    skills: ["React", "TypeScript", "Tailwind CSS", "Redux", "Chart.js"],
-    escrowAmount: "₹45,000",
-    escrowReleased: "₹18,000",
-    contractDate: "Apr 2, 2026",
-    milestones: [
-      {
-        id: 1,
-        title: "UI Wireframes & Design System",
-        amount: "₹8,000",
-        dueDate: "Apr 10, 2026",
-        status: "completed",
-        deliverable: "Figma design file with all screens",
-      },
-      {
-        id: 2,
-        title: "Core Dashboard & Auth",
-        amount: "₹10,000",
-        dueDate: "Apr 24, 2026",
-        status: "completed",
-        deliverable: "Deployed staging link + source code",
-      },
-      {
-        id: 3,
-        title: "Product & Order Management",
-        amount: "₹15,000",
-        dueDate: "May 8, 2026",
-        status: "in-progress",
-        deliverable: "CRUD modules, API integration",
-      },
-      {
-        id: 4,
-        title: "Analytics & Final Delivery",
-        amount: "₹12,000",
-        dueDate: "May 18, 2026",
-        status: "upcoming",
-        deliverable: "Charts, reports, documentation",
-      },
-    ],
-    activity: [
-      {
-        id: 1,
-        type: "message",
-        text: "Client sent feedback on Milestone 3 draft",
-        time: "2 hours ago",
-        icon: "💬",
-        iconBg: "bg-blue-50",
-      },
-      {
-        id: 2,
-        type: "milestone",
-        text: "Milestone 2 approved — ₹10,000 released",
-        time: "Apr 25, 2026",
-        icon: "✅",
-        iconBg: "bg-green-50",
-      },
-      {
-        id: 3,
-        type: "payment",
-        text: "Escrow payment of ₹8,000 released for Milestone 1",
-        time: "Apr 11, 2026",
-        icon: "💰",
-        iconBg: "bg-emerald-50",
-      },
-      {
-        id: 4,
-        type: "joined",
-        text: "Contract started — work began",
-        time: "Apr 2, 2026",
-        icon: "🤝",
-        iconBg: "bg-gray-50",
-      },
-    ],
-  },
-  {
-    id: 2,
-    title: "Node.js REST API for Mobile App",
-    client: "StartupLab India",
-    clientInitials: "SL",
-    clientBg: "bg-purple-100 text-purple-700",
-    clientRating: 4.5,
-    clientReviews: 14,
-    clientLocation: "Bangalore, India",
-    clientMemberSince: "Mar 2024",
-    budget: "₹28,000",
-    budgetType: "Fixed",
-    deadline: "May 25, 2026",
-    daysLeft: 23,
-    progress: 30,
-    status: "active",
-    category: "Backend Development",
-    tagLabel: "In Review",
-    tagColor: "bg-amber-100 text-amber-700",
-    description:
-      "Design and build a scalable Node.js REST API with Express and MongoDB for a cross-platform mobile application. Includes user auth, push notifications, and real-time features via WebSockets.",
-    skills: ["Node.js", "Express", "MongoDB", "JWT", "WebSockets"],
-    escrowAmount: "₹28,000",
-    escrowReleased: "₹8,000",
-    contractDate: "Apr 20, 2026",
-    milestones: [
-      {
-        id: 1,
-        title: "API Architecture & Auth",
-        amount: "₹8,000",
-        dueDate: "Apr 30, 2026",
-        status: "completed",
-        deliverable: "Auth endpoints, DB schema, API docs",
-      },
-      {
-        id: 2,
-        title: "Core CRUD Endpoints",
-        amount: "₹10,000",
-        dueDate: "May 12, 2026",
-        status: "in-progress",
-        deliverable: "All CRUD APIs with tests",
-      },
-      {
-        id: 3,
-        title: "Real-time & Notifications",
-        amount: "₹10,000",
-        dueDate: "May 25, 2026",
-        status: "upcoming",
-        deliverable: "WebSocket integration, push notifications",
-      },
-    ],
-    activity: [
-      {
-        id: 1,
-        type: "revision",
-        text: "Client requested changes to the user auth flow",
-        time: "1 day ago",
-        icon: "🔄",
-        iconBg: "bg-amber-50",
-      },
-      {
-        id: 2,
-        type: "milestone",
-        text: "Milestone 1 approved — ₹8,000 released",
-        time: "May 1, 2026",
-        icon: "✅",
-        iconBg: "bg-green-50",
-      },
-      {
-        id: 3,
-        type: "joined",
-        text: "Contract started — work began",
-        time: "Apr 20, 2026",
-        icon: "🤝",
-        iconBg: "bg-gray-50",
-      },
-    ],
-  },
-  {
-    id: 3,
-    title: "UI/UX Redesign for SaaS Platform",
-    client: "CloudSoft Solutions",
-    clientInitials: "CS",
-    clientBg: "bg-cyan-100 text-cyan-700",
-    clientRating: 4.7,
-    clientReviews: 22,
-    clientLocation: "Pune, India",
-    clientMemberSince: "Sep 2023",
-    budget: "₹1,200/hr",
-    budgetType: "Hourly",
-    deadline: "Jun 5, 2026",
-    daysLeft: 34,
-    progress: 10,
-    status: "active",
-    category: "UI/UX Design",
-    tagLabel: "Just Started",
-    tagColor: "bg-blue-100 text-blue-700",
-    description:
-      "Complete UI/UX redesign of a B2B SaaS platform. Includes user research, information architecture, wireframes, high-fidelity prototypes, and final design handoff to the development team.",
-    skills: ["Figma", "User Research", "Prototyping", "Design Systems", "Accessibility"],
-    escrowAmount: "₹48,000",
-    escrowReleased: "₹0",
-    contractDate: "May 2, 2026",
-    milestones: [
-      {
-        id: 1,
-        title: "Research & Discovery",
-        amount: "₹9,600",
-        dueDate: "May 16, 2026",
-        status: "in-progress",
-        deliverable: "User interviews, competitive analysis report",
-      },
-      {
-        id: 2,
-        title: "Wireframes & IA",
-        amount: "₹9,600",
-        dueDate: "May 26, 2026",
-        status: "upcoming",
-        deliverable: "Low-fi wireframes for all screens",
-      },
-      {
-        id: 3,
-        title: "High-Fidelity Designs",
-        amount: "₹19,200",
-        dueDate: "Jun 1, 2026",
-        status: "upcoming",
-        deliverable: "Figma file with design system",
-      },
-      {
-        id: 4,
-        title: "Prototype & Handoff",
-        amount: "₹9,600",
-        dueDate: "Jun 5, 2026",
-        status: "upcoming",
-        deliverable: "Interactive prototype + dev handoff",
-      },
-      {
-        id: 5,
-        title: "Revisions & Sign-off",
-        amount: "₹0",
-        dueDate: "Jun 5, 2026",
-        status: "upcoming",
-        deliverable: "Final approved designs",
-      },
-    ],
-    activity: [
-      {
-        id: 1,
-        type: "joined",
-        text: "Contract started — kickoff call completed",
-        time: "May 2, 2026",
-        icon: "🤝",
-        iconBg: "bg-gray-50",
-      },
-    ],
-  },
-  {
-    id: 4,
-    title: "Next.js Portfolio Website",
-    client: "Arun Mehta",
-    clientInitials: "AM",
-    clientBg: "bg-green-100 text-green-700",
-    clientRating: 5.0,
-    clientReviews: 3,
-    clientLocation: "Delhi, India",
-    clientMemberSince: "Dec 2025",
-    budget: "₹12,000",
-    budgetType: "Fixed",
-    deadline: "Mar 10, 2026",
-    daysLeft: 0,
-    progress: 100,
-    status: "completed",
-    category: "Web Development",
-    tagLabel: "Completed",
-    tagColor: "bg-green-100 text-green-700",
-    description:
-      "Design and develop a personal portfolio website using Next.js and Tailwind CSS. Features include a project showcase, blog section, contact form, and optimized SEO.",
-    skills: ["Next.js", "Tailwind CSS", "Framer Motion", "SEO"],
-    escrowAmount: "₹12,000",
-    escrowReleased: "₹12,000",
-    contractDate: "Feb 15, 2026",
-    milestones: [
-      {
-        id: 1,
-        title: "Design & Wireframes",
-        amount: "₹3,000",
-        dueDate: "Feb 20, 2026",
-        status: "completed",
-        deliverable: "Design mockups in Figma",
-      },
-      {
-        id: 2,
-        title: "Development",
-        amount: "₹7,000",
-        dueDate: "Mar 5, 2026",
-        status: "completed",
-        deliverable: "Deployed Next.js site",
-      },
-      {
-        id: 3,
-        title: "Final Delivery",
-        amount: "₹2,000",
-        dueDate: "Mar 10, 2026",
-        status: "completed",
-        deliverable: "Source code + documentation",
-      },
-    ],
-    activity: [
-      {
-        id: 1,
-        type: "milestone",
-        text: "Final payment released — project closed",
-        time: "Mar 10, 2026",
-        icon: "🎉",
-        iconBg: "bg-green-50",
-      },
-      {
-        id: 2,
-        type: "milestone",
-        text: "Client left a 5-star review",
-        time: "Mar 10, 2026",
-        icon: "⭐",
-        iconBg: "bg-yellow-50",
-      },
-      {
-        id: 3,
-        type: "joined",
-        text: "Contract started",
-        time: "Feb 15, 2026",
-        icon: "🤝",
-        iconBg: "bg-gray-50",
-      },
-    ],
-  },
-  {
-    id: 5,
-    title: "Python Data Analytics Dashboard",
-    client: "FinAnalytics Co.",
-    clientInitials: "FA",
-    clientBg: "bg-orange-100 text-orange-700",
-    clientRating: 4.9,
-    clientReviews: 58,
-    clientLocation: "Chennai, India",
-    clientMemberSince: "Jul 2022",
-    budget: "₹55,000",
-    budgetType: "Fixed",
-    deadline: "Feb 28, 2026",
-    daysLeft: 0,
-    progress: 100,
-    status: "completed",
-    category: "Data Science",
-    tagLabel: "Completed",
-    tagColor: "bg-green-100 text-green-700",
-    description:
-      "Build a Python-based analytics dashboard using Streamlit and Plotly for financial data visualization. Integrates with PostgreSQL and provides real-time charting and export capabilities.",
-    skills: ["Python", "Streamlit", "Plotly", "PostgreSQL", "Pandas"],
-    escrowAmount: "₹55,000",
-    escrowReleased: "₹55,000",
-    contractDate: "Jan 10, 2026",
-    milestones: [
-      {
-        id: 1,
-        title: "Data Pipeline & DB Setup",
-        amount: "₹12,000",
-        dueDate: "Jan 22, 2026",
-        status: "completed",
-      },
-      {
-        id: 2,
-        title: "Core Dashboard UI",
-        amount: "₹18,000",
-        dueDate: "Feb 5, 2026",
-        status: "completed",
-      },
-      {
-        id: 3,
-        title: "Charts & Export",
-        amount: "₹15,000",
-        dueDate: "Feb 18, 2026",
-        status: "completed",
-      },
-      {
-        id: 4,
-        title: "Testing & Deployment",
-        amount: "₹10,000",
-        dueDate: "Feb 28, 2026",
-        status: "completed",
-      },
-    ],
-    activity: [
-      {
-        id: 1,
-        type: "milestone",
-        text: "All milestones completed — full payment released",
-        time: "Feb 28, 2026",
-        icon: "🎉",
-        iconBg: "bg-green-50",
-      },
-      {
-        id: 2,
-        type: "joined",
-        text: "Contract started",
-        time: "Jan 10, 2026",
-        icon: "🤝",
-        iconBg: "bg-gray-50",
-      },
-    ],
-  },
-  {
-    id: 6,
-    title: "Mobile App UI in Flutter",
-    client: "AppWorks Studio",
-    clientInitials: "AW",
-    clientBg: "bg-rose-100 text-rose-700",
-    clientRating: 3.8,
-    clientReviews: 9,
-    clientLocation: "Jaipur, India",
-    clientMemberSince: "Aug 2024",
-    budget: "₹35,000",
-    budgetType: "Fixed",
-    deadline: "Apr 5, 2026",
-    daysLeft: 0,
-    progress: 40,
-    status: "cancelled",
-    category: "Mobile Development",
-    tagLabel: "Cancelled",
-    tagColor: "bg-red-100 text-red-600",
-    description:
-      "Develop Flutter UI screens for a lifestyle mobile app. The scope was later reduced and the contract was cancelled by mutual agreement after Milestone 1.",
-    skills: ["Flutter", "Dart", "Firebase", "Material Design"],
-    escrowAmount: "₹35,000",
-    escrowReleased: "₹10,000",
-    contractDate: "Mar 1, 2026",
-    milestones: [
-      {
-        id: 1,
-        title: "Onboarding & Auth Screens",
-        amount: "₹10,000",
-        dueDate: "Mar 15, 2026",
-        status: "completed",
-        deliverable: "Flutter code for onboarding flows",
-      },
-      {
-        id: 2,
-        title: "Home & Feed Screens",
-        amount: "₹12,000",
-        dueDate: "Mar 26, 2026",
-        status: "in-progress",
-        deliverable: "Not delivered — contract cancelled",
-      },
-      {
-        id: 3,
-        title: "Profile & Settings",
-        amount: "₹13,000",
-        dueDate: "Apr 5, 2026",
-        status: "upcoming",
-      },
-    ],
-    activity: [
-      {
-        id: 1,
-        type: "revision",
-        text: "Contract cancelled by mutual agreement",
-        time: "Apr 6, 2026",
-        icon: "❌",
-        iconBg: "bg-red-50",
-      },
-      {
-        id: 2,
-        type: "payment",
-        text: "Partial payment of ₹10,000 released for Milestone 1",
-        time: "Mar 16, 2026",
-        icon: "💰",
-        iconBg: "bg-emerald-50",
-      },
-      {
-        id: 3,
-        type: "joined",
-        text: "Contract started",
-        time: "Mar 1, 2026",
-        icon: "🤝",
-        iconBg: "bg-gray-50",
-      },
-    ],
-  },
+const AVATAR_BGS = [
+  "bg-blue-100 text-blue-700",
+  "bg-purple-100 text-purple-700",
+  "bg-cyan-100 text-cyan-700",
+  "bg-green-100 text-green-700",
+  "bg-orange-100 text-orange-700",
+  "bg-rose-100 text-rose-700",
 ];
 
 const MILESTONE_STATUS_STYLES: Record<MilestoneStatus, { dot: string; label: string; labelColor: string }> = {
@@ -539,6 +68,117 @@ const MILESTONE_STATUS_STYLES: Record<MilestoneStatus, { dot: string; label: str
   "in-progress": { dot: "bg-amber-400 animate-pulse", label: "In Progress", labelColor: "text-amber-700 bg-amber-100" },
   upcoming: { dot: "bg-gray-300", label: "Upcoming", labelColor: "text-gray-500 bg-gray-100" },
 };
+
+function fmtINR(paise: number) {
+  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+}
+
+function personInitials(name: string) {
+  const p = name.trim().split(/\s+/);
+  if (!p[0]) return "??";
+  return p.length === 1 ? p[0].slice(0, 2).toUpperCase() : (p[0][0] + p[p.length - 1][0]).toUpperCase();
+}
+
+function avatarBg(name: string) {
+  return AVATAR_BGS[(name || "").charCodeAt(0) % AVATAR_BGS.length];
+}
+
+function formatDisplayDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function daysLeftFrom(deadline: string | null | undefined) {
+  if (!deadline) return 0;
+  return Math.max(0, Math.ceil((new Date(deadline).getTime() - Date.now()) / 86_400_000));
+}
+
+function mapMilestoneStatus(status: string): MilestoneStatus {
+  if (status === "done") return "completed";
+  if (status === "current") return "in-progress";
+  return "upcoming";
+}
+
+function statusTag(status: string, progress: number) {
+  if (status === "completed") return { label: "Completed", color: "bg-green-100 text-green-700" };
+  if (status === "cancelled") return { label: "Cancelled", color: "bg-red-100 text-red-600" };
+  if (status === "work_submitted") return { label: "In Review", color: "bg-amber-100 text-amber-700" };
+  if (progress < 20) return { label: "Just Started", color: "bg-blue-100 text-blue-700" };
+  return { label: "In Progress", color: "bg-green-100 text-green-700" };
+}
+
+function mapApiJob(raw: Record<string, unknown>): JobDetail {
+  const status = String(raw.status ?? "active");
+  const uiStatus: JobDetail["status"] =
+    status === "completed" ? "completed" : status === "cancelled" ? "cancelled" : "active";
+  const progress = Number(raw.progressPercent ?? 0);
+  const tag = statusTag(status, progress);
+  const clientName = String(raw.clientName ?? "Client");
+
+  const milestones = ((raw.milestones as Array<Record<string, unknown>>) ?? []).map((m) => ({
+    id: String(m.id ?? ""),
+    title: String(m.title ?? ""),
+    amount: fmtINR(Number(m.amount ?? 0)),
+    dueDate: m.dueDate ? formatDisplayDate(String(m.dueDate)) : "—",
+    status: mapMilestoneStatus(String(m.status ?? "pending")),
+    deliverable: m.description ? String(m.description) : undefined,
+  }));
+
+  const escrowTotalPaise = Number(raw.escrowAmount ?? raw.budget ?? 0);
+  const escrowReleasedPaise = Number(raw.escrowReleased ?? 0);
+
+  const activity: ActivityItem[] = milestones
+    .filter((m) => m.status === "completed")
+    .slice(0, 3)
+    .map((m, i) => ({
+      id: `ms-${i}`,
+      type: "milestone",
+      text: `Completed milestone: ${m.title}`,
+      time: m.dueDate,
+      icon: "✓",
+      iconBg: "bg-green-50",
+    }));
+
+  if (!activity.length) {
+    activity.push({
+      id: "started",
+      type: "joined",
+      text: "Contract started",
+      time: raw.createdAt ? formatDisplayDate(String(raw.createdAt)) : "—",
+      icon: "🤝",
+      iconBg: "bg-gray-50",
+    });
+  }
+
+  return {
+    id: String(raw.id ?? ""),
+    clientId: String(raw.clientId ?? ""),
+    title: String(raw.title ?? ""),
+    client: clientName,
+    clientInitials: personInitials(clientName),
+    clientBg: avatarBg(clientName),
+    clientRating: 4.5,
+    clientReviews: 0,
+    clientLocation: "—",
+    clientMemberSince: "—",
+    budget: fmtINR(Number(raw.budget ?? 0)),
+    budgetType: String(raw.budgetType ?? "Fixed"),
+    deadline: raw.deadline ? formatDisplayDate(String(raw.deadline)) : "—",
+    daysLeft: daysLeftFrom(raw.deadline as string | null),
+    progress,
+    status: uiStatus,
+    category: String(raw.category ?? "General"),
+    tagLabel: tag.label,
+    tagColor: tag.color,
+    description: String(raw.description ?? "No description provided."),
+    milestones,
+    activity,
+    escrowAmount: fmtINR(escrowTotalPaise),
+    escrowReleased: fmtINR(escrowReleasedPaise),
+    contractDate: raw.createdAt ? formatDisplayDate(String(raw.createdAt)) : "—",
+    skills: [],
+    canLeaveReview: Boolean(raw.canLeaveReview),
+  };
+}
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -552,8 +192,37 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
-function SubmitWorkModal({ onClose }: { onClose: () => void }) {
+function SubmitWorkModal({ jobId, onClose, onSubmitted }: { jobId: string; onClose: () => void; onSubmitted?: () => void }) {
   const [submitted, setSubmitted] = useState(false);
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/user/jobs/${jobId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ message: message.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error?.message || "Could not submit work. Please try again.");
+        return;
+      }
+      setSubmitted(true);
+      onSubmitted?.();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
@@ -562,7 +231,7 @@ function SubmitWorkModal({ onClose }: { onClose: () => void }) {
             <p className="text-green-200 text-xs font-medium mb-1">Submit Deliverables</p>
             <h2 className="font-bold text-base">Milestone Submission</h2>
           </div>
-          <button onClick={onClose} className="text-green-200 hover:text-white mt-0.5">
+          <button type="button" onClick={onClose} className="text-green-200 hover:text-white mt-0.5">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -578,31 +247,26 @@ function SubmitWorkModal({ onClose }: { onClose: () => void }) {
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">Work Submitted!</h3>
               <p className="text-gray-500 text-sm mb-5">The client has been notified and will review your deliverables within 3 business days.</p>
-              <button onClick={onClose} className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition">
+              <button type="button" onClick={onClose} className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition">
                 Done
               </button>
             </div>
           ) : (
-            <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">Deliverable Link or Description</label>
                 <textarea
                   required
                   rows={4}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
                   placeholder="Paste a GitHub link, staging URL, or describe what you've completed..."
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Notes to Client (optional)</label>
-                <textarea
-                  rows={2}
-                  placeholder="Any additional context or instructions..."
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none"
-                />
-              </div>
-              <button type="submit" className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 transition-all">
-                Submit for Review
+              {error && <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
+              <button type="submit" disabled={submitting || message.trim().length < 10} className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 transition-all disabled:opacity-50">
+                {submitting ? "Submitting…" : "Submit for Review"}
               </button>
             </form>
           )}
@@ -612,17 +276,55 @@ function SubmitWorkModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+function Skeleton({ className }: { className: string }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
+}
+
 export default function DashboardJobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [showSubmit, setShowSubmit] = useState(false);
-  const job = JOB_DETAILS.find((j) => j.id === Number(id));
+  const [job, setJob] = useState<JobDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
-  if (!job) {
+  useEffect(() => {
+    if (!id) return;
+    setLoading(true);
+    setNotFound(false);
+    fetch(`/api/user/jobs/${encodeURIComponent(id)}`, { credentials: "include", cache: "no-store" })
+      .then((r) => {
+        if (r.status === 404) {
+          setNotFound(true);
+          setJob(null);
+          return null;
+        }
+        return r.json();
+      })
+      .then((data) => {
+        if (data && !data.error) setJob(mapApiJob(data as Record<string, unknown>));
+      })
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-64" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20" />)}
+        </div>
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  if (notFound || !job) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <p className="text-5xl mb-4">🔍</p>
         <h1 className="text-xl font-bold text-gray-900 mb-2">Job Not Found</h1>
-        <p className="text-gray-500 text-sm mb-6">This job may have been removed.</p>
+        <p className="text-gray-500 text-sm mb-6">This job may have been removed or you don&apos;t have access to it.</p>
         <Link href="/dashboard/jobs" className="bg-green-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors text-sm">
           Back to My Jobs
         </Link>
@@ -632,10 +334,11 @@ export default function DashboardJobDetailPage() {
 
   const completedMilestones = job.milestones.filter((m) => m.status === "completed").length;
   const totalMilestones = job.milestones.length;
+  const escrowTotalNum = parseInt(job.escrowAmount.replace(/[₹,]/g, ""), 10) || 0;
+  const escrowReleasedNum = parseInt(job.escrowReleased.replace(/[₹,]/g, ""), 10) || 0;
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb + header */}
       <div>
         <nav className="flex items-center gap-1.5 text-sm text-gray-400 mb-4">
           <Link href="/dashboard/jobs" className="hover:text-green-600 transition-colors flex items-center gap-1">
@@ -666,32 +369,22 @@ export default function DashboardJobDetailPage() {
 
           {job.status === "active" && (
             <div className="flex items-center gap-2 shrink-0">
-              <Link
-                href="/dashboard/messages"
-                className="text-sm font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors"
-              >
+              <Link href="/dashboard/messages" className="text-sm font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors">
                 Message Client
               </Link>
-              <button
-                onClick={() => setShowSubmit(true)}
-                className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shadow-green-200"
-              >
+              <button type="button" onClick={() => setShowSubmit(true)} className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shadow-green-200">
                 Submit Work
               </button>
             </div>
           )}
-          {job.status === "completed" && (
-            <Link
-              href="/dashboard/reviews"
-              className="text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 px-4 py-2 rounded-xl transition-colors shrink-0"
-            >
+          {job.status === "completed" && job.canLeaveReview && (
+            <Link href="/dashboard/reviews" className="text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 px-4 py-2 rounded-xl transition-colors shrink-0">
               Leave a Review
             </Link>
           )}
         </div>
       </div>
 
-      {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: "Budget", value: job.budget, sub: job.budgetType },
@@ -710,9 +403,7 @@ export default function DashboardJobDetailPage() {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Left column */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Progress */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-gray-900">Overall Progress</h2>
@@ -720,73 +411,58 @@ export default function DashboardJobDetailPage() {
             </div>
             <div className="h-3 bg-gray-100 rounded-full overflow-hidden mb-2">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  job.status === "cancelled" ? "bg-red-400" : job.progress === 100 ? "bg-green-500" : "bg-green-400"
-                }`}
+                className={`h-full rounded-full transition-all duration-500 ${job.status === "cancelled" ? "bg-red-400" : job.progress === 100 ? "bg-green-500" : "bg-green-400"}`}
                 style={{ width: `${job.progress}%` }}
               />
             </div>
             <p className="text-xs text-gray-400">{completedMilestones} of {totalMilestones} milestones completed</p>
           </div>
 
-          {/* Milestones */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="font-bold text-gray-900 mb-5">Milestones</h2>
-            <div className="space-y-4">
-              {job.milestones.map((m, idx) => {
-                const s = MILESTONE_STATUS_STYLES[m.status];
-                return (
-                  <div key={m.id} className="relative pl-6">
-                    {/* Timeline line */}
-                    {idx < job.milestones.length - 1 && (
-                      <div className="absolute left-[7px] top-5 bottom-0 w-px bg-gray-100" />
-                    )}
-                    {/* Dot */}
-                    <div className={`absolute left-0 top-1.5 w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm ${s.dot}`} />
-
-                    <div className={`rounded-xl border p-4 transition-colors ${m.status === "in-progress" ? "border-amber-200 bg-amber-50/40" : m.status === "completed" ? "border-green-100 bg-green-50/30" : "border-gray-100 bg-gray-50/40"}`}>
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="text-sm font-bold text-gray-900">
-                              Milestone {m.id}: {m.title}
-                            </span>
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.labelColor}`}>{s.label}</span>
+            {job.milestones.length === 0 ? (
+              <p className="text-sm text-gray-400">No milestones defined for this contract.</p>
+            ) : (
+              <div className="space-y-4">
+                {job.milestones.map((m, idx) => {
+                  const s = MILESTONE_STATUS_STYLES[m.status];
+                  return (
+                    <div key={m.id || idx} className="relative pl-6">
+                      {idx < job.milestones.length - 1 && <div className="absolute left-[7px] top-5 bottom-0 w-px bg-gray-100" />}
+                      <div className={`absolute left-0 top-1.5 w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm ${s.dot}`} />
+                      <div className={`rounded-xl border p-4 transition-colors ${m.status === "in-progress" ? "border-amber-200 bg-amber-50/40" : m.status === "completed" ? "border-green-100 bg-green-50/30" : "border-gray-100 bg-gray-50/40"}`}>
+                        <div className="flex items-start justify-between gap-3 flex-wrap">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap mb-1">
+                              <span className="text-sm font-bold text-gray-900">{m.title}</span>
+                              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.labelColor}`}>{s.label}</span>
+                            </div>
+                            {m.deliverable && <p className="text-xs text-gray-500 mt-0.5">Deliverable: {m.deliverable}</p>}
+                            <p className="text-xs text-gray-400 mt-1">Due {m.dueDate}</p>
                           </div>
-                          {m.deliverable && (
-                            <p className="text-xs text-gray-500 mt-0.5">Deliverable: {m.deliverable}</p>
-                          )}
-                          <p className="text-xs text-gray-400 mt-1">Due {m.dueDate}</p>
+                          <p className="text-sm font-extrabold text-gray-900 shrink-0">{m.amount}</p>
                         </div>
-                        <p className="text-sm font-extrabold text-gray-900 shrink-0">{m.amount}</p>
+                        {m.status === "in-progress" && job.status === "active" && (
+                          <div className="mt-3 pt-3 border-t border-amber-200/60">
+                            <button type="button" onClick={() => setShowSubmit(true)} className="text-xs font-semibold text-green-700 bg-green-100 hover:bg-green-200 px-3 py-1.5 rounded-lg transition-colors">
+                              Submit Milestone
+                            </button>
+                          </div>
+                        )}
                       </div>
-
-                      {m.status === "in-progress" && job.status === "active" && (
-                        <div className="mt-3 pt-3 border-t border-amber-200/60 flex gap-2">
-                          <button
-                            onClick={() => setShowSubmit(true)}
-                            className="text-xs font-semibold text-green-700 bg-green-100 hover:bg-green-200 px-3 py-1.5 rounded-lg transition-colors"
-                          >
-                            Submit Milestone
-                          </button>
-                        </div>
-                      )}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Activity */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="font-bold text-gray-900 mb-5">Activity</h2>
             <div className="space-y-4">
               {job.activity.map((item) => (
                 <div key={item.id} className="flex items-start gap-3">
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 ${item.iconBg}`}>
-                    {item.icon}
-                  </div>
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 ${item.iconBg}`}>{item.icon}</div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-gray-700">{item.text}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{item.time}</p>
@@ -796,74 +472,41 @@ export default function DashboardJobDetailPage() {
             </div>
           </div>
 
-          {/* Job Description */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="font-bold text-gray-900 mb-3">Job Description</h2>
-            <p className="text-sm text-gray-600 leading-relaxed">{job.description}</p>
-            <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
-              {job.skills.map((skill) => (
-                <span key={skill} className="bg-green-50 text-green-700 border border-green-200 text-xs font-medium px-2.5 py-1 rounded-lg">
-                  {skill}
-                </span>
-              ))}
-            </div>
+            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{job.description}</p>
+            {job.skills.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
+                {job.skills.map((skill) => (
+                  <span key={skill} className="bg-green-50 text-green-700 border border-green-200 text-xs font-medium px-2.5 py-1 rounded-lg">{skill}</span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right sidebar */}
         <div className="space-y-5">
-          {/* Quick actions */}
           {job.status === "active" && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
               <h3 className="font-bold text-gray-900 text-sm mb-3">Quick Actions</h3>
               <div className="space-y-2">
-                <button
-                  onClick={() => setShowSubmit(true)}
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors"
-                >
-                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
+                <button type="button" onClick={() => setShowSubmit(true)} className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors">
                   Submit Work
                 </button>
-                <Link
-                  href="/dashboard/messages"
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors"
-                >
-                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                  </svg>
+                <Link href="/dashboard/messages" className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
                   Message Client
                 </Link>
-                <Link
-                  href="/dashboard/work-tracking"
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors"
-                >
-                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
+                <Link href="/dashboard/work-tracking" className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
                   Track Work Hours
-                </Link>
-                <Link
-                  href="/escrow"
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors"
-                >
-                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  View Escrow
                 </Link>
               </div>
             </div>
           )}
 
-          {/* Client Card */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
             <h3 className="font-bold text-gray-900 text-sm mb-4">About the Employer</h3>
             <div className="flex items-center gap-3 mb-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${job.clientBg}`}>
-                {job.clientInitials}
-              </div>
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${job.clientBg}`}>{job.clientInitials}</div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">{job.client}</p>
                 <p className="text-xs text-gray-400">{job.clientLocation}</p>
@@ -872,30 +515,20 @@ export default function DashboardJobDetailPage() {
             <div className="flex items-center gap-1.5 mb-3">
               <StarRating rating={job.clientRating} />
               <span className="text-xs font-semibold text-gray-700">{job.clientRating}</span>
-              <span className="text-xs text-gray-400">({job.clientReviews} reviews)</span>
             </div>
             <div className="space-y-1.5 text-xs text-gray-500 mb-4">
-              <div className="flex justify-between">
-                <span>Member since</span>
-                <span className="font-medium text-gray-700">{job.clientMemberSince}</span>
-              </div>
               <div className="flex justify-between">
                 <span>Contract started</span>
                 <span className="font-medium text-gray-700">{job.contractDate}</span>
               </div>
             </div>
-            <Link
-              href={`/dashboard/employers/${job.id}`}
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-semibold text-green-700 border border-green-200 bg-green-50 hover:bg-green-100 transition-colors"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-              View Employer Profile
-            </Link>
+            {job.clientId && (
+              <Link href={`/dashboard/employers/${job.clientId}`} className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-semibold text-green-700 border border-green-200 bg-green-50 hover:bg-green-100 transition-colors">
+                View Employer Profile
+              </Link>
+            )}
           </div>
 
-          {/* Escrow summary */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
             <h3 className="font-bold text-gray-900 text-sm mb-4">Escrow Summary</h3>
             <div className="space-y-2 text-sm">
@@ -912,9 +545,7 @@ export default function DashboardJobDetailPage() {
               <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-green-500 rounded-full"
-                  style={{
-                    width: job.escrowAmount === "₹0" ? "0%" : `${Math.round((parseInt(job.escrowReleased.replace(/[₹,]/g, "")) / parseInt(job.escrowAmount.replace(/[₹,]/g, ""))) * 100)}%`,
-                  }}
+                  style={{ width: escrowTotalNum > 0 ? `${Math.round((escrowReleasedNum / escrowTotalNum) * 100)}%` : "0%" }}
                 />
               </div>
               <p className="text-xs text-gray-400 mt-1.5">
@@ -925,7 +556,17 @@ export default function DashboardJobDetailPage() {
         </div>
       </div>
 
-      {showSubmit && <SubmitWorkModal onClose={() => setShowSubmit(false)} />}
+      {showSubmit && (
+        <SubmitWorkModal
+          jobId={job.id}
+          onClose={() => setShowSubmit(false)}
+          onSubmitted={() => {
+            fetch(`/api/user/jobs/${encodeURIComponent(job.id)}`, { credentials: "include", cache: "no-store" })
+              .then((r) => r.ok ? r.json() : null)
+              .then((data) => { if (data) setJob(mapApiJob(data as Record<string, unknown>)); });
+          }}
+        />
+      )}
     </div>
   );
 }

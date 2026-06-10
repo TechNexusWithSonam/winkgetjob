@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 
 type AppStatus = "Pending" | "Shortlisted" | "Accepted" | "Rejected";
 
@@ -42,6 +43,9 @@ function Skeleton({ className }: { className: string }) {
 }
 
 export default function ApplicationsPage() {
+  const searchParams = useSearchParams();
+  const jobIdParam = searchParams.get("jobId");
+
   const [applications, setApplications] = useState<Applicant[]>([]);
   const [jobTitles, setJobTitles] = useState<string[]>([]);
   const [counts, setCounts] = useState({ all: 0, pending: 0, shortlisted: 0, accepted: 0, rejected: 0 });
@@ -53,16 +57,24 @@ export default function ApplicationsPage() {
     setLoading(true);
     const params = new URLSearchParams();
     if (statusFilter !== "all") params.set("status", statusFilter);
+    if (jobIdParam) params.set("jobId", jobIdParam);
     fetch(`/api/employer/applications?${params}`)
       .then((r) => r.json())
       .then((d) => {
-        setApplications(d.data ?? []);
-        setCounts(d.counts ?? counts);
+        const rows = d.data ?? [];
+        setApplications(rows);
+        setCounts(d.counts ?? { all: 0, pending: 0, shortlisted: 0, accepted: 0, rejected: 0 });
         setJobTitles(["All Jobs", ...(d.jobTitles ?? [])]);
+        if (jobIdParam && rows.length > 0) {
+          const title = rows[0].jobTitle;
+          if (title) setJobFilter(title);
+        } else if (!jobIdParam) {
+          setJobFilter("All Jobs");
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [statusFilter]);
+  }, [statusFilter, jobIdParam]);
 
   async function updateStatus(id: string, status: AppStatus) {
     setApplications((prev) => prev.map((a) => a.id === id ? { ...a, status } : a));
