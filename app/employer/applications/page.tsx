@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 
 type AppStatus = "Pending" | "Shortlisted" | "Accepted" | "Rejected";
@@ -42,7 +42,7 @@ function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
 }
 
-export default function ApplicationsPage() {
+function ApplicationsContent() {
   const searchParams = useSearchParams();
   const jobIdParam = searchParams.get("jobId");
 
@@ -192,5 +192,13 @@ export default function ApplicationsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ApplicationsPage() {
+  return (
+    <Suspense>
+      <ApplicationsContent />
+    </Suspense>
   );
 }
