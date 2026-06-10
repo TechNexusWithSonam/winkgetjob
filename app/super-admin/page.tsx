@@ -114,15 +114,17 @@ export default function SuperAdminDashboard() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/super-admin/dashboard/stats").then((r) => r.json()),
-      fetch("/api/super-admin/dashboard/activity?limit=7").then((r) => r.json()),
-      fetch("/api/super-admin/dashboard/health").then((r) => r.json()),
-    ]).then(([s, a, h]) => {
-      setStats(s);
-      setActivity(a.items ?? []);
-      setHealth(h.services ?? []);
-      setLoading(false);
-    });
+      fetch("/api/super-admin/dashboard/stats").then((r) => r.ok ? r.json() : null),
+      fetch("/api/super-admin/dashboard/activity?limit=7").then((r) => r.ok ? r.json() : null),
+      fetch("/api/super-admin/dashboard/health").then((r) => r.ok ? r.json() : null),
+    ])
+      .then(([s, a, h]) => {
+        if (s?.total_users) setStats(s);
+        setActivity(a?.items ?? []);
+        setHealth(h?.services ?? []);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
