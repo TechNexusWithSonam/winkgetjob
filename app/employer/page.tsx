@@ -265,7 +265,10 @@ export default function EmployerDashboard() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div><h2 className="font-bold text-slate-900">Ongoing Jobs</h2><p className="text-xs text-slate-400 mt-0.5">{ongoingJobs.length} jobs in progress</p></div>
-          <Link href="/employer/payments" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">View All →</Link>
+          <div className="flex items-center gap-3">
+            <Link href="/employer/work-tracking" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">Work Progress →</Link>
+            <Link href="/employer/payments" className="text-xs font-semibold text-slate-500 hover:text-slate-700 transition-colors">Payments →</Link>
+          </div>
         </div>
         {loading ? (
           <div className="p-4 space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
@@ -290,7 +293,17 @@ export default function EmployerDashboard() {
                         {job.status}: {fmt(job.totalAmount - job.releasedAmount)}
                       </span>
                     </div>
-                    <ProgressStrip pct={job.progress} />
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <ProgressStrip pct={job.progress} />
+                      </div>
+                      <Link
+                        href={`/employer/work-tracking/${encodeURIComponent(job.id)}`}
+                        className="text-[10px] font-semibold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-2.5 py-1 rounded-lg shrink-0 transition-colors"
+                      >
+                        Screenshots
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>

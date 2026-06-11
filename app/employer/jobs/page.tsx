@@ -134,7 +134,10 @@ export default function MyJobsPage() {
                 <span className="text-slate-200">·</span>
                 <span>Deadline: {job.deadline}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Link href={`/employer/jobs/${job.id}`} className="text-xs font-semibold text-slate-700 border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-colors">
+                  View Detail
+                </Link>
                 <Link href={`/employer/applications?jobId=${job.id}`} className="text-xs font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
                   View Applications ({job.applications ?? 0})
                 </Link>

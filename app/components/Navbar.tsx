@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import WorkTrackingBar from "@/app/components/WorkTrackingBar";
 
 const navLinks = [
   { href: "/jobs", label: "Find Work" },
@@ -210,6 +211,7 @@ export default function Navbar() {
           </nav>
 
           <div className="flex items-center gap-2">
+            {user?.role === "seeker" && <WorkTrackingBar variant="navbar" />}
             {user ? (
               <>
                 {showEmployerPostAJob && (
