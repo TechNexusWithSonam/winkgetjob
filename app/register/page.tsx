@@ -133,11 +133,11 @@ export default function RegisterPage() {
               <span className="text-white font-extrabold text-sm">W</span>
             </div>
             <span className="text-xl font-extrabold text-gray-900">
-              Wink<span className="text-green-600">GetJob</span>
+              Wink<span className="text-green-600">Get Job</span>
             </span>
           </Link>
           <p className="text-sm text-gray-500">
-            Already have an account?{" "}
+            Already have an account?.{" "}
             <Link href="/login" className="text-green-600 font-semibold hover:underline">
               Sign in
             </Link>
