@@ -79,91 +79,91 @@ function FreelancerCard({
   onHire: (f: HireFreelancerInfo) => void;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 hover:shadow-md hover:border-green-200 transition-all duration-200 group p-5">
-      <div className="flex gap-4">
-        <div className={`w-14 h-14 rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-base shrink-0`}>
+    <div className="bg-white rounded-2xl border border-gray-100 hover:shadow-md hover:border-green-200 transition-all duration-200 group p-4 sm:p-5">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className={`w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-sm sm:text-base shrink-0`}>
           {freelancer.initials}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="font-bold text-gray-900 text-base group-hover:text-green-700 transition-colors">{freelancer.name}</h3>
-              <p className="text-sm text-gray-500">{freelancer.role}</p>
+            <div className="min-w-0">
+              <h3 className="font-bold text-gray-900 text-[15px] sm:text-base group-hover:text-green-700 transition-colors truncate">{freelancer.name}</h3>
+              <p className="text-xs sm:text-sm text-gray-500 truncate">{freelancer.role}</p>
             </div>
-            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+            <span className={`text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shrink-0 ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
               {freelancer.available ? "Available" : "Busy"}
             </span>
           </div>
 
-          <div className="flex items-center gap-3 mt-2 flex-wrap">
-            <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-x-2.5 gap-y-1 mt-1.5 sm:mt-2 flex-wrap">
+            <div className="flex items-center gap-1">
               <StarRating rating={freelancer.rating} />
               <span className="text-xs font-semibold text-gray-700">{freelancer.rating}</span>
               <span className="text-xs text-gray-400">({freelancer.reviews})</span>
             </div>
-            <span className="text-xs text-gray-400 flex items-center gap-1">
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            <span className="text-xs text-gray-400 flex items-center gap-0.5">
+              <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               {freelancer.location}
             </span>
-            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md">{freelancer.experience}</span>
+            <span className="text-xs bg-gray-100 text-gray-600 px-1.5 sm:px-2 py-0.5 rounded-md">{freelancer.experience}</span>
           </div>
+        </div>
+      </div>
 
-          <p className="text-sm text-gray-500 mt-2 line-clamp-2 leading-relaxed">{freelancer.bio}</p>
+      <p className="text-sm text-gray-500 mt-3 line-clamp-2 leading-relaxed">{freelancer.bio}</p>
 
-          <div className="flex items-center gap-2 flex-wrap mt-3">
-            {freelancer.skills.slice(0, 4).map((s) => (
-              <span key={s} className="text-xs bg-gray-50 text-gray-600 border border-gray-100 px-2.5 py-1 rounded-lg">{s}</span>
-            ))}
+      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap mt-2.5 sm:mt-3">
+        {freelancer.skills.slice(0, 4).map((s) => (
+          <span key={s} className="text-xs bg-gray-50 text-gray-600 border border-gray-100 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg">{s}</span>
+        ))}
+      </div>
+
+      <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-50">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-3">
+          <div>
+            <span className="text-base sm:text-lg font-extrabold text-gray-900">₹{(freelancer.rate ?? 0).toLocaleString()}</span>
+            <span className="text-xs sm:text-sm text-gray-400">/hr</span>
           </div>
-
-          <div className="mt-4 pt-4 border-t border-gray-50">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <span className="text-lg font-extrabold text-gray-900">₹{(freelancer.rate ?? 0).toLocaleString()}</span>
-                <span className="text-sm text-gray-400">/hr</span>
-              </div>
-              <div className="text-xs text-gray-400">
-                <span className="font-semibold text-gray-700">{freelancer.completedJobs}</span> jobs · <span className="font-semibold text-gray-700">{freelancer.successRate}%</span> success
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Link
-                href={`/freelancers/${freelancer.id}`}
-                className="flex-1 text-center text-sm font-semibold text-green-600 border border-green-200 px-4 py-2 rounded-xl hover:bg-green-50 transition-colors"
-              >
-                View Profile
-              </Link>
-              {isEmployer ? (
-                <button
-                  type="button"
-                  disabled={!freelancer.available}
-                  onClick={() =>
-                    onHire({
-                      id: String(freelancer.id),
-                      name: freelancer.name,
-                      role: freelancer.role,
-                      initials: freelancer.initials,
-                      avatarColor: freelancer.avatarColor,
-                      rating: freelancer.rating,
-                      reviews: freelancer.reviews,
-                      rate: freelancer.rate ?? 0,
-                    })
-                  }
-                  className={`flex-1 text-center text-sm font-semibold px-4 py-2 rounded-xl transition-colors ${
-                    freelancer.available
-                      ? "bg-green-600 text-white hover:bg-green-700"
-                      : "bg-gray-100 text-gray-400 cursor-not-allowed"
-                  }`}
-                >
-                  Hire Me
-                </button>
-              ) : (
-                <span className="flex-1 text-center text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl">
-                  Employers only
-                </span>
-              )}
-            </div>
+          <div className="text-xs text-gray-400">
+            <span className="font-semibold text-gray-700">{freelancer.completedJobs}</span> jobs · <span className="font-semibold text-gray-700">{freelancer.successRate}%</span> success
           </div>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            href={`/freelancers/${freelancer.id}`}
+            className="flex-1 text-center text-sm font-semibold text-green-600 border border-green-200 px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl hover:bg-green-50 transition-colors"
+          >
+            View Profile
+          </Link>
+          {isEmployer ? (
+            <button
+              type="button"
+              disabled={!freelancer.available}
+              onClick={() =>
+                onHire({
+                  id: String(freelancer.id),
+                  name: freelancer.name,
+                  role: freelancer.role,
+                  initials: freelancer.initials,
+                  avatarColor: freelancer.avatarColor,
+                  rating: freelancer.rating,
+                  reviews: freelancer.reviews,
+                  rate: freelancer.rate ?? 0,
+                })
+              }
+              className={`flex-1 text-center text-sm font-semibold px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl transition-colors ${
+                freelancer.available
+                  ? "bg-green-600 text-white hover:bg-green-700"
+                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
+              }`}
+            >
+              Hire Me
+            </button>
+          ) : (
+            <span className="flex-1 text-center text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl">
+              Employers only
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -172,15 +172,17 @@ function FreelancerCard({
 
 function FreelancerSkeleton() {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse">
-      <div className="flex gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-gray-200 shrink-0" />
-        <div className="flex-1 space-y-3">
+    <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 animate-pulse">
+      <div className="flex items-start gap-3">
+        <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl bg-gray-200 shrink-0" />
+        <div className="flex-1 space-y-2">
           <div className="h-4 bg-gray-200 rounded w-1/2" />
           <div className="h-3 bg-gray-200 rounded w-1/3" />
-          <div className="h-3 bg-gray-200 rounded w-full" />
-          <div className="flex gap-2"><div className="h-6 bg-gray-200 rounded-lg w-16" /><div className="h-6 bg-gray-200 rounded-lg w-16" /></div>
         </div>
+      </div>
+      <div className="mt-3 space-y-2">
+        <div className="h-3 bg-gray-200 rounded w-full" />
+        <div className="flex gap-2"><div className="h-6 bg-gray-200 rounded-lg w-16" /><div className="h-6 bg-gray-200 rounded-lg w-16" /></div>
       </div>
     </div>
   );
@@ -343,38 +345,38 @@ function FreelancersContent() {
 
       {/* Page Header */}
       <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <nav className="flex items-center gap-2 text-slate-400 text-sm mb-4">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <Link href="/hire-talent" className="hover:text-white transition-colors">Hire Talent</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <span className="text-white font-medium">{selectedCategories.length === 1 ? selectedCategories[0] : "All Freelancers"}</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-slate-400 text-xs sm:text-sm mb-2 sm:mb-4 overflow-x-auto whitespace-nowrap">
+            <Link href="/" className="hover:text-white transition-colors shrink-0">Home</Link>
+            <svg className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            <Link href="/hire-talent" className="hover:text-white transition-colors shrink-0">Hire Talent</Link>
+            <svg className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            <span className="text-white font-medium truncate">{selectedCategories.length === 1 ? selectedCategories[0] : "All Freelancers"}</span>
           </nav>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-extrabold mb-1">{selectedCategories.length === 1 ? selectedCategories[0] : "Browse Freelancers"}</h1>
-              <p className="text-slate-300 text-sm">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-extrabold mb-0.5 sm:mb-1">{selectedCategories.length === 1 ? selectedCategories[0] : "Browse Freelancers"}</h1>
+              <p className="text-slate-300 text-xs sm:text-sm">
                 {loading ? "Loading..." : `${total} freelancers found`}
                 {urlSearch && !loading && (
-                  <span className="ml-2 text-slate-400">· matching &quot;{urlSearch}&quot;</span>
+                  <span className="text-slate-400"> · matching &quot;{urlSearch}&quot;</span>
                 )}
-                {activeFiltersCount > 0 && <span className="ml-2 text-slate-400">· {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied</span>}
+                {activeFiltersCount > 0 && <span className="text-slate-400"> · {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied</span>}
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
               <button
                 onClick={() => setShowMobileFilter(true)}
-                className="lg:hidden flex items-center gap-2 bg-white/15 border border-white/30 text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-white/25 transition-colors"
+                className="lg:hidden flex flex-1 sm:flex-none items-center justify-center gap-2 bg-white/15 border border-white/30 text-white text-sm font-semibold px-3 sm:px-4 py-2.5 rounded-xl hover:bg-white/25 transition-colors"
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
                 Filters{activeFiltersCount > 0 && ` (${activeFiltersCount})`}
               </button>
               <span className="text-sm text-slate-300 whitespace-nowrap hidden sm:block">Sort by:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="appearance-none bg-white/15 border border-white/30 text-white text-sm font-medium px-4 py-2.5 pr-9 rounded-xl focus:outline-none cursor-pointer hover:bg-white/25 transition-colors"
+                className="appearance-none flex-1 sm:flex-none min-w-0 bg-white/15 border border-white/30 text-white text-sm font-medium px-3 sm:px-4 py-2.5 pr-8 sm:pr-9 rounded-xl focus:outline-none cursor-pointer hover:bg-white/25 transition-colors"
               >
                 <option value="rating" className="text-gray-900 bg-white">Top Rated</option>
                 <option value="rate-low" className="text-gray-900 bg-white">Rate/Hour: Low to High</option>
@@ -386,7 +388,7 @@ function FreelancersContent() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-8">
         <div className="flex gap-6 items-start">
           {/* Sidebar */}
           <aside className="hidden lg:block w-72 shrink-0 sticky top-20">
@@ -513,7 +515,7 @@ function FreelancersContent() {
                 ))}
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center">
+              <div className="bg-white rounded-2xl border border-gray-100 p-8 sm:p-16 text-center">
                 <div className="text-5xl mb-4">🔍</div>
                 <h3 className="text-lg font-bold text-gray-900 mb-2">No freelancers match your filters</h3>
                 <p className="text-gray-400 text-sm mb-6">Try adjusting or clearing your filters to see more results.</p>

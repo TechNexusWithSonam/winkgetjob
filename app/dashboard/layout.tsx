@@ -134,14 +134,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div className="hidden lg:flex items-center gap-2 text-sm text-gray-500">
-            <span>Dashboard</span>
+          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 min-w-0 overflow-hidden">
+            <span className="shrink-0">Dashboard</span>
             {pathname !== "/dashboard" && (
               <>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
-                <span className="font-medium text-gray-800 capitalize">{pathname.split("/").pop()?.replace("-", " ")}</span>
+                <span className="font-medium text-gray-800 capitalize truncate">{pathname.split("/").pop()?.replace("-", " ")}</span>
               </>
             )}
           </div>

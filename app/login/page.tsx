@@ -66,7 +66,7 @@ function LoginForm() {
               Wink<span className="text-green-600">GetJob</span>
             </span>
           </Link>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-gray-500 hidden sm:block">
             Don&apos;t have an account?{" "}
             <Link href="/register" className="text-green-600 font-semibold hover:underline">
               Register
@@ -76,7 +76,7 @@ function LoginForm() {
       </header>
 
       {/* Main */}
-      <div className="flex flex-1 items-center justify-center py-12 px-4">
+      <div className="flex flex-1 items-center justify-center py-6 sm:py-12 px-4">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl">
           {/* Left panel */}
           <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-green-600 to-emerald-700 p-12 text-white">

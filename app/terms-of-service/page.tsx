@@ -203,13 +203,13 @@ export default function TermsOfServicePage() {
       </header>
 
       {/* Hero */}
-      <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-16 border-b border-gray-100">
+      <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-8 sm:py-16 border-b border-gray-100">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
             📋 Legal agreement
           </div>
           <h1 className="text-4xl font-extrabold text-gray-900 mb-4">Terms of Service</h1>
-          <div className="flex items-center justify-center gap-6 text-sm text-gray-500">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 text-sm text-gray-500">
             <span>Last updated: <span className="font-semibold text-gray-700">{LAST_UPDATED}</span></span>
             <span className="w-1 h-1 rounded-full bg-gray-300" />
             <span>Effective: <span className="font-semibold text-gray-700">{EFFECTIVE_DATE}</span></span>
@@ -221,7 +221,7 @@ export default function TermsOfServicePage() {
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-12">
           {/* Sidebar TOC */}
           <aside className="hidden lg:block">

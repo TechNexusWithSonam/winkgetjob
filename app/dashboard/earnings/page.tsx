@@ -78,7 +78,7 @@ export default function EarningsPage() {
 
       {/* Chart */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div>
             <h2 className="font-bold text-gray-900">Earnings Overview</h2>
             <p className="text-sm text-gray-400 mt-0.5">Monthly earnings for the last {chart.length} months</p>
@@ -122,7 +122,7 @@ export default function EarningsPage() {
         ) : (
           <div className="divide-y divide-gray-50">
             {transactions.map((txn) => (
-              <div key={txn.id} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-gray-50 transition-colors">
+              <div key={txn.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 px-4 sm:px-5 py-4 hover:bg-gray-50 transition-colors">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm shrink-0 ${txn.type === "credit" ? "bg-green-50 text-green-600" : txn.type === "withdrawal" ? "bg-blue-50 text-blue-600" : "bg-gray-50 text-gray-500"}`}>
                     {txn.type === "credit" ? "↓" : txn.type === "withdrawal" ? "↑" : "%"}

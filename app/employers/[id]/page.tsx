@@ -321,7 +321,7 @@ export default function PublicEmployerProfilePage() {
 
       <div className="bg-white border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav className="flex items-center gap-2 text-sm text-gray-400">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-400 overflow-x-auto whitespace-nowrap">
             <Link href="/" className="hover:text-green-600 transition-colors">Home</Link>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <Link href="/jobs" className="hover:text-green-600 transition-colors">Find Work</Link>
@@ -331,10 +331,10 @@ export default function PublicEmployerProfilePage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="h-24 bg-gradient-to-r from-green-500 to-emerald-600" />
-          <div className="px-6 pb-6">
+          <div className="px-4 sm:px-6 pb-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-8 mb-5">
               <div className={`w-16 h-16 rounded-2xl border-4 border-white shadow-md flex items-center justify-center text-lg font-bold text-white shrink-0 ${employer.avatarColor}`}>
                 {employer.initials}

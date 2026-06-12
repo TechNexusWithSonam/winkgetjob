@@ -72,7 +72,7 @@ export default function MyJobsPage() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-sm">
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-sm overflow-x-auto max-w-full">
           {(["All", "Active", "Paused", "Closed"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)}
               className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${filter === f ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-800"}`}>

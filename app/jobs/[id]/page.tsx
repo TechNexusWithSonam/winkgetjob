@@ -94,6 +94,20 @@ function resolveAvatarClass(color: string) {
   return AVATAR_BG[color] || "bg-gray-500";
 }
 
+function HorizontalScrollRow({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative -mx-4 sm:-mx-6">
+      <div
+        className="flex gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain pb-2 px-4 sm:px-6 snap-x snap-mandatory touch-pan-x [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]"
+        style={{ scrollPaddingLeft: "1rem" }}
+      >
+        {children}
+      </div>
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white via-white/80 to-transparent sm:hidden" aria-hidden />
+    </div>
+  );
+}
+
 function formatPostedAt(value: string) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
@@ -229,7 +243,7 @@ function RelatedEmployerCard({ employer }: { employer: RelatedEmployer }) {
   return (
     <Link
       href={`/employers/${employer.id}`}
-      className="snap-start shrink-0 w-[260px] sm:w-[280px] bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group"
+      className="snap-start shrink-0 w-[min(78vw,280px)] sm:w-[300px] bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group"
     >
       <div className="flex items-start gap-3">
         <div className={`w-11 h-11 rounded-xl ${employer.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
@@ -295,8 +309,8 @@ function RelatedJobCard({
   onApplied: (jobId: string) => void;
 }) {
   return (
-    <div className="snap-start shrink-0 w-[280px] sm:w-[300px] bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group">
-      <Link href={`/jobs/${job.id}`} className="block">
+    <div className="snap-start shrink-0 w-[min(78vw,280px)] sm:w-[300px] max-w-full bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group overflow-hidden">
+      <Link href={`/jobs/${job.id}`} className="block min-w-0">
         <div className="flex items-start gap-3">
           <div className={`w-11 h-11 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
             {job.initials}
@@ -455,104 +469,107 @@ export default function JobDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans pb-24 lg:pb-0">
+    <div className="min-h-screen bg-gray-50 font-sans pb-32 lg:pb-0">
       <Navbar />
 
       {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav className="flex items-center gap-2 text-sm text-gray-400">
-            <Link href="/" className="hover:text-green-600 transition-colors">Home</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <Link href="/jobs" className="hover:text-green-600 transition-colors">Find Work</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <span className="text-gray-700 font-medium truncate max-w-xs">{job.title}</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-400">
+            <Link href="/" className="hover:text-green-600 transition-colors shrink-0">Home</Link>
+            <svg className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            <Link href="/jobs" className="hover:text-green-600 transition-colors shrink-0">Find Work</Link>
+            <svg className="w-3 h-3 sm:w-4 sm:h-4 shrink-0 hidden sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            <span className="hidden sm:inline text-gray-700 font-medium truncate min-w-0">{job.title}</span>
           </nav>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Main */}
-          <div className="lg:col-span-2 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div className="grid lg:grid-cols-3 gap-4 sm:gap-8 items-start min-w-0">
+          {/* Main — scrollable on desktop */}
+          <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0 lg:min-h-0 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
             {/* Job Header */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               {job.isFeatured && (
-                <span className="inline-block text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200 mb-4">
+                <span className="inline-block text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200 mb-3 sm:mb-4">
                   ✦ Featured
                 </span>
               )}
-              <div className="flex gap-4">
-                <div className={`w-14 h-14 rounded-2xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-base shrink-0`}>
+              <div className="flex items-start gap-3 sm:gap-4">
+                <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm sm:text-base shrink-0`}>
                   {job.initials}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-xl font-extrabold text-gray-900 leading-snug">{job.title}</h1>
-                  <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                  <h1 className="text-lg sm:text-xl font-extrabold text-gray-900 leading-snug break-words">{job.title}</h1>
+                  <div className="flex items-center gap-x-2.5 gap-y-1 mt-1.5 flex-wrap">
                     <span className="text-gray-600 font-medium text-sm">{job.company}</span>
                     {job.isVerified && (
                       <span className="inline-flex items-center gap-1 text-xs text-blue-600 font-medium">
-                        <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                        <svg className="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                         </svg>
-                        Verified Employer
+                        Verified
                       </span>
                     )}
-                    <span className="text-xs text-gray-400 flex items-center gap-1">
-                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    <span className="text-xs text-gray-400 flex items-center gap-0.5">
+                      <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                       {job.location}
                     </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 mt-3 flex-wrap">
-                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${JOB_TYPE_COLORS[job.budgetType]}`}>{job.budgetType}</span>
-                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${WORK_MODE_COLORS[job.workMode]}`}>{job.workMode}</span>
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">{job.experience} Level</span>
-                    <div className="flex items-center gap-1 ml-1">
-                      <StarRating rating={job.rating} />
-                      <span className="text-xs text-gray-500 font-medium">{job.rating}</span>
-                      <span className="text-xs text-gray-400">({job.reviewCount} reviews)</span>
-                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-gray-50">
-                <div>
-                  <p className="text-xs text-gray-400 mb-1">Budget</p>
-                  <p className="text-base font-extrabold text-gray-900">₹{job.budget.toLocaleString()}<span className="text-sm font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span></p>
+              <div className="flex items-center gap-1.5 sm:gap-2 mt-3 flex-wrap">
+                <span className={`text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full ${JOB_TYPE_COLORS[job.budgetType]}`}>{job.budgetType}</span>
+                <span className={`text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full ${WORK_MODE_COLORS[job.workMode]}`}>{job.workMode}</span>
+                <span className="text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-gray-600">{job.experience}</span>
+              </div>
+              <div className="flex items-center gap-1 mt-2">
+                <StarRating rating={job.rating} />
+                <span className="text-xs text-gray-500 font-medium">{job.rating}</span>
+                <span className="text-xs text-gray-400">({job.reviewCount} reviews)</span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-50">
+                <div className="min-w-0">
+                  <p className="text-[11px] sm:text-xs text-gray-400 mb-0.5 sm:mb-1">Budget</p>
+                  <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight break-words">
+                    ₹{job.budget.toLocaleString()}
+                    <span className="text-xs sm:text-sm font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+                  </p>
                 </div>
-                <div>
-                  <p className="text-xs text-gray-400 mb-1">Duration</p>
-                  <p className="text-base font-bold text-gray-900">{job.duration}</p>
+                <div className="min-w-0">
+                  <p className="text-[11px] sm:text-xs text-gray-400 mb-0.5 sm:mb-1">Duration</p>
+                  <p className="text-sm sm:text-base font-bold text-gray-900 break-words">{job.duration}</p>
                 </div>
-                <div>
-                  <p className="text-xs text-gray-400 mb-1">Applicants</p>
-                  <p className="text-base font-bold text-gray-900">{job.applicants} applied</p>
+                <div className="min-w-0">
+                  <p className="text-[11px] sm:text-xs text-gray-400 mb-0.5 sm:mb-1">Applicants</p>
+                  <p className="text-sm sm:text-base font-bold text-gray-900">{job.applicants} applied</p>
                 </div>
-                <div>
-                  <p className="text-xs text-gray-400 mb-1">Posted</p>
-                  <p className="text-base font-bold text-gray-900">{job.postedAt}</p>
+                <div className="min-w-0">
+                  <p className="text-[11px] sm:text-xs text-gray-400 mb-0.5 sm:mb-1">Posted</p>
+                  <p className="text-sm sm:text-base font-bold text-gray-900 break-words">{job.postedAt}</p>
                 </div>
               </div>
             </div>
 
             {/* Description */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
               <h2 className="font-bold text-gray-900 text-base mb-4">About This Job</h2>
-              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line">{job.fullDescription}</p>
+              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{job.fullDescription}</p>
             </div>
 
             {job.responsibilities.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
                 <h2 className="font-bold text-gray-900 text-base mb-4">Responsibilities</h2>
                 <ul className="space-y-2.5">
                   {job.responsibilities.map((r, i) => (
-                    <li key={i} className="flex items-start gap-3 text-sm text-gray-600">
+                    <li key={i} className="flex items-start gap-3 text-sm text-gray-600 min-w-0">
                       <svg className="w-4 h-4 text-green-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                       </svg>
-                      {r}
+                      <span className="flex-1 min-w-0 break-words [overflow-wrap:anywhere]">{r}</span>
                     </li>
                   ))}
                 </ul>
@@ -560,13 +577,13 @@ export default function JobDetailPage() {
             )}
 
             {job.requirements.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
                 <h2 className="font-bold text-gray-900 text-base mb-4">Requirements</h2>
                 <ul className="space-y-2.5">
                   {job.requirements.map((r, i) => (
-                    <li key={i} className="flex items-start gap-3 text-sm text-gray-600">
+                    <li key={i} className="flex items-start gap-3 text-sm text-gray-600 min-w-0">
                       <div className="w-1.5 h-1.5 bg-green-500 rounded-full shrink-0 mt-2" />
-                      {r}
+                      <span className="flex-1 min-w-0 break-words [overflow-wrap:anywhere]">{r}</span>
                     </li>
                   ))}
                 </ul>
@@ -574,19 +591,23 @@ export default function JobDetailPage() {
             )}
 
             {/* Skills */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="font-bold text-gray-900 text-base mb-4">Required Skills</h2>
-              <div className="flex flex-wrap gap-2">
-                {job.skills.map((skill) => (
-                  <span key={skill} className="bg-green-50 text-green-700 border border-green-200 text-sm font-medium px-3 py-1.5 rounded-xl">
-                    {skill}
-                  </span>
-                ))}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
+              <h2 className="font-bold text-gray-900 text-base mb-3 sm:mb-4">Required Skills</h2>
+              <div className="relative -mx-4 sm:mx-0">
+                <div className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 px-4 sm:px-0 sm:flex-wrap sm:overflow-visible touch-pan-x flex-nowrap sm:flex-wrap [scrollbar-width:thin]">
+                  {job.skills.map((skill) => (
+                    <span key={skill} className="shrink-0 sm:shrink bg-green-50 text-green-700 border border-green-200 text-sm font-medium px-3 py-1.5 rounded-xl whitespace-nowrap sm:whitespace-normal sm:break-words">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden" aria-hidden />
               </div>
+              <p className="text-[11px] text-gray-400 mt-2 sm:hidden">Swipe to see all skills →</p>
             </div>
 
             {job.perks.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
                 <h2 className="font-bold text-gray-900 text-base mb-4">Perks & Benefits</h2>
                 <div className="flex flex-wrap gap-3">
                   {job.perks.map((perk) => (
@@ -602,54 +623,57 @@ export default function JobDetailPage() {
             )}
 
             {employerJobs.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <div className="flex items-center justify-between mb-4">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 sm:mb-4">
                   <h2 className="font-bold text-gray-900 text-base">More Jobs by {job.company}</h2>
                   <Link href={`/employers/${job.employerId}`} className="text-xs font-semibold text-green-600 hover:text-green-700">
                     View employer →
                   </Link>
                 </div>
-                <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1 snap-x snap-mandatory">
+                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse →</p>
+                <HorizontalScrollRow>
                   {employerJobs.map((rj) => (
                     <RelatedJobCard key={rj.id} job={rj} isSeeker={isSeeker} hasApplied={hasApplied(rj.id)} onApplied={markApplied} />
                   ))}
-                </div>
+                </HorizontalScrollRow>
               </div>
             )}
 
             {relatedJobs.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <div className="flex items-center justify-between mb-4">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 sm:mb-4">
                   <h2 className="font-bold text-gray-900 text-base">Related Jobs</h2>
                   <span className="text-xs text-gray-400">{relatedJobs.length} jobs</span>
                 </div>
-                <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1 snap-x snap-mandatory">
+                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse →</p>
+                <HorizontalScrollRow>
                   {relatedJobs.map((rj) => (
                     <RelatedJobCard key={rj.id} job={rj} isSeeker={isSeeker} hasApplied={hasApplied(rj.id)} onApplied={markApplied} />
                   ))}
-                </div>
+                </HorizontalScrollRow>
               </div>
             )}
 
             {relatedEmployers.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <div className="flex items-center justify-between mb-4">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 sm:mb-4">
                   <h2 className="font-bold text-gray-900 text-base">Similar Employers</h2>
                   <span className="text-xs text-gray-400">Same industry or sector</span>
                 </div>
-                <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1 snap-x snap-mandatory">
+                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse →</p>
+                <HorizontalScrollRow>
                   {relatedEmployers.map((emp) => (
                     <RelatedEmployerCard key={emp.id} employer={emp} />
                   ))}
-                </div>
+                </HorizontalScrollRow>
               </div>
             )}
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-5">
-            {/* Apply CTA */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sticky top-20">
+          {/* Sidebar — fixed on desktop; does not scroll */}
+          <div className="space-y-4 sm:space-y-5 lg:sticky lg:top-24 lg:self-start shrink-0">
+            {/* Apply CTA — desktop only; mobile uses sticky bar */}
+            <div className="hidden lg:block bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="text-center mb-5">
                 <p className="text-2xl font-extrabold text-gray-900">
                   ₹{job.budget.toLocaleString()}
@@ -715,7 +739,7 @@ export default function JobDetailPage() {
             </div>
 
             {/* Employer Card */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h3 className="font-bold text-gray-900 text-sm mb-4">About the Employer</h3>
               <div className="flex items-center gap-3 mb-4">
                 <div className={`w-12 h-12 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
@@ -814,9 +838,9 @@ export default function JobDetailPage() {
             {/* Share */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
               <h3 className="font-bold text-gray-900 text-sm mb-3">Share This Job</h3>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-row">
                 {["WhatsApp", "LinkedIn", "Copy Link"].map((s) => (
-                  <button key={s} className="flex-1 py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                  <button key={s} className="flex-1 py-2.5 sm:py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
                     {s}
                   </button>
                 ))}
@@ -827,19 +851,20 @@ export default function JobDetailPage() {
       </div>
 
       {/* Mobile sticky apply bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-white border-t border-gray-100 shadow-xl px-4 py-3 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-gray-400 truncate">Deadline: {job.deadline}</p>
-          <p className="text-base font-extrabold text-gray-900">
-            ₹{job.budget.toLocaleString()}
-            <span className="text-sm font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+      <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-white border-t border-gray-100 shadow-xl px-3 sm:px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2 sm:gap-3">
+        <div className="flex-1 min-w-0 pl-1 pr-1">
+          <p className="text-[11px] sm:text-xs text-gray-400 truncate">Deadline: {job.deadline}</p>
+          <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">
+            <span className="break-all">₹{job.budget.toLocaleString()}</span>
+            <span className="text-xs sm:text-sm font-normal text-gray-400 whitespace-nowrap">/{budgetLabel(job.budgetType)}</span>
           </p>
         </div>
         <button
           onClick={() => setSaved((v) => !v)}
-          className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
+          aria-label={saved ? "Remove saved job" : "Save job"}
+          className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
         >
-          <svg className="w-5 h-5" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
         </button>
@@ -848,7 +873,7 @@ export default function JobDetailPage() {
             <button
               type="button"
               disabled
-              className="bg-gray-100 text-gray-500 text-sm font-bold px-5 py-2.5 rounded-xl border border-gray-200 shrink-0 cursor-default"
+              className="bg-gray-100 text-gray-500 text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl border border-gray-200 shrink-0 cursor-default"
             >
               Applied
             </button>
@@ -856,17 +881,17 @@ export default function JobDetailPage() {
             <button
               type="button"
               onClick={openApplyModal}
-              className="bg-green-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-green-700 active:scale-[0.99] transition-all shrink-0 shadow-md shadow-green-200"
+              className="bg-green-600 text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl hover:bg-green-700 active:scale-[0.99] transition-all shrink-0 shadow-md shadow-green-200"
             >
-              Apply Now
+              Apply
             </button>
           )
         ) : (
           <Link
             href="/employer/post-job"
-            className="bg-gray-800 text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-gray-900 active:scale-[0.99] transition-all shrink-0"
+            className="bg-gray-800 text-white text-sm font-bold px-3 sm:px-5 py-2.5 rounded-xl hover:bg-gray-900 active:scale-[0.99] transition-all shrink-0 whitespace-nowrap"
           >
-            Post a Job
+            Post Job
           </Link>
         )}
       </div>

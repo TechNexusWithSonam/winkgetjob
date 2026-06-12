@@ -131,7 +131,7 @@ function CompaniesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-sm text-slate-500">{companies.length} companies shown on homepage</p>
         <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-xl hover:bg-violet-700 transition-colors">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -145,7 +145,8 @@ function CompaniesTab() {
         ) : companies.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">No companies yet. Add one above.</div>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[480px]">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>
                 <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">ID</th>
@@ -168,6 +169,7 @@ function CompaniesTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -263,7 +265,7 @@ function CategoriesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-sm text-slate-500">{categories.length} categories on homepage</p>
         <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-xl hover:bg-violet-700 transition-colors">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -277,7 +279,8 @@ function CategoriesTab() {
         ) : categories.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">No categories yet.</div>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[560px]">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>
                 <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Icon</th>
@@ -306,13 +309,14 @@ function CategoriesTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
       {(modal === "add" || (modal !== null && typeof modal === "object" && "slug" in modal && modal.type === "edit")) && (
         <Modal title={modal === "add" ? "Add Category" : "Edit Category"} onClose={closeModal}>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Name *">
                 <input className={inputCls} value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="Web Development" />
               </Field>
@@ -320,7 +324,7 @@ function CategoriesTab() {
                 <input className={inputCls} value={form.slug} onChange={(e) => setField("slug", e.target.value)} placeholder="web-development" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Icon (emoji) *">
                 <input className={inputCls} value={form.icon} onChange={(e) => setField("icon", e.target.value)} placeholder="💻" />
               </Field>
@@ -328,7 +332,7 @@ function CategoriesTab() {
                 <input className={inputCls} value={form.count} onChange={(e) => setField("count", e.target.value)} placeholder="12,400+ freelancers" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Background (Tailwind class)">
                 <input className={inputCls} value={form.bg} onChange={(e) => setField("bg", e.target.value)} placeholder="bg-blue-50" />
               </Field>
@@ -541,7 +545,8 @@ function BlogTab() {
         ) : posts.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">No posts found.</div>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[640px]">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>
                 <th className="w-14 px-3 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Cover</th>
@@ -597,6 +602,7 @@ function BlogTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -612,7 +618,7 @@ function BlogTab() {
               aspect="cover"
             />
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Category *">
                 <input className={inputCls} value={form.category} onChange={(e) => setField("category", e.target.value)} placeholder="Freelancing Tips" />
               </Field>
@@ -630,7 +636,7 @@ function BlogTab() {
             {/* Author */}
             <div className="p-3 bg-slate-50 rounded-xl space-y-3">
               <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Author</p>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <Field label="Name *">
                   <input className={inputCls} value={form.author} onChange={(e) => setField("author", e.target.value)} placeholder="Priya Sharma" />
                 </Field>
@@ -650,7 +656,7 @@ function BlogTab() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Date">
                 <input className={inputCls} value={form.date} onChange={(e) => setField("date", e.target.value)} placeholder="Apr 28, 2026" />
               </Field>
@@ -658,7 +664,7 @@ function BlogTab() {
                 <input className={inputCls} value={form.tags} onChange={(e) => setField("tags", e.target.value)} placeholder="tips, hiring, guide" />
               </Field>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Card BG class">
                 <input className={inputCls} value={form.bg} onChange={(e) => setField("bg", e.target.value)} placeholder="bg-green-50" />
               </Field>
@@ -723,7 +729,7 @@ export default function ContentManagementPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-2xl w-fit">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-2xl overflow-x-auto max-w-full">
         {TABS.map((tab) => (
           <button
             key={tab.id}

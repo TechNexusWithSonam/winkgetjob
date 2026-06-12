@@ -103,7 +103,7 @@ function HeroSection() {
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-green-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 lg:py-28">
         <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
           {/* Left copy */}
           <div className="flex-1 text-center lg:text-left">
@@ -198,13 +198,13 @@ function HeroSection() {
               </div>
 
               {/* Floating badges */}
-              <div className="absolute -top-4 -right-4 bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg shadow-green-500/40 flex items-center gap-1.5">
+              <div className="absolute -top-4 -right-4 hidden sm:flex bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg shadow-green-500/40 flex items-center gap-1.5">
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                 </svg>
                 100% Secure
               </div>
-              <div className="absolute -bottom-4 -left-4 bg-white text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5">
+              <div className="absolute -bottom-4 -left-4 hidden sm:flex bg-white text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5">
                 🔒 Funds Protected
               </div>
             </div>
@@ -219,7 +219,7 @@ function HeroSection() {
 
 function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="py-20 bg-white">
+    <section id="how-it-works" className="py-12 sm:py-20 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <div className="text-center mb-14">
@@ -340,7 +340,7 @@ const PROCESS_CARDS = [
 
 function ProcessCardsSection() {
   return (
-    <section className="py-20 bg-gray-50">
+    <section className="py-12 sm:py-20 bg-gray-50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14">
           <span className="inline-block text-xs font-bold text-violet-600 bg-violet-50 border border-violet-100 px-4 py-1.5 rounded-full mb-4 uppercase tracking-wider">
@@ -431,7 +431,7 @@ const DISPUTE_STATS = [
 
 function DisputeSection() {
   return (
-    <section className="py-20 bg-white">
+    <section className="py-12 sm:py-20 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
           <div className="flex-1">
@@ -560,7 +560,7 @@ const PLANS = [
 
 function PricingSection() {
   return (
-    <section id="pricing" className="py-20 bg-gray-50">
+    <section id="pricing" className="py-12 sm:py-20 bg-gray-50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14">
           <span className="inline-block text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-4 py-1.5 rounded-full mb-4 uppercase tracking-wider">
@@ -719,7 +719,7 @@ const TESTIMONIALS = [
 
 function TrustSection() {
   return (
-    <section className="py-20 bg-white">
+    <section className="py-12 sm:py-20 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Security Features */}
         <div className="text-center mb-14">
@@ -796,7 +796,7 @@ const FOOTER_STATS = [
 
 function FooterCTA() {
   return (
-    <section className="py-20 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white relative overflow-hidden">
+    <section className="py-12 sm:py-20 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white relative overflow-hidden">
       <div
         className="absolute inset-0 opacity-[0.04]"
         style={{

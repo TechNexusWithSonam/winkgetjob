@@ -32,6 +32,43 @@ interface Freelancer {
 
 interface SessionUser { id: string; fullName: string; role: "seeker" | "employer"; }
 
+const AVATAR_BG: Record<string, string> = {
+  blue: "bg-blue-500",
+  green: "bg-green-500",
+  purple: "bg-purple-500",
+  orange: "bg-orange-500",
+  pink: "bg-pink-500",
+  teal: "bg-teal-500",
+  red: "bg-red-500",
+  indigo: "bg-indigo-500",
+};
+
+const CATEGORY_SLUGS: Record<string, string> = {
+  "Web Development": "web-development",
+  "UI/UX Design": "ui-ux-design",
+  "Digital Marketing": "digital-marketing",
+  "Content Writing": "content-writing",
+  "Mobile App Dev": "mobile-app-dev",
+  "Data Science": "data-science",
+  "Video Editing": "video-editing",
+  "SEO & SEM": "seo-sem",
+  "Graphic Design": "graphic-design",
+};
+
+function resolveAvatarClass(color: string) {
+  if (!color) return "bg-gray-500";
+  if (color.startsWith("bg-")) return color;
+  return AVATAR_BG[color] || "bg-gray-500";
+}
+
+function BreadcrumbChevron() {
+  return (
+    <svg className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
 const FREELANCERS: Freelancer[] = [
   {
     id: 1,
@@ -199,6 +236,7 @@ export default function FreelancerProfilePage() {
               id: res.data.id ?? id,
               rate: res.data.rate ?? res.data.hourlyRate ?? 0,
               reviews: res.data.reviews ?? res.data.reviewCount ?? 0,
+              avatarColor: resolveAvatarClass(res.data.avatarColor || ""),
             });
           }
           else setNotFound(true);
@@ -233,79 +271,83 @@ export default function FreelancerProfilePage() {
 
   const relatedFreelancers = FREELANCERS.filter((f) => f.id !== freelancer.id && f.category === freelancer.category).slice(0, 3);
 
+  const categorySlug = freelancer.category ? CATEGORY_SLUGS[freelancer.category] : null;
+
   return (
-    <div className="min-h-screen bg-gray-50 font-sans pb-24 lg:pb-0">
+    <div className="min-h-screen bg-gray-50 font-sans pb-28 lg:pb-0">
       <Navbar />
 
       {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav className="flex items-center gap-2 text-sm text-gray-400">
-            <Link href="/" className="hover:text-green-600 transition-colors">Home</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <Link href="/hire-talent" className="hover:text-green-600 transition-colors">Hire Talent</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <Link href="/freelancers" className="hover:text-green-600 transition-colors">{freelancer.category}</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <span className="text-gray-700 font-medium">{freelancer.name}</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-400 overflow-x-auto whitespace-nowrap">
+            <Link href="/" className="hover:text-green-600 transition-colors shrink-0">Home</Link>
+            <BreadcrumbChevron />
+            <Link href="/hire-talent" className="hover:text-green-600 transition-colors shrink-0">Hire Talent</Link>
+            <BreadcrumbChevron />
+            <Link href="/freelancers" className="hover:text-green-600 transition-colors shrink-0">Freelancers</Link>
+            {freelancer.category && (
+              <>
+                <BreadcrumbChevron />
+                <Link
+                  href={categorySlug ? `/freelancers?category=${categorySlug}` : "/freelancers"}
+                  className="hover:text-green-600 transition-colors shrink-0"
+                >
+                  {freelancer.category}
+                </Link>
+              </>
+            )}
+            <BreadcrumbChevron />
+            <span className="text-gray-700 font-medium truncate">{freelancer.name}</span>
           </nav>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div className="grid lg:grid-cols-3 gap-4 sm:gap-8 items-start">
+          {/* Main Content — scrollable on desktop */}
+          <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0 lg:min-h-0 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
             {/* Profile Header */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
-                <div className="flex items-start gap-4 sm:block">
-                  <div className={`w-20 h-20 rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-xl shrink-0`}>
-                    {freelancer.initials}
-                  </div>
-                  <div className="sm:hidden flex-1 min-w-0">
-                    <h1 className="text-xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
-                    <p className="text-gray-500 text-sm mt-0.5">{freelancer.role}</p>
-                    <span className={`inline-flex mt-2 text-xs font-semibold px-3 py-1.5 rounded-full ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                      {freelancer.available ? "Available" : "Currently Busy"}
-                    </span>
-                  </div>
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
+              <div className="flex items-start gap-3 sm:gap-5">
+                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-lg sm:text-xl shrink-0`}>
+                  {freelancer.initials}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="hidden sm:flex items-start justify-between gap-2">
-                    <div>
-                      <h1 className="text-2xl font-extrabold text-gray-900">{freelancer.name}</h1>
-                      <p className="text-gray-500 text-base">{freelancer.role}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight truncate">{freelancer.name}</h1>
+                      <p className="text-gray-500 text-sm sm:text-base mt-0.5 truncate">{freelancer.role}</p>
                     </div>
-                    <span className={`text-xs font-semibold px-3 py-1.5 rounded-full shrink-0 ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                    <span className={`text-[11px] sm:text-xs font-semibold px-2 sm:px-3 py-1 sm:py-1.5 rounded-full shrink-0 ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
                       {freelancer.available ? "Available" : "Currently Busy"}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 sm:gap-4 mt-3 flex-wrap">
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-x-2.5 gap-y-1 mt-2 sm:mt-3 flex-wrap">
+                    <div className="flex items-center gap-1">
                       <StarRating rating={freelancer.rating} size="md" />
-                      <span className="font-bold text-gray-900">{freelancer.rating}</span>
-                      <span className="text-sm text-gray-400">({freelancer.reviews} reviews)</span>
+                      <span className="text-sm font-bold text-gray-900">{freelancer.rating}</span>
+                      <span className="text-xs sm:text-sm text-gray-400">({freelancer.reviews} reviews)</span>
                     </div>
-                    <span className="text-sm text-gray-400 flex items-center gap-1">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    <span className="text-xs sm:text-sm text-gray-400 flex items-center gap-0.5">
+                      <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                       {freelancer.location}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-50">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-50">
                     <div>
-                      <p className="text-xs text-gray-400">Jobs Done</p>
-                      <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.completedJobs}</p>
+                      <p className="text-[11px] sm:text-xs text-gray-400">Jobs Done</p>
+                      <p className="font-extrabold text-gray-900 text-sm sm:text-lg">{freelancer.completedJobs}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-400">Success</p>
-                      <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.successRate}%</p>
+                      <p className="text-[11px] sm:text-xs text-gray-400">Success</p>
+                      <p className="font-extrabold text-gray-900 text-sm sm:text-lg">{freelancer.successRate}%</p>
                     </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Response</p>
-                      <p className="font-extrabold text-gray-900 text-sm sm:text-base">{freelancer.responseTime ?? "< 24 hrs"}</p>
+                    <div className="min-w-0">
+                      <p className="text-[11px] sm:text-xs text-gray-400">Response</p>
+                      <p className="font-extrabold text-gray-900 text-xs sm:text-base leading-snug">{freelancer.responseTime ?? "< 24 hrs"}</p>
                     </div>
                   </div>
                 </div>
@@ -313,13 +355,13 @@ export default function FreelancerProfilePage() {
             </div>
 
             {/* About */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">About</h2>
               <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line">{freelancer.bio}</p>
             </div>
 
             {/* Skills */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">Skills</h2>
               <div className="flex flex-wrap gap-2">
                 {freelancer.skills.map((s) => (
@@ -332,7 +374,7 @@ export default function FreelancerProfilePage() {
 
             {/* Portfolio */}
             {freelancer.portfolio && freelancer.portfolio.length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">Portfolio Highlights</h2>
               <div className="space-y-3">
                 {freelancer.portfolio.map((item, i) => (
@@ -355,7 +397,7 @@ export default function FreelancerProfilePage() {
 
             {/* Testimonials */}
             {freelancer.testimonials && freelancer.testimonials.length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">Client Reviews</h2>
               <div className="space-y-4">
                 {freelancer.testimonials.map((t, i) => (
@@ -381,7 +423,7 @@ export default function FreelancerProfilePage() {
 
             {/* Similar Freelancers */}
             {relatedFreelancers.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
                 <h2 className="font-bold text-gray-900 text-base mb-4">Similar {freelancer.category} Freelancers</h2>
                 <div className="space-y-3">
                   {relatedFreelancers.map((rf) => (
@@ -403,10 +445,10 @@ export default function FreelancerProfilePage() {
             )}
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-5">
-            {/* Hire CTA */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sticky top-20">
+          {/* Sidebar — fixed on desktop; does not scroll */}
+          <div className="space-y-4 sm:space-y-5 lg:sticky lg:top-24 lg:self-start shrink-0">
+            {/* Hire CTA — desktop only; mobile uses sticky bar */}
+            <div className="hidden lg:block bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="text-center mb-5">
                 <p className="text-3xl font-extrabold text-gray-900">
                   ₹{(freelancer.rate ?? 0).toLocaleString()}
@@ -481,7 +523,7 @@ export default function FreelancerProfilePage() {
             </div>
 
             {/* Education */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
               <h3 className="font-bold text-gray-900 text-sm mb-3">Education</h3>
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center shrink-0">
@@ -495,11 +537,11 @@ export default function FreelancerProfilePage() {
             </div>
 
             {/* Share */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
               <h3 className="font-bold text-gray-900 text-sm mb-3">Share Profile</h3>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-row">
                 {["LinkedIn", "WhatsApp", "Copy Link"].map((s) => (
-                  <button key={s} className="flex-1 py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                  <button key={s} className="flex-1 py-2.5 sm:py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
                     {s}
                   </button>
                 ))}
@@ -510,35 +552,36 @@ export default function FreelancerProfilePage() {
       </div>
 
       {/* Mobile sticky hire bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-white border-t border-gray-100 shadow-xl px-4 py-3 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-gray-400">Hourly Rate</p>
-          <p className="text-base font-extrabold text-gray-900">
+      <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-white border-t border-gray-100 shadow-xl px-3 sm:px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2 sm:gap-3">
+        <div className="flex-1 min-w-0 pl-1">
+          <p className="text-[11px] sm:text-xs text-gray-400">Hourly Rate</p>
+          <p className="text-sm sm:text-base font-extrabold text-gray-900 truncate">
             ₹{(freelancer.rate ?? 0).toLocaleString()}
-            <span className="text-sm font-normal text-gray-400">/hr</span>
+            <span className="text-xs sm:text-sm font-normal text-gray-400">/hr</span>
           </p>
         </div>
         <button
           onClick={() => setSaved((v) => !v)}
-          className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
+          aria-label={saved ? "Remove from shortlist" : "Save to shortlist"}
+          className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
         >
-          <svg className="w-5 h-5" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
         </button>
         {!sessionUser ? (
-          <button onClick={() => router.push(`/login?redirect=/freelancers/${id}`)} className="px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200 transition-all">
+          <button onClick={() => router.push(`/login?redirect=/freelancers/${id}`)} className="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200 transition-all">
             Sign In to Hire
           </button>
         ) : sessionUser.role === "seeker" ? (
-          <span className="px-4 py-2.5 rounded-xl text-xs font-semibold shrink-0 bg-amber-50 text-amber-700 border border-amber-200">
+          <span className="px-3 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold shrink-0 bg-amber-50 text-amber-700 border border-amber-200">
             Employers Only
           </span>
         ) : (
           <button
             onClick={() => freelancer.available && setShowHireModal(true)}
             disabled={!freelancer.available}
-            className={`px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 transition-all ${freelancer.available ? "bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200" : "bg-gray-100 text-gray-400 cursor-not-allowed"}`}
+            className={`px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 transition-all ${freelancer.available ? "bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200" : "bg-gray-100 text-gray-400 cursor-not-allowed"}`}
           >
             {freelancer.available ? "Hire Me" : "Unavailable"}
           </button>

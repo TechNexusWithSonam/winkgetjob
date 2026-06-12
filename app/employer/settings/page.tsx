@@ -510,7 +510,7 @@ export default function SettingsPage() {
                       <button className="text-xs font-semibold text-slate-300 hover:text-white transition-colors">Upgrade Plan →</button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-3 mt-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
                     {[
                       { label: "Job Posts", val: plan.features.jobPosts },
                       { label: "Active Jobs", val: plan.features.activeJobs },
@@ -541,7 +541,7 @@ export default function SettingsPage() {
                 <SectionCard title="Payment Methods">
                   <div className="space-y-3">
                     {paymentMethods.map((m) => (
-                      <div key={m.id} className={`flex items-center justify-between p-4 border rounded-xl ${m.isDefault ? "border-green-200 bg-green-50" : "border-slate-200 bg-white"}`}>
+                      <div key={m.id} className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border rounded-xl ${m.isDefault ? "border-green-200 bg-green-50" : "border-slate-200 bg-white"}`}>
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-sm font-bold text-slate-700">{m.type}</div>
                           <div>

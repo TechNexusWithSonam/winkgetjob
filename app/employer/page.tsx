@@ -199,7 +199,7 @@ export default function EmployerDashboard() {
             <h2 className="font-bold text-slate-900">Applications</h2>
             <p className="text-xs text-slate-400 mt-0.5">{appCounts.Pending} pending review</p>
           </div>
-          <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
+          <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1 overflow-x-auto max-w-full">
             {(["All", "Pending", "Shortlisted", "Accepted", "Rejected"] as const).map((f) => (
               <button key={f} onClick={() => setAppFilter(f)}
                 className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${appFilter === f ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
@@ -263,7 +263,7 @@ export default function EmployerDashboard() {
 
       {/* Ongoing Jobs */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-4 border-b border-slate-100">
           <div><h2 className="font-bold text-slate-900">Ongoing Jobs</h2><p className="text-xs text-slate-400 mt-0.5">{ongoingJobs.length} jobs in progress</p></div>
           <div className="flex items-center gap-3">
             <Link href="/employer/work-tracking" className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors">Work Progress →</Link>

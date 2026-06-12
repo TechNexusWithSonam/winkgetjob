@@ -38,13 +38,13 @@ export default function AboutPage() {
       <Navbar />
 
       {/* Hero */}
-      <section className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-20 border-b border-gray-100">
+      <section className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-12 sm:py-20 border-b border-gray-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-6">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
             Our story
           </div>
-          <h1 className="text-5xl font-extrabold text-gray-900 mb-6 leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 mb-6 leading-tight">
             Building India&apos;s most trusted<br />
             <span className="text-green-600">freelance platform</span>
           </h1>
@@ -60,7 +60,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {stats.map(({ value, label }) => (
               <div key={label} className="text-center p-6 rounded-2xl bg-gray-50 border border-gray-100">
-                <p className="text-4xl font-extrabold text-green-600 mb-1">{value}</p>
+                <p className="text-2xl sm:text-4xl font-extrabold text-green-600 mb-1">{value}</p>
                 <p className="text-sm text-gray-500 font-medium">{label}</p>
               </div>
             ))}
@@ -69,7 +69,7 @@ export default function AboutPage() {
       </section>
 
       {/* Mission */}
-      <section className="py-20 border-b border-gray-100">
+      <section className="py-12 sm:py-20 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div>
@@ -101,7 +101,7 @@ export default function AboutPage() {
       </section>
 
       {/* Timeline */}
-      <section className="py-20 bg-gray-50 border-b border-gray-100">
+      <section className="py-12 sm:py-20 bg-gray-50 border-b border-gray-100">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <p className="text-xs font-semibold text-green-600 uppercase tracking-widest mb-3">Our Journey</p>
@@ -127,7 +127,7 @@ export default function AboutPage() {
       </section>
 
       {/* Team */}
-      <section className="py-20 border-b border-gray-100">
+      <section className="py-12 sm:py-20 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <p className="text-xs font-semibold text-green-600 uppercase tracking-widest mb-3">The Team</p>
@@ -148,7 +148,7 @@ export default function AboutPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-20 bg-gradient-to-br from-green-600 to-emerald-700 text-white">
+      <section className="py-12 sm:py-20 bg-gradient-to-br from-green-600 to-emerald-700 text-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-extrabold mb-4">Ready to get started?</h2>
           <p className="text-green-100 mb-8">Join 50,000+ professionals already using WinkGetJob.</p>
