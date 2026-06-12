@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
@@ -31,6 +31,155 @@ interface Freelancer {
 }
 
 interface SessionUser { id: string; fullName: string; role: "seeker" | "employer"; }
+
+interface RelatedTalent {
+  id: string | number;
+  name: string;
+  role: string;
+  initials: string;
+  avatarColor: string;
+  rating: number;
+  reviews: number;
+  rate: number;
+  skills: string[];
+  available: boolean;
+  location: string;
+  experience: string;
+  bio?: string;
+  completedJobs?: number;
+  successRate?: number;
+}
+
+function mapRelatedFromApi(raw: Record<string, unknown>): RelatedTalent {
+  return {
+    id: String(raw.id),
+    name: String(raw.name || ""),
+    role: String(raw.role || ""),
+    initials: String(raw.initials || "??"),
+    avatarColor: resolveAvatarClass(String(raw.avatarColor || "blue")),
+    rating: Number(raw.rating) || 0,
+    reviews: Number(raw.reviews ?? raw.reviewCount) || 0,
+    rate: Number(raw.rate ?? raw.hourlyRate) || 0,
+    skills: Array.isArray(raw.skills) ? (raw.skills as string[]) : [],
+    available: Boolean(raw.available),
+    location: String(raw.location || ""),
+    experience: String(raw.experience || ""),
+    bio: String(raw.bio || ""),
+    completedJobs: Number(raw.completedJobs) || 0,
+    successRate: Number(raw.successRate) || 0,
+  };
+}
+
+function RelatedTalentCard({ talent }: { talent: RelatedTalent }) {
+  return (
+    <Link
+      href={`/freelancers/${talent.id}`}
+      className="snap-start shrink-0 w-[min(82vw,300px)] sm:w-[300px] bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group flex flex-col"
+    >
+      <div className="flex items-start gap-3">
+        <div className={`w-12 h-12 rounded-xl ${talent.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
+          {talent.initials}
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="text-sm font-bold text-gray-900 group-hover:text-green-700 transition-colors truncate">{talent.name}</h3>
+          <p className="text-xs text-gray-500 mt-0.5 truncate">{talent.role}</p>
+        </div>
+        <span className={`text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${talent.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+          {talent.available ? "Available" : "Busy"}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1.5 mt-3 flex-wrap">
+        <StarRating rating={talent.rating} />
+        <span className="text-xs font-semibold text-gray-700">{talent.rating}</span>
+        <span className="text-xs text-gray-400">({talent.reviews})</span>
+        <span className="text-xs text-gray-300">·</span>
+        <span className="text-xs text-gray-400 truncate">{talent.location}</span>
+      </div>
+
+      {talent.bio && (
+        <p className="text-xs text-gray-500 mt-2 line-clamp-2 leading-relaxed">{talent.bio}</p>
+      )}
+
+      {talent.skills.length > 0 && (
+        <div className="flex gap-1.5 mt-2.5 flex-wrap">
+          {talent.skills.slice(0, 3).map((s) => (
+            <span key={s} className="text-[11px] bg-gray-50 text-gray-600 border border-gray-100 px-2 py-0.5 rounded-md">{s}</span>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-3 pt-3 border-t border-gray-50 flex items-center justify-between gap-2">
+        <p className="text-sm font-extrabold text-gray-900">
+          ₹{talent.rate.toLocaleString()}
+          <span className="text-xs font-normal text-gray-400">/hr</span>
+        </p>
+        <span className="text-xs font-semibold text-green-600 group-hover:text-green-700">View →</span>
+      </div>
+    </Link>
+  );
+}
+
+function RelatedTalentCarousel({ children }: { children: React.ReactNode }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollState();
+    el.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      el.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [updateScrollState, children]);
+
+  const scroll = (dir: "left" | "right") => {
+    scrollRef.current?.scrollBy({ left: dir === "left" ? -320 : 320, behavior: "smooth" });
+  };
+
+  return (
+    <div className="relative">
+      {canScrollLeft && (
+        <button
+          type="button"
+          onClick={() => scroll("left")}
+          aria-label="Scroll related talent left"
+          className="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white border border-gray-200 shadow-md text-gray-600 hover:bg-gray-50 hover:text-green-700 transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+        </button>
+      )}
+      {canScrollRight && (
+        <button
+          type="button"
+          onClick={() => scroll("right")}
+          aria-label="Scroll related talent right"
+          className="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white border border-gray-200 shadow-md text-gray-600 hover:bg-gray-50 hover:text-green-700 transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+        </button>
+      )}
+      <div
+        ref={scrollRef}
+        className="flex gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain pb-2 snap-x snap-mandatory touch-pan-x [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] scroll-smooth"
+      >
+        {children}
+      </div>
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-gray-50 to-transparent sm:hidden" aria-hidden />
+    </div>
+  );
+}
 
 const AVATAR_BG: Record<string, string> = {
   blue: "bg-blue-500",
@@ -214,6 +363,8 @@ export default function FreelancerProfilePage() {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [relatedTalent, setRelatedTalent] = useState<RelatedTalent[]>([]);
+  const [loadingRelated, setLoadingRelated] = useState(true);
 
   useEffect(() => {
     // Auth check
@@ -246,6 +397,45 @@ export default function FreelancerProfilePage() {
     }
   }, [id]);
 
+  useEffect(() => {
+    if (!id || loadingProfile || !freelancer) return;
+
+    const mockFallback = () =>
+      FREELANCERS.filter((f) => String(f.id) !== String(id))
+        .slice(0, 8)
+        .map((f) => ({
+          id: f.id,
+          name: f.name,
+          role: f.role,
+          initials: f.initials,
+          avatarColor: f.avatarColor,
+          rating: f.rating,
+          reviews: f.reviews,
+          rate: f.rate,
+          skills: f.skills,
+          available: f.available,
+          location: f.location,
+          experience: f.experience,
+          bio: f.bio,
+          completedJobs: f.completedJobs,
+          successRate: f.successRate,
+        }));
+
+    setLoadingRelated(true);
+
+    fetch(`/api/v1/freelancers/${encodeURIComponent(id)}/related`, { cache: "no-store" })
+      .then(async (r) => {
+        const res = await r.json().catch(() => ({}));
+        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+          setRelatedTalent(res.data.map((item: Record<string, unknown>) => mapRelatedFromApi(item)));
+        } else {
+          setRelatedTalent(mockFallback());
+        }
+      })
+      .catch(() => setRelatedTalent(mockFallback()))
+      .finally(() => setLoadingRelated(false));
+  }, [id, freelancer, loadingProfile]);
+
   if (loadingProfile) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -268,8 +458,6 @@ export default function FreelancerProfilePage() {
       </div>
     );
   }
-
-  const relatedFreelancers = FREELANCERS.filter((f) => f.id !== freelancer.id && f.category === freelancer.category).slice(0, 3);
 
   const categorySlug = freelancer.category ? CATEGORY_SLUGS[freelancer.category] : null;
 
@@ -305,8 +493,8 @@ export default function FreelancerProfilePage() {
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div className="grid lg:grid-cols-3 gap-4 sm:gap-8 items-start">
-          {/* Main Content — scrollable on desktop */}
-          <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0 lg:min-h-0 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
             {/* Profile Header */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <div className="flex items-start gap-3 sm:gap-5">
@@ -421,31 +609,9 @@ export default function FreelancerProfilePage() {
             </div>
             )}
 
-            {/* Similar Freelancers */}
-            {relatedFreelancers.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-                <h2 className="font-bold text-gray-900 text-base mb-4">Similar {freelancer.category} Freelancers</h2>
-                <div className="space-y-3">
-                  {relatedFreelancers.map((rf) => (
-                    <Link key={rf.id} href={`/freelancers/${rf.id}`} className="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <div className={`w-10 h-10 rounded-xl ${rf.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
-                        {rf.initials}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-gray-800 group-hover:text-green-700 transition-colors">{rf.name}</p>
-                        <p className="text-xs text-gray-400">{rf.role} · ₹{(rf.rate ?? 0).toLocaleString()}/hr</p>
-                      </div>
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${rf.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                        {rf.available ? "Available" : "Busy"}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Sidebar — fixed on desktop; does not scroll */}
+          {/* Sidebar — sticky on desktop */}
           <div className="space-y-4 sm:space-y-5 lg:sticky lg:top-24 lg:self-start shrink-0">
             {/* Hire CTA — desktop only; mobile uses sticky bar */}
             <div className="hidden lg:block bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
@@ -548,6 +714,43 @@ export default function FreelancerProfilePage() {
               </div>
             </div>
           </div>
+
+          {/* Related Talent — full width row at page end */}
+          <section className="lg:col-span-3 mt-2 sm:mt-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 sm:mb-4">
+              <div>
+                <h2 className="font-bold text-gray-900 text-base sm:text-lg">Related Talent</h2>
+                <p className="text-xs sm:text-sm text-gray-400 mt-0.5">
+                  {freelancer.role ? `Similar to ${freelancer.role}` : "Freelancers you may also like"}
+                </p>
+              </div>
+              <Link
+                href={categorySlug ? `/freelancers?category=${categorySlug}` : "/freelancers"}
+                className="text-xs sm:text-sm font-semibold text-green-600 hover:text-green-700 shrink-0"
+              >
+                View all →
+              </Link>
+            </div>
+
+            {loadingRelated ? (
+              <div className="flex gap-3 sm:gap-4 overflow-hidden">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="shrink-0 w-[min(82vw,300px)] sm:w-[300px] h-44 rounded-2xl bg-gray-100 animate-pulse" />
+                ))}
+              </div>
+            ) : relatedTalent.length > 0 ? (
+              <>
+                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse related talent →</p>
+                <RelatedTalentCarousel>
+                  {relatedTalent.map((talent) => (
+                    <RelatedTalentCard key={String(talent.id)} talent={talent} />
+                  ))}
+                </RelatedTalentCarousel>
+              </>
+            ) : (
+              <p className="text-sm text-gray-500 py-6 text-center">No related talent found right now.</p>
+            )}
+          </section>
         </div>
       </div>
 
