@@ -156,7 +156,7 @@ export default function RegisterPage() {
                 <span className="text-2xl font-extrabold">W</span>
               </div>
               <h2 className="text-3xl font-extrabold leading-tight mb-4">
-                Join WinkGetJob<br />today
+                Join WinkGet Job<br />today
               </h2>
               <p className="text-green-100 text-base leading-relaxed">
                 India&apos;s leading freelance hiring platform. Create your account and start finding opportunities or top talent.
