@@ -13,6 +13,7 @@ interface JobApplyActionsProps {
   onApplied?: (jobId: string) => void;
   size?: "sm" | "md";
   layout?: "inline" | "stacked";
+  hideViewLink?: boolean;
 }
 
 export default function JobApplyActions({
@@ -22,6 +23,7 @@ export default function JobApplyActions({
   onApplied,
   size = "sm",
   layout = "inline",
+  hideViewLink = false,
 }: JobApplyActionsProps) {
   const router = useRouter();
   const [showApply, setShowApply] = useState(false);
@@ -56,6 +58,7 @@ export default function JobApplyActions({
   }
 
   if (!isSeeker) {
+    if (hideViewLink) return null;
     return (
       <Link href={`/jobs/${job.id}`} className={`${btnClass} border border-gray-200 text-gray-700 hover:bg-gray-50`}>
         View Details
@@ -82,9 +85,11 @@ export default function JobApplyActions({
             Apply
           </button>
         )}
-        <Link href={`/jobs/${job.id}`} className={`${btnClass} border border-gray-200 text-gray-700 hover:bg-gray-50 text-center`}>
-          View Details
-        </Link>
+        {!hideViewLink && (
+          <Link href={`/jobs/${job.id}`} className={`${btnClass} border border-gray-200 text-gray-700 hover:bg-gray-50 text-center`}>
+            View Details
+          </Link>
+        )}
       </div>
       {applyError && !showApply && (
         <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{applyError}</p>

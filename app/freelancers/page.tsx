@@ -6,6 +6,9 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import Navbar from "../components/Navbar";
 import HireMeModal, { type HireFreelancerInfo } from "../components/HireMeModal";
+import ListPagination from "../components/ListPagination";
+
+const PAGE_SIZE = 4;
 
 type Category = "Web Development" | "UI/UX Design" | "Digital Marketing" | "Content Writing" | "Mobile App Dev" | "Data Science" | "Video Editing" | "SEO & SEM" | "Graphic Design";
 type RateRange = { label: string; min: number; max: number };
@@ -79,7 +82,13 @@ function FreelancerCard({
   onHire: (f: HireFreelancerInfo) => void;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 hover:shadow-md hover:border-green-200 transition-all duration-200 group p-4 sm:p-5">
+    <div className="relative bg-white rounded-2xl border border-gray-100 hover:shadow-md hover:border-green-200 transition-all duration-200 group p-4 sm:p-5 cursor-pointer">
+      <Link
+        href={`/freelancers/${freelancer.id}`}
+        className="absolute inset-0 z-0 rounded-2xl"
+        aria-label={`View profile: ${freelancer.name}`}
+      />
+      <div className="relative z-[1] pointer-events-none">
       <div className="flex items-start gap-3 sm:gap-4">
         <div className={`w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-sm sm:text-base shrink-0`}>
           {freelancer.initials}
@@ -119,7 +128,7 @@ function FreelancerCard({
       </div>
 
       <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-50">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div>
             <span className="text-base sm:text-lg font-extrabold text-gray-900">₹{(freelancer.rate ?? 0).toLocaleString()}</span>
             <span className="text-xs sm:text-sm text-gray-400">/hr</span>
@@ -128,18 +137,14 @@ function FreelancerCard({
             <span className="font-semibold text-gray-700">{freelancer.completedJobs}</span> jobs · <span className="font-semibold text-gray-700">{freelancer.successRate}%</span> success
           </div>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href={`/freelancers/${freelancer.id}`}
-            className="flex-1 text-center text-sm font-semibold text-green-600 border border-green-200 px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl hover:bg-green-50 transition-colors"
-          >
-            View Profile
-          </Link>
+        <div className="flex justify-end mt-3">
           {isEmployer ? (
             <button
               type="button"
               disabled={!freelancer.available}
-              onClick={() =>
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
                 onHire({
                   id: String(freelancer.id),
                   name: freelancer.name,
@@ -149,9 +154,9 @@ function FreelancerCard({
                   rating: freelancer.rating,
                   reviews: freelancer.reviews,
                   rate: freelancer.rate ?? 0,
-                })
-              }
-              className={`flex-1 text-center text-sm font-semibold px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl transition-colors ${
+                });
+              }}
+              className={`pointer-events-auto relative z-[2] shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
                 freelancer.available
                   ? "bg-green-600 text-white hover:bg-green-700"
                   : "bg-gray-100 text-gray-400 cursor-not-allowed"
@@ -160,11 +165,12 @@ function FreelancerCard({
               Hire Me
             </button>
           ) : (
-            <span className="flex-1 text-center text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl">
+            <span className="shrink-0 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
               Employers only
             </span>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
@@ -242,6 +248,8 @@ function FreelancersContent() {
   const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [filterMeta, setFilterMeta] = useState<FilterMeta>({ categoryCounts: {}, experienceCounts: {} });
 
   const [selectedCategories, setSelectedCategories] = useState<Category[]>(initialCategory ? [initialCategory] : []);
@@ -286,6 +294,10 @@ function FreelancersContent() {
     updateQueryParams({ search: null });
   }
 
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, locationFilter]);
+
   const fetchFreelancers = useCallback(() => {
     const params = new URLSearchParams();
     if (selectedCategories.length) params.set("category", selectedCategories.join(","));
@@ -298,6 +310,8 @@ function FreelancersContent() {
     if (selectedExperience.length) params.set("experience", selectedExperience.join(","));
     if (availableOnly) params.set("available", "true");
     params.set("sortBy", sortBy);
+    params.set("page", String(page));
+    params.set("limit", String(PAGE_SIZE));
 
     setLoading(true);
     fetch(`/api/v1/freelancers?${params}`)
@@ -312,11 +326,12 @@ function FreelancersContent() {
             })),
           );
           setTotal(res.pagination.total);
+          setTotalPages(res.pagination.totalPages ?? 1);
           if (res.filterMeta) setFilterMeta(res.filterMeta);
         }
       })
       .finally(() => setLoading(false));
-  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, locationFilter]);
+  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, locationFilter, page]);
 
   useEffect(() => { fetchFreelancers(); }, [fetchFreelancers]);
 
@@ -336,7 +351,13 @@ function FreelancersContent() {
     setSelectedExperience([]);
     setAvailableOnly(false);
     setSearchInput("");
+    setPage(1);
     router.push("/freelancers");
+  }
+
+  function handlePageChange(nextPage: number) {
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -496,6 +517,7 @@ function FreelancersContent() {
                 {[1, 2, 3].map((i) => <FreelancerSkeleton key={i} />)}
               </div>
             ) : freelancers.length > 0 ? (
+              <>
               <div className="space-y-4">
                 {freelancers.map((f) => (
                   <FreelancerCard
@@ -514,6 +536,15 @@ function FreelancersContent() {
                   />
                 ))}
               </div>
+              <ListPagination
+                page={page}
+                totalPages={totalPages}
+                total={total}
+                itemLabel="freelancers"
+                loading={loading}
+                onPageChange={handlePageChange}
+              />
+              </>
             ) : (
               <div className="bg-white rounded-2xl border border-gray-100 p-8 sm:p-16 text-center">
                 <div className="text-5xl mb-4">🔍</div>

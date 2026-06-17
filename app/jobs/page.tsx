@@ -4,7 +4,10 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import JobApplyActions from "../components/JobApplyActions";
+import ListPagination from "../components/ListPagination";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+
+const PAGE_SIZE = 4;
 
 type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
@@ -129,19 +132,24 @@ function JobCard({
   onApplied: (jobId: string) => void;
 }) {
   return (
-    <div className={`bg-white rounded-2xl border transition-all duration-200 hover:shadow-md hover:border-green-200 group ${job.isFeatured ? "border-green-200 shadow-sm" : "border-gray-100"}`}>
+    <div className={`relative bg-white rounded-2xl border transition-all duration-200 hover:shadow-md hover:border-green-200 group cursor-pointer ${job.isFeatured ? "border-green-200 shadow-sm" : "border-gray-100"}`}>
+      <Link
+        href={`/jobs/${job.id}`}
+        className="absolute inset-0 z-0 rounded-2xl"
+        aria-label={`View job: ${job.title}`}
+      />
       {job.isFeatured && (
-        <div className="px-5 pt-3 pb-0">
+        <div className="relative z-[1] px-5 pt-3 pb-0 pointer-events-none">
           <span className="text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200">✦ Featured</span>
         </div>
       )}
-      <div className="p-5">
+      <div className="relative z-[1] p-5 pointer-events-none">
         <div className="flex gap-4">
           <div className={`w-12 h-12 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm`}>{job.initials}</div>
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-3 mb-1">
               <div className="min-w-0">
-                <Link href={`/jobs/${job.id}`} className="font-semibold text-gray-900 text-base leading-snug group-hover:text-green-700 transition-colors truncate block hover:underline">{job.title}</Link>
+                <h3 className="font-semibold text-gray-900 text-base leading-snug group-hover:text-green-700 transition-colors truncate">{job.title}</h3>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   <span className="text-sm text-gray-500">{job.company}</span>
                   {job.isVerified && (
@@ -158,7 +166,12 @@ function JobCard({
               </div>
               <div className="text-right shrink-0">
                 <p className="text-lg font-extrabold text-gray-900">₹{job.budget.toLocaleString()}<span className="text-sm font-normal text-gray-400">/{job.budgetType === "Fixed" ? "project" : job.budgetType.toLowerCase()}</span></p>
-                <button onClick={onToggleSave} className={`mt-1 p-1.5 rounded-lg transition-colors ${saved ? "text-green-600 bg-green-50" : "text-gray-300 hover:text-gray-500 hover:bg-gray-50"}`} title={saved ? "Saved" : "Save job"}>
+                <button
+                  type="button"
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSave(); }}
+                  className={`mt-1 p-1.5 rounded-lg transition-colors pointer-events-auto relative z-[2] ${saved ? "text-green-600 bg-green-50" : "text-gray-300 hover:text-gray-500 hover:bg-gray-50"}`}
+                  title={saved ? "Saved" : "Save job"}
+                >
                   <svg className="w-4 h-4" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
                 </button>
               </div>
@@ -186,12 +199,15 @@ function JobCard({
               </div>
               <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
                 <span className="text-xs text-gray-400">{job.postedAt}</span>
-                <JobApplyActions
+                <div className="pointer-events-auto relative z-[2]">
+                  <JobApplyActions
                   job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetType: job.budgetType }}
                   isSeeker={isSeeker}
                   hasApplied={hasApplied}
                   onApplied={onApplied}
+                  hideViewLink
                 />
+                </div>
               </div>
             </div>
           </div>
@@ -224,6 +240,8 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [filterMeta, setFilterMeta] = useState<FilterMeta>({ experienceCounts: {}, jobTypeCounts: {}, workModeCounts: {} });
 
   const [selectedBudget, setSelectedBudget] = useState<number | null>(null);
@@ -247,6 +265,10 @@ export default function JobsPage() {
       .catch(() => setUserRole(null));
   }, []);
 
+  useEffect(() => {
+    setPage(1);
+  }, [selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy]);
+
   const fetchJobs = useCallback(() => {
     const params = new URLSearchParams();
     if (selectedBudget !== null) {
@@ -259,6 +281,8 @@ export default function JobsPage() {
     if (selectedJobTypes.length) params.set("budgetType", selectedJobTypes.join(","));
     if (selectedWorkModes.length) params.set("workMode", selectedWorkModes.join(","));
     params.set("sortBy", sortBy);
+    params.set("page", String(page));
+    params.set("limit", String(PAGE_SIZE));
 
     setLoading(true);
     fetch(`/api/v1/jobs?${params}`)
@@ -274,11 +298,12 @@ export default function JobsPage() {
             })),
           );
           setTotal(res.pagination.total);
+          setTotalPages(res.pagination.totalPages ?? 1);
           if (res.filterMeta) setFilterMeta(res.filterMeta);
         }
       })
       .finally(() => setLoading(false));
-  }, [selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy]);
+  }, [selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy, page]);
 
   useEffect(() => { fetchJobs(); }, [fetchJobs]);
 
@@ -299,6 +324,12 @@ export default function JobsPage() {
     setSelectedExperience([]);
     setSelectedJobTypes([]);
     setSelectedWorkModes([]);
+    setPage(1);
+  }
+
+  function handlePageChange(nextPage: number) {
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   const activeFiltersCount =
@@ -446,6 +477,7 @@ export default function JobsPage() {
                 {[1, 2, 3].map((i) => <JobSkeleton key={i} />)}
               </div>
             ) : jobs.length > 0 ? (
+              <>
               <div className="space-y-4">
                 {jobs.map((job) => (
                   <JobCard
@@ -459,6 +491,15 @@ export default function JobsPage() {
                   />
                 ))}
               </div>
+              <ListPagination
+                page={page}
+                totalPages={totalPages}
+                total={total}
+                itemLabel="jobs"
+                loading={loading}
+                onPageChange={handlePageChange}
+              />
+              </>
             ) : (
               <div className="bg-white rounded-2xl border border-gray-100 p-8 sm:p-16 text-center">
                 <div className="text-5xl mb-4">🔍</div>

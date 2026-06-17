@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
 import HireMeModal from "@/app/components/HireMeModal";
+import AutoScrollCarousel from "@/app/components/AutoScrollCarousel";
 
 interface Freelancer {
   id: string | number;
@@ -109,75 +110,13 @@ function RelatedTalentCard({ talent }: { talent: RelatedTalent }) {
         </div>
       )}
 
-      <div className="mt-3 pt-3 border-t border-gray-50 flex items-center justify-between gap-2">
+      <div className="mt-3 pt-3 border-t border-gray-50">
         <p className="text-sm font-extrabold text-gray-900">
           ₹{talent.rate.toLocaleString()}
           <span className="text-xs font-normal text-gray-400">/hr</span>
         </p>
-        <span className="text-xs font-semibold text-green-600 group-hover:text-green-700">View →</span>
       </div>
     </Link>
-  );
-}
-
-function RelatedTalentCarousel({ children }: { children: React.ReactNode }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
-  const updateScrollState = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 4);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    updateScrollState();
-    el.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("resize", updateScrollState);
-    return () => {
-      el.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", updateScrollState);
-    };
-  }, [updateScrollState, children]);
-
-  const scroll = (dir: "left" | "right") => {
-    scrollRef.current?.scrollBy({ left: dir === "left" ? -320 : 320, behavior: "smooth" });
-  };
-
-  return (
-    <div className="relative">
-      {canScrollLeft && (
-        <button
-          type="button"
-          onClick={() => scroll("left")}
-          aria-label="Scroll related talent left"
-          className="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white border border-gray-200 shadow-md text-gray-600 hover:bg-gray-50 hover:text-green-700 transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-        </button>
-      )}
-      {canScrollRight && (
-        <button
-          type="button"
-          onClick={() => scroll("right")}
-          aria-label="Scroll related talent right"
-          className="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white border border-gray-200 shadow-md text-gray-600 hover:bg-gray-50 hover:text-green-700 transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-        </button>
-      )}
-      <div
-        ref={scrollRef}
-        className="flex gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain pb-2 snap-x snap-mandatory touch-pan-x [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] scroll-smooth"
-      >
-        {children}
-      </div>
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-gray-50 to-transparent sm:hidden" aria-hidden />
-    </div>
   );
 }
 
@@ -739,14 +678,11 @@ export default function FreelancerProfilePage() {
                 ))}
               </div>
             ) : relatedTalent.length > 0 ? (
-              <>
-                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse related talent →</p>
-                <RelatedTalentCarousel>
-                  {relatedTalent.map((talent) => (
-                    <RelatedTalentCard key={String(talent.id)} talent={talent} />
-                  ))}
-                </RelatedTalentCarousel>
-              </>
+              <AutoScrollCarousel scrollAriaLabel="related talent">
+                {relatedTalent.map((talent) => (
+                  <RelatedTalentCard key={String(talent.id)} talent={talent} />
+                ))}
+              </AutoScrollCarousel>
             ) : (
               <p className="text-sm text-gray-500 py-6 text-center">No related talent found right now.</p>
             )}

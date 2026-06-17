@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import JobApplyActions from "../../components/JobApplyActions";
+import AutoScrollCarousel from "../../components/AutoScrollCarousel";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+
+const EMPLOYER_CAROUSEL_TRACK = "flex gap-4";
 
 interface EmployerReview {
   freelancer: string;
@@ -459,7 +462,7 @@ export default function PublicEmployerProfilePage() {
         {jobs.length > 0 && (
           <div id="open-jobs" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="font-bold text-gray-900 text-base mb-4">Open Jobs by {employer.name}</h2>
-            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
+            <AutoScrollCarousel trackClassName={EMPLOYER_CAROUSEL_TRACK} scrollAriaLabel="employer jobs">
               {jobs.map((job) => (
                 <JobSlideCard
                   key={job.id}
@@ -470,7 +473,7 @@ export default function PublicEmployerProfilePage() {
                   onApplied={markApplied}
                 />
               ))}
-            </div>
+            </AutoScrollCarousel>
           </div>
         )}
 
@@ -531,11 +534,11 @@ export default function PublicEmployerProfilePage() {
               <h2 className="font-bold text-gray-900 text-base">Similar Employers</h2>
               <span className="text-xs text-gray-400">Same industry or sector</span>
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
+            <AutoScrollCarousel trackClassName={EMPLOYER_CAROUSEL_TRACK} scrollAriaLabel="similar employers">
               {relatedEmployers.map((emp) => (
                 <RelatedEmployerCard key={emp.id} employer={emp} />
               ))}
-            </div>
+            </AutoScrollCarousel>
           </div>
         )}
       </div>

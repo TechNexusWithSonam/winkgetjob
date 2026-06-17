@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import ApplyModal from "../../components/ApplyModal";
 import JobApplyActions from "../../components/JobApplyActions";
+import AutoScrollCarousel from "../../components/AutoScrollCarousel";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
 
 type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
@@ -94,19 +95,7 @@ function resolveAvatarClass(color: string) {
   return AVATAR_BG[color] || "bg-gray-500";
 }
 
-function HorizontalScrollRow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative -mx-4 sm:-mx-6">
-      <div
-        className="flex gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain pb-2 px-4 sm:px-6 snap-x snap-mandatory touch-pan-x [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]"
-        style={{ scrollPaddingLeft: "1rem" }}
-      >
-        {children}
-      </div>
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white via-white/80 to-transparent sm:hidden" aria-hidden />
-    </div>
-  );
-}
+const CAROUSEL_TRACK = "flex gap-3 sm:gap-4";
 
 function formatPostedAt(value: string) {
   const d = new Date(value);
@@ -309,8 +298,13 @@ function RelatedJobCard({
   onApplied: (jobId: string) => void;
 }) {
   return (
-    <div className="snap-start shrink-0 w-[min(78vw,280px)] sm:w-[300px] max-w-full bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group overflow-hidden">
-      <Link href={`/jobs/${job.id}`} className="block min-w-0">
+    <div className="relative snap-start shrink-0 w-[min(78vw,280px)] sm:w-[300px] max-w-full bg-white border border-gray-100 rounded-2xl p-4 hover:border-green-200 hover:shadow-md transition-all group overflow-hidden cursor-pointer">
+      <Link
+        href={`/jobs/${job.id}`}
+        className="absolute inset-0 z-0 rounded-2xl"
+        aria-label={`View job: ${job.title}`}
+      />
+      <div className="relative z-[1] pointer-events-none min-w-0">
         <div className="flex items-start gap-3">
           <div className={`w-11 h-11 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
             {job.initials}
@@ -335,15 +329,16 @@ function RelatedJobCard({
             ))}
           </div>
         )}
-      </Link>
+      </div>
       {isSeeker && (
-        <div className="mt-3 pt-3 border-t border-gray-50">
+        <div className="relative z-[2] mt-3 pt-3 border-t border-gray-50 pointer-events-auto">
           <JobApplyActions
             job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetType: job.budgetType }}
             isSeeker
             hasApplied={hasApplied}
             onApplied={onApplied}
             layout="stacked"
+            hideViewLink
           />
         </div>
       )}
@@ -630,12 +625,16 @@ export default function JobDetailPage() {
                     View employer →
                   </Link>
                 </div>
-                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse →</p>
-                <HorizontalScrollRow>
+                <AutoScrollCarousel
+                  wrapperClassName="relative -mx-4 sm:-mx-6 overflow-hidden"
+                  trackClassName={`${CAROUSEL_TRACK} px-4 sm:px-6`}
+                  fadeClassName="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white via-white/80 to-transparent sm:hidden"
+                  scrollAriaLabel="employer jobs"
+                >
                   {employerJobs.map((rj) => (
                     <RelatedJobCard key={rj.id} job={rj} isSeeker={isSeeker} hasApplied={hasApplied(rj.id)} onApplied={markApplied} />
                   ))}
-                </HorizontalScrollRow>
+                </AutoScrollCarousel>
               </div>
             )}
 
@@ -645,12 +644,16 @@ export default function JobDetailPage() {
                   <h2 className="font-bold text-gray-900 text-base">Related Jobs</h2>
                   <span className="text-xs text-gray-400">{relatedJobs.length} jobs</span>
                 </div>
-                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse →</p>
-                <HorizontalScrollRow>
+                <AutoScrollCarousel
+                  wrapperClassName="relative -mx-4 sm:-mx-6 overflow-hidden"
+                  trackClassName={`${CAROUSEL_TRACK} px-4 sm:px-6`}
+                  fadeClassName="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white via-white/80 to-transparent sm:hidden"
+                  scrollAriaLabel="related jobs"
+                >
                   {relatedJobs.map((rj) => (
                     <RelatedJobCard key={rj.id} job={rj} isSeeker={isSeeker} hasApplied={hasApplied(rj.id)} onApplied={markApplied} />
                   ))}
-                </HorizontalScrollRow>
+                </AutoScrollCarousel>
               </div>
             )}
 
@@ -660,12 +663,16 @@ export default function JobDetailPage() {
                   <h2 className="font-bold text-gray-900 text-base">Similar Employers</h2>
                   <span className="text-xs text-gray-400">Same industry or sector</span>
                 </div>
-                <p className="text-[11px] text-gray-400 mb-3 sm:hidden">Swipe to browse →</p>
-                <HorizontalScrollRow>
+                <AutoScrollCarousel
+                  wrapperClassName="relative -mx-4 sm:-mx-6 overflow-hidden"
+                  trackClassName={`${CAROUSEL_TRACK} px-4 sm:px-6`}
+                  fadeClassName="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white via-white/80 to-transparent sm:hidden"
+                  scrollAriaLabel="similar employers"
+                >
                   {relatedEmployers.map((emp) => (
                     <RelatedEmployerCard key={emp.id} employer={emp} />
                   ))}
-                </HorizontalScrollRow>
+                </AutoScrollCarousel>
               </div>
             )}
           </div>
