@@ -144,12 +144,8 @@ export default function RegisterPage() {
           </p>
         </div>
       </header>
-
-      {/* Main */}
       <div className="flex flex-1 items-center justify-center py-12 px-4">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl">
-
-          {/* Left panel */}
           <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-green-600 to-emerald-700 p-12 text-white">
             <div>
               <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mb-8">
