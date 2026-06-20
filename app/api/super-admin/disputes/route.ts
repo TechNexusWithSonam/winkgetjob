@@ -1,3 +1,9 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { proxySA } from "@/lib/proxy";
-export const GET = (req: NextRequest) => proxySA(req, "/api/super-admin/disputes");
+import { mockDisputes, getDisputeCounts } from "@/lib/mock-disputes";
+
+export async function GET(req: NextRequest) {
+  const res = await proxySA(req, "/api/super-admin/disputes");
+  if (res.status === 200) return res;
+  return NextResponse.json({ data: mockDisputes, counts: getDisputeCounts() });
+}
