@@ -77,7 +77,7 @@ export default function HireTalentPage() {
             </p>
 
             {/* Search */}
-            <form onSubmit={handleSearch} className="bg-white rounded-2xl p-2 flex gap-2 max-w-lg">
+            <form onSubmit={handleSearch} className="bg-white rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-lg">
               <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
                 <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -128,9 +128,9 @@ export default function HireTalentPage() {
       </section>
 
       {/* Categories */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
             <div>
               <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Browse by Category</h2>
               <p className="text-gray-400">Find the perfect freelancer for your project</p>
@@ -166,9 +166,9 @@ export default function HireTalentPage() {
       </section>
 
       {/* Featured Freelancers */}
-      <section className="py-20 bg-gray-50">
+      <section className="py-12 sm:py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
             <div>
               <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Top Rated Freelancers</h2>
               <p className="text-gray-400">Handpicked professionals with outstanding reviews</p>
@@ -223,7 +223,7 @@ export default function HireTalentPage() {
       </section>
 
       {/* How It Works */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-extrabold text-gray-900 mb-3">How Hiring Works</h2>

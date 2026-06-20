@@ -107,7 +107,7 @@ export default function ContactPage() {
       <Navbar />
 
       {/* Hero */}
-      <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-16 border-b border-gray-100">
+      <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-8 sm:py-16 border-b border-gray-100">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
@@ -120,9 +120,9 @@ export default function ContactPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
         {/* Contact cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10 sm:mb-16">
           {contactInfo.map(({ icon, title, detail, sub, bg, border, accent }) => (
             <div key={title} className={`${bg} border ${border} rounded-2xl p-5 flex flex-col gap-2`}>
               <span className="text-2xl">{icon}</span>
@@ -180,7 +180,7 @@ export default function ContactPage() {
           {/* Right: form */}
           <div className="lg:col-span-3">
             {submitted ? (
-              <div className="bg-green-50 border border-green-200 rounded-3xl p-12 text-center h-full flex flex-col items-center justify-center gap-4">
+              <div className="bg-green-50 border border-green-200 rounded-3xl p-6 sm:p-12 text-center h-full flex flex-col items-center justify-center gap-4">
                 <div className="text-5xl">🎉</div>
                 <h3 className="text-xl font-bold text-gray-900">Message sent!</h3>
                 <p className="text-gray-500 text-sm max-w-sm">

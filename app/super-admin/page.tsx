@@ -132,7 +132,7 @@ export default function SuperAdminDashboard() {
   return (
     <div className="space-y-6">
       {/* Page header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-800">Platform Dashboard</h1>
           <p className="text-sm text-slate-400 mt-0.5">Full visibility across WinkGetJob — {today}</p>

@@ -204,7 +204,7 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-800">All Users</h1>
           <p className="text-sm text-slate-400 mt-0.5">Manage job seekers and employers across the platform</p>

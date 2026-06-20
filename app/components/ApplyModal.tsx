@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkSeekerCanApply, SKILLS_REQUIRED_MSG } from "@/lib/seekerSkills";
@@ -33,6 +34,16 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
   const [error, setError] = useState<string | null>(null);
   const [skillsBlocked, setSkillsBlocked] = useState(false);
   const [checkingSkills, setCheckingSkills] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
 
   useEffect(() => {
     checkSeekerCanApply()
@@ -93,14 +104,23 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
   const letterLen = coverLetter.trim().length;
   const letterValid = letterLen >= 50 && letterLen <= 2000;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
-        <div className="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-5 text-white">
+  const modal = (
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="apply-modal-title"
+      onClick={onClose}
+    >
+      <div
+        className="relative z-[201] bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[min(90vh,720px)] overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-5 text-white shrink-0">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-green-200 text-xs font-medium mb-1">Applying to</p>
-              <h2 className="font-bold text-base leading-snug">{job.title}</h2>
+              <h2 id="apply-modal-title" className="font-bold text-base leading-snug">{job.title}</h2>
               <p className="text-green-100 text-sm mt-0.5">{job.company}</p>
             </div>
             <button type="button" onClick={onClose} className="text-green-200 hover:text-white transition-colors mt-0.5">
@@ -126,7 +146,7 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
           )}
         </div>
 
-        <div className="p-6">
+        <div className="p-6 overflow-y-auto flex-1 bg-white">
           {checkingSkills ? (
             <div className="py-10 text-center text-sm text-gray-500">Checking your profile…</div>
           ) : skillsBlocked ? (
@@ -256,4 +276,7 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
       </div>
     </div>
   );
+
+  if (!mounted) return null;
+  return createPortal(modal, document.body);
 }

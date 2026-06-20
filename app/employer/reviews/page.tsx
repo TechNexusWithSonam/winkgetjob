@@ -200,7 +200,7 @@ export default function EmployerReviewsPage() {
 
   return (
     <div className="space-y-6 max-w-[860px]">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900">Reviews & Ratings</h1>
           <p className="text-sm text-slate-400 mt-0.5">Only verified project participants can submit reviews</p>

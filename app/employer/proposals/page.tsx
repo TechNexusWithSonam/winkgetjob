@@ -178,7 +178,7 @@ function SentTab() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {SENT_TABS.map((t) => (
           <button key={t.key} onClick={() => setStatusTab(t.key)}
             className={`p-4 rounded-2xl border text-left transition-all ${statusTab === t.key ? "border-green-300 bg-green-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
@@ -188,7 +188,7 @@ function SentTab() {
         ))}
       </div>
 
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full">
         {SENT_TABS.map((t) => (
           <button key={t.key} onClick={() => setStatusTab(t.key)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${statusTab === t.key ? "bg-white text-green-600 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
@@ -295,7 +295,7 @@ export default function EmployerProposalsPage() {
         </Link>
       </div>
 
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full">
         <button onClick={() => setMainTab("received")}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all ${mainTab === "received" ? "bg-white text-green-600 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
           Received

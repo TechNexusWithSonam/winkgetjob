@@ -63,7 +63,7 @@ export default function ApplicationsPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {(["pending", "accepted", "rejected"] as Tab[]).map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`p-4 rounded-2xl border text-left transition-all ${tab === t ? "border-green-300 bg-green-50" : "border-gray-100 bg-white hover:bg-gray-50"}`}>

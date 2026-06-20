@@ -97,7 +97,7 @@ export default function MessagesPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" style={{ height: "calc(100vh - 220px)", minHeight: "480px" }}>
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden min-h-[320px] h-[calc(100dvh-12rem)] sm:h-[calc(100dvh-14rem)] max-h-[720px]">
         <div className="flex h-full">
           {/* Conversation list */}
           <div className={`w-full sm:w-80 border-r border-slate-100 flex flex-col shrink-0 ${mobileView === "chat" ? "hidden sm:flex" : "flex"}`}>
