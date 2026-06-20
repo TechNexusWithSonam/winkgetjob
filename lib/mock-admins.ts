@@ -1,0 +1,131 @@
+export type AdminRole   = "Super Admin" | "Admin" | "Moderator" | "Finance";
+export type AdminStatus = "Active" | "Inactive" | "Suspended";
+
+export interface MockAdmin {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminRole;
+  status: AdminStatus;
+  last_login: string;
+  actions_count: number;
+  created_at: string;
+  permissions: string[];
+}
+
+export const ROLE_PERMISSIONS: Record<AdminRole, string[]> = {
+  "Super Admin": [
+    "Full platform access",
+    "Manage admin accounts",
+    "Platform configuration",
+    "Financial controls",
+    "User management",
+    "Content moderation",
+    "Audit log access",
+    "Dispute resolution",
+  ],
+  "Admin": [
+    "User management",
+    "Content moderation",
+    "Dispute resolution",
+    "View audit logs",
+    "Job & employer review",
+  ],
+  "Moderator": [
+    "Content moderation",
+    "Flag / remove listings",
+    "User warning & suspension",
+    "View reports",
+  ],
+  "Finance": [
+    "View transactions",
+    "Escrow management",
+    "Refund processing",
+    "Financial reports",
+    "Payout approvals",
+  ],
+};
+
+export const MOCK_ADMINS: MockAdmin[] = [
+  {
+    id: "a1",
+    name: "Sonam Jaiswal",
+    email: "sonam@winkgetjob.com",
+    role: "Super Admin",
+    status: "Active",
+    last_login: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    actions_count: 1247,
+    created_at: "2023-06-01T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Super Admin"],
+  },
+  {
+    id: "a2",
+    name: "Raj Kumar",
+    email: "raj.kumar@winkgetjob.com",
+    role: "Admin",
+    status: "Active",
+    last_login: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+    actions_count: 834,
+    created_at: "2023-09-15T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Admin"],
+  },
+  {
+    id: "a3",
+    name: "Divya Menon",
+    email: "divya.menon@winkgetjob.com",
+    role: "Moderator",
+    status: "Active",
+    last_login: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
+    actions_count: 512,
+    created_at: "2024-01-10T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Moderator"],
+  },
+  {
+    id: "a4",
+    name: "Arjun Mehta",
+    email: "arjun.mehta@winkgetjob.com",
+    role: "Finance",
+    status: "Active",
+    last_login: new Date(Date.now() - 26 * 3600 * 1000).toISOString(),
+    actions_count: 389,
+    created_at: "2024-02-20T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Finance"],
+  },
+  {
+    id: "a5",
+    name: "Preethi Nair",
+    email: "preethi.nair@winkgetjob.com",
+    role: "Moderator",
+    status: "Active",
+    last_login: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
+    actions_count: 271,
+    created_at: "2024-04-05T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Moderator"],
+  },
+  {
+    id: "a6",
+    name: "Vikram Chauhan",
+    email: "vikram.chauhan@winkgetjob.com",
+    role: "Admin",
+    status: "Suspended",
+    last_login: new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString(),
+    actions_count: 156,
+    created_at: "2024-03-18T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Admin"],
+  },
+  {
+    id: "a7",
+    name: "Kavya Reddy",
+    email: "kavya.reddy@winkgetjob.com",
+    role: "Finance",
+    status: "Inactive",
+    last_login: "Never",
+    actions_count: 0,
+    created_at: "2024-06-01T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Finance"],
+  },
+];
+
+// In-memory overrides — persists within a server instance
+export const mockAdminStatusOverrides = new Map<string, AdminStatus>();
+export const mockAdminList = [...MOCK_ADMINS];
