@@ -49,6 +49,7 @@ export default function SettingsPage() {
     photoUrl: "", bannerUrl: "",
   });
   const [uploading, setUploading] = useState<"photo" | "banner" | null>(null);
+  const [uploadError, setUploadError] = useState("");
   const photoInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
@@ -100,26 +101,19 @@ export default function SettingsPage() {
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, type: "photo" | "banner") {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 4 * 1024 * 1024) { setUploadError("File must be under 4MB."); e.target.value = ""; return; }
     setUploading(type);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      try {
-        const res = await fetch(`/api/user/settings/${type}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dataUrl }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setProfile((prev) => ({ ...prev, [`${type}Url`]: data[`${type}Url`] }));
-        }
-      } finally {
-        setUploading(null);
-        e.target.value = "";
-      }
-    };
-    reader.readAsDataURL(file);
+    setUploadError("");
+    const fd = new FormData();
+    fd.append(type, file);
+    fetch(`/api/user/settings/${type}`, { method: "POST", body: fd })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { setUploadError(data?.message || data?.error?.message || "Upload failed."); return; }
+        setProfile((prev) => ({ ...prev, [`${type}Url`]: data[`${type}Url`] }));
+      })
+      .catch(() => setUploadError("Upload failed. Please try again."))
+      .finally(() => { setUploading(null); e.target.value = ""; });
   }
 
   function handleSave(e: React.FormEvent) {
@@ -197,6 +191,7 @@ export default function SettingsPage() {
                     </button>
                     <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "banner")} />
                   </div>
+                  {uploadError && <p className="px-6 pt-3 text-xs font-semibold text-red-500">{uploadError}</p>}
 
                   <div className="px-6 pb-6 space-y-6">
                   <h2 className="font-bold text-gray-900 text-lg">Public Profile</h2>

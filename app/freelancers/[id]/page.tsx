@@ -35,6 +35,7 @@ interface Freelancer {
   initials: string;
   avatarColor: string;
   avatarUrl?: string | null;
+  coverUrl?: string | null;
   rating: number;
   reviews: number;
   rate: number;
@@ -62,6 +63,8 @@ const FREELANCERS: Freelancer[] = [
     role: "Senior React Developer",
     initials: "AS",
     avatarColor: "bg-gradient-to-br from-purple-400 to-purple-600",
+    avatarUrl: "https://i.pravatar.cc/200?img=47",
+    coverUrl: "https://picsum.photos/seed/ayesha-wink/1200/400",
     rating: 5.0,
     reviews: 128,
     rate: 2500,
@@ -92,6 +95,8 @@ const FREELANCERS: Freelancer[] = [
     role: "UI/UX Designer",
     initials: "RM",
     avatarColor: "bg-gradient-to-br from-blue-400 to-blue-600",
+    avatarUrl: "https://i.pravatar.cc/200?img=12",
+    coverUrl: "https://picsum.photos/seed/rahul-wink/1200/400",
     rating: 4.9,
     reviews: 94,
     rate: 1800,
@@ -122,6 +127,8 @@ const FREELANCERS: Freelancer[] = [
     role: "Full Stack Developer",
     initials: "PS",
     avatarColor: "bg-gradient-to-br from-emerald-400 to-emerald-600",
+    avatarUrl: "https://i.pravatar.cc/200?img=44",
+    coverUrl: "https://picsum.photos/seed/priya-wink/1200/400",
     rating: 4.8,
     reviews: 76,
     rate: 2200,
@@ -152,6 +159,8 @@ const FREELANCERS: Freelancer[] = [
     role: "Data Scientist",
     initials: "VN",
     avatarColor: "bg-gradient-to-br from-cyan-500 to-cyan-700",
+    avatarUrl: "https://i.pravatar.cc/200?img=8",
+    coverUrl: "https://picsum.photos/seed/vikram-wink/1200/400",
     rating: 4.9,
     reviews: 61,
     rate: 3000,
@@ -281,60 +290,77 @@ export default function FreelancerProfilePage() {
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Profile Header */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
-                <div className="flex items-start gap-4 sm:block">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              {/* Cover / Banner */}
+              <div className={`relative h-36 sm:h-48 ${freelancer.coverUrl ? "bg-gray-300" : freelancer.avatarColor}`}>
+                {freelancer.coverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={freelancer.coverUrl}
+                    alt={`${freelancer.name} cover`}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : (
+                  <div
+                    className="absolute inset-0 opacity-10"
+                    style={{
+                      backgroundImage: "radial-gradient(circle, white 1.5px, transparent 1.5px)",
+                      backgroundSize: "22px 22px",
+                    }}
+                  />
+                )}
+                {/* Bottom fade — deepens when a photo is shown so the avatar ring pops */}
+                <div className={`absolute inset-0 bg-gradient-to-b from-transparent ${freelancer.coverUrl ? "to-black/50" : "to-black/20"}`} />
+                {/* Avatar — pinned to banner bottom-left, slides half-way out */}
+                <div className="absolute bottom-0 left-5 sm:left-6 translate-y-1/2 z-10">
                   <ProfileAvatar
                     avatarUrl={freelancer.avatarUrl}
                     initials={freelancer.initials}
                     avatarColor={freelancer.avatarColor}
-                    className="w-20 h-20 rounded-2xl shrink-0"
-                    textClassName="text-xl"
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl ring-4 ring-white shadow-xl"
+                    textClassName="text-xl sm:text-2xl font-bold"
                   />
-                  <div className="sm:hidden flex-1 min-w-0">
-                    <h1 className="text-xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
-                    <p className="text-gray-500 text-sm mt-0.5">{freelancer.role}</p>
-                    <span className={`inline-flex mt-2 text-xs font-semibold px-3 py-1.5 rounded-full ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                      {freelancer.available ? "Available" : "Currently Busy"}
-                    </span>
-                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="hidden sm:flex items-start justify-between gap-2">
-                    <div>
-                      <h1 className="text-2xl font-extrabold text-gray-900">{freelancer.name}</h1>
-                      <p className="text-gray-500 text-base">{freelancer.role}</p>
-                    </div>
-                    <span className={`text-xs font-semibold px-3 py-1.5 rounded-full shrink-0 ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                      {freelancer.available ? "Available" : "Currently Busy"}
-                    </span>
-                  </div>
+              </div>
 
-                  <div className="flex items-center gap-3 sm:gap-4 mt-3 flex-wrap">
-                    <div className="flex items-center gap-1.5">
-                      <StarRating rating={freelancer.rating} size="md" />
-                      <span className="font-bold text-gray-900">{freelancer.rating}</span>
-                      <span className="text-sm text-gray-400">({freelancer.reviews} reviews)</span>
-                    </div>
-                    <span className="text-sm text-gray-400 flex items-center gap-1">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                      {freelancer.location}
-                    </span>
+              {/* Content — pt clears exactly the half of avatar that hangs below the banner */}
+              <div className="px-5 sm:px-6 pb-6 pt-12 sm:pt-14">
+                <div className="flex items-start justify-between gap-3 mb-1">
+                  <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
+                    <p className="text-gray-500 text-sm sm:text-base mt-0.5">{freelancer.role}</p>
                   </div>
+                  <span className={`shrink-0 mt-1 text-xs font-semibold px-3 py-1.5 rounded-full ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                    {freelancer.available ? "Available" : "Currently Busy"}
+                  </span>
+                </div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-50">
-                    <div>
-                      <p className="text-xs text-gray-400">Jobs Done</p>
-                      <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.completedJobs}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Success</p>
-                      <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.successRate}%</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Response</p>
-                      <p className="font-extrabold text-gray-900 text-sm sm:text-base">{freelancer.responseTime ?? "< 24 hrs"}</p>
-                    </div>
+                {/* Rating + location */}
+                <div className="flex items-center gap-3 sm:gap-4 mt-3 flex-wrap">
+                  <div className="flex items-center gap-1.5">
+                    <StarRating rating={freelancer.rating} size="md" />
+                    <span className="font-bold text-gray-900">{freelancer.rating}</span>
+                    <span className="text-sm text-gray-400">({freelancer.reviews} reviews)</span>
+                  </div>
+                  <span className="text-sm text-gray-400 flex items-center gap-1">
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    {freelancer.location}
+                  </span>
+                </div>
+
+                {/* Stats row */}
+                <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-100">
+                  <div>
+                    <p className="text-xs text-gray-400">Jobs Done</p>
+                    <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.completedJobs}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400">Success</p>
+                    <p className="font-extrabold text-gray-900 text-base sm:text-lg">{freelancer.successRate}%</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400">Response</p>
+                    <p className="font-extrabold text-gray-900 text-sm sm:text-base">{freelancer.responseTime ?? "< 24 hrs"}</p>
                   </div>
                 </div>
               </div>

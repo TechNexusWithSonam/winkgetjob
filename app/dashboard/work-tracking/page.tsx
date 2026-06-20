@@ -61,7 +61,8 @@ function CountdownDigit({ value, label }: { value: number; label: string }) {
 }
 
 function CircularProgress({ pct, size = 80, stroke = 7, color = "#16a34a" }: { pct: number; size?: number; stroke?: number; color?: string }) {
-  const r = (size - stroke) / 2, circ = r * 2 * Math.PI, offset = circ - (pct / 100) * circ;
+  const safePct = isFinite(pct) ? pct : 0;
+  const r = (size - stroke) / 2, circ = r * 2 * Math.PI, offset = circ - (safePct / 100) * circ;
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
@@ -69,7 +70,7 @@ function CircularProgress({ pct, size = 80, stroke = 7, color = "#16a34a" }: { p
         <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none"
           strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} style={{ transition: "stroke-dashoffset 0.6s ease" }} />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold text-slate-800">{pct}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold text-slate-800">{safePct}%</span>
     </div>
   );
 }
@@ -144,7 +145,7 @@ function CountdownCard({ job, onExtend }: { job: TrackedJob; onExtend: () => voi
         </div>
 
         <div className="flex items-center gap-0 mb-5">
-          {job.milestones.map((m, i) => (
+          {(job.milestones ?? []).map((m, i) => (
             <div key={m.id} className="flex items-center flex-1">
               <div className="flex flex-col items-center gap-1 flex-1">
                 <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all ${m.done ? "bg-green-500 border-green-500 text-white" : m.current ? "bg-white border-blue-500 text-blue-600 shadow-md shadow-blue-100" : "bg-white border-gray-200 text-gray-300"}`}>
@@ -152,7 +153,7 @@ function CountdownCard({ job, onExtend }: { job: TrackedJob; onExtend: () => voi
                 </div>
                 <span className="text-[9px] text-gray-400 text-center leading-tight max-w-[60px] hidden sm:block">{m.title.split(" ").slice(0, 2).join(" ")}</span>
               </div>
-              {i < job.milestones.length - 1 && <div className={`h-0.5 flex-1 -mt-4 sm:-mt-5 ${m.done ? "bg-green-400" : "bg-gray-200"}`} />}
+              {i < (job.milestones ?? []).length - 1 && <div className={`h-0.5 flex-1 -mt-4 sm:-mt-5 ${m.done ? "bg-green-400" : "bg-gray-200"}`} />}
             </div>
           ))}
         </div>
@@ -178,7 +179,7 @@ function MilestoneTimeline({ job }: { job: TrackedJob }) {
         <div className="relative">
           <div className="absolute left-5 top-5 bottom-5 w-0.5 bg-gray-100" />
           <div className="space-y-5">
-            {job.milestones.map((m, i) => (
+            {(job.milestones ?? []).map((m, i) => (
               <div key={m.id} className="relative flex items-start gap-4 pl-14">
                 <div className={`absolute left-3 w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${m.done ? "bg-green-500 border-green-500" : m.current ? "bg-white border-blue-500 shadow-md shadow-blue-100" : "bg-white border-gray-200"}`}>
                   {m.done ? <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>

@@ -140,7 +140,7 @@ export default function MessagesPage() {
                   {chatLoading ? <div className="space-y-3">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10" />)}</div> :
                     activeMessages.map((msg) => (
                       <div key={msg.id} className={`flex ${msg.fromMe ? "justify-end" : "justify-start"}`}>
-                        {!msg.fromMe && <div className={`w-7 h-7 rounded-lg ${active.participantBg} flex items-center justify-center font-bold text-xs shrink-0 mr-2 mt-1`}>{active.participantInitials[0]}</div>}
+                        {!msg.fromMe && <div className={`w-7 h-7 rounded-lg ${active.participantBg} flex items-center justify-center font-bold text-xs shrink-0 mr-2 mt-1`}>{active.participantInitials?.[0] ?? "?"}</div>}
                         <div className={`max-w-[70%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${msg.fromMe ? "bg-green-600 text-white rounded-br-sm" : "bg-slate-100 text-slate-800 rounded-bl-sm"}`}>
                           <p>{msg.text}</p>
                           <p className={`text-[10px] mt-1 ${msg.fromMe ? "text-green-200 text-right" : "text-slate-400"}`}>{msg.time}</p>

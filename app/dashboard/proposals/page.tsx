@@ -130,9 +130,13 @@ export default function ProposalsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                      <Link href={`/dashboard/proposals/${p.id}`}
+                        className="text-xs font-semibold text-violet-600 bg-violet-50 hover:bg-violet-100 px-3 py-1.5 rounded-lg transition-colors">
+                        View Details
+                      </Link>
                       <button onClick={() => setExpandedId(expanded ? null : p.id)}
                         className="text-xs font-semibold text-gray-500 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition-colors">
-                        {expanded ? "Hide" : "View"} Cover Letter
+                        {expanded ? "Hide" : "View"} Letter
                       </button>
                       {p.status === "pending" && (
                         <button onClick={() => handleWithdraw(p.id)}
