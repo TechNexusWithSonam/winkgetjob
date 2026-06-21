@@ -119,7 +119,7 @@ function ReceivedTab() {
                       <span>Submitted {p.submittedOn}</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5 mt-3">
-                      {p.skills.map((s) => <span key={s} className="bg-slate-50 text-slate-600 border border-slate-200 text-xs font-medium px-2.5 py-1 rounded-lg">{s}</span>)}
+                      {(p.skills ?? []).map((s) => <span key={s} className="bg-slate-50 text-slate-600 border border-slate-200 text-xs font-medium px-2.5 py-1 rounded-lg">{s}</span>)}
                     </div>
                   </div>
                 </div>
