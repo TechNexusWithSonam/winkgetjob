@@ -11,6 +11,7 @@ export interface MockAdmin {
   actions_count: number;
   created_at: string;
   permissions: string[];
+  password?: string;
 }
 
 export const ROLE_PERMISSIONS: Record<AdminRole, string[]> = {
@@ -129,3 +130,16 @@ export const MOCK_ADMINS: MockAdmin[] = [
 // In-memory overrides — persists within a server instance
 export const mockAdminStatusOverrides = new Map<string, AdminStatus>();
 export const mockAdminList = [...MOCK_ADMINS];
+
+export function updateAdmin(
+  id: string,
+  patch: { name?: string; email?: string; role?: string; password?: string },
+): MockAdmin | null {
+  const admin = mockAdminList.find((a) => a.id === id);
+  if (!admin) return null;
+  if (patch.name)  admin.name  = patch.name;
+  if (patch.email) admin.email = patch.email;
+  if (patch.role)  { admin.role = patch.role as AdminRole; admin.permissions = ROLE_PERMISSIONS[admin.role] ?? []; }
+  if (patch.password) admin.password = patch.password;
+  return admin;
+}

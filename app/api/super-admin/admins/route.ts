@@ -14,9 +14,9 @@ export async function POST(req: NextRequest) {
   const backendRes = await proxySA(req, "/api/super-admin/admins");
   if (backendRes.status === 200 || backendRes.status === 201) return backendRes;
 
-  const body = await req.json().catch(() => ({})) as { name?: string; email?: string; role?: string };
-  if (!body.name || !body.email) {
-    return NextResponse.json({ error: "name and email are required" }, { status: 400 });
+  const body = await req.json().catch(() => ({})) as { name?: string; email?: string; role?: string; password?: string };
+  if (!body.name || !body.email || !body.password) {
+    return NextResponse.json({ error: "name, email and password are required" }, { status: 400 });
   }
 
   const role = (body.role ?? "Moderator") as AdminRole;
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
     actions_count: 0,
     created_at: new Date().toISOString(),
     permissions: ROLE_PERMISSIONS[role] ?? [],
+    password: body.password,
   };
 
   mockAdminList.unshift(newAdmin);

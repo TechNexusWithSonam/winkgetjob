@@ -114,6 +114,25 @@ export async function GET() {
   }
 
   const profileRaw = cookieStore.get("user-profile")?.value;
+
+  // Local Google session (no real backend JWT) — always serve from profile cookie
+  if (token.startsWith("google-")) {
+    if (profileRaw) {
+      try {
+        const profile = JSON.parse(profileRaw) as {
+          id?: string; fullName?: string; email?: string; role?: "seeker" | "employer";
+        };
+        if (profile.id && profile.fullName && profile.role) {
+          return NextResponse.json({
+            success: true,
+            user: buildUser(profile.id, profile.fullName, profile.email ?? "", profile.role),
+          });
+        }
+      } catch {}
+    }
+    return NextResponse.json({ success: false }, { status: 401 });
+  }
+
   if (profileRaw) {
     try {
       const profile = JSON.parse(profileRaw) as {
@@ -149,8 +168,8 @@ export async function GET() {
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       const profile = data.data ?? data;
-      const name = profile.name ?? profile.fullName ?? "User";
-      const email = profile.email ?? "";
+      const name = (profile.name || profile.fullName || "User") as string;
+      const email = (profile.email || "") as string;
       return withProfileCookie(
         buildUser(profile.userId ?? userId, name, email, role, profile.avatarUrl ?? profile.logoUrl),
       );

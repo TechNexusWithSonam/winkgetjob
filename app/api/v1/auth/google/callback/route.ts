@@ -132,12 +132,13 @@ export async function GET(req: NextRequest) {
     });
     if (backendRes.ok) {
       const data = (await backendRes.json()) as Record<string, unknown>;
-      const jwt = (data.token ?? data.access_token ?? "") as string;
+      const jwt = ((data.token ?? data.access_token ?? "") as string) || `google-${googleUser.sub}`;
       const refreshToken = (data.refreshToken ?? data.refresh_token ?? "") as string;
       const user = (data.user ?? data.employer ?? {}) as Record<string, unknown>;
-      const userId = (user.userId ?? user.id ?? googleUser.sub) as string;
-      const fullName = String(user.name ?? user.fullName ?? googleUser.name);
-      const userEmail = String(user.email ?? googleUser.email);
+      const userId = ((user.userId || user.id || googleUser.sub) as string) || `google-${googleUser.sub}`;
+      // use || so empty-string values from backend still fall through to Google's data
+      const fullName = ((user.name || user.fullName) as string) || googleUser.name;
+      const userEmail = (user.email as string) || googleUser.email;
       const response = NextResponse.redirect(`${APP_URL}${destination}`);
       setAuthCookies(response, { jwt, refreshToken: refreshToken || undefined, userId, role, fullName, email: userEmail });
       return response;
