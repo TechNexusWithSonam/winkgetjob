@@ -1,19 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID ?? "";
-const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
+
+function resolveAppUrl(req: NextRequest): string {
+  // Explicit env var wins (set this in Vercel dashboard for production)
+  if (process.env.APP_URL) return process.env.APP_URL;
+  // Vercel auto-sets VERCEL_URL for every deployment
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  // Fallback: derive from the incoming request origin
+  return new URL(req.url).origin;
+}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const role = (searchParams.get("role") ?? "seeker") as "seeker" | "employer";
   const redirect = searchParams.get("redirect") ?? "";
+  const appUrl = resolveAppUrl(req);
 
   if (!CLIENT_ID) {
-    return NextResponse.redirect(`${APP_URL}/login?error=google_not_configured`);
+    return NextResponse.redirect(`${appUrl}/login?error=google_not_configured`);
   }
 
-  const state = Buffer.from(JSON.stringify({ role, redirect, ts: Date.now() })).toString("base64url");
-  const callbackUrl = `${APP_URL}/api/v1/auth/google/callback`;
+  // Store appUrl in state so the callback uses the exact same origin
+  const state = Buffer.from(JSON.stringify({ role, redirect, appUrl, ts: Date.now() })).toString("base64url");
+  const callbackUrl = `${appUrl}/api/v1/auth/google/callback`;
 
   const googleUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   googleUrl.searchParams.set("client_id", CLIENT_ID);

@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID ?? "";
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET ?? "";
-const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
 const SECURE = process.env.NODE_ENV === "production";
 
 interface GoogleState {
   role: "seeker" | "employer";
   redirect: string;
+  appUrl?: string;   // set by the initiate route; used for all redirects here
   ts: number;
 }
 
@@ -70,6 +70,12 @@ export async function GET(req: NextRequest) {
   }
 
   const state = parseState(stateRaw);
+  // Derive APP_URL: state.appUrl (set at initiation) → env var → request origin
+  const APP_URL =
+    state?.appUrl ??
+    process.env.APP_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : new URL(req.url).origin);
+
   if (!state) {
     return NextResponse.redirect(`${APP_URL}/login?error=invalid_state`);
   }
