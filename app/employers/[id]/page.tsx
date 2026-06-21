@@ -49,6 +49,7 @@ interface Employer {
   initials: string;
   avatarColor: string;
   avatarUrl?: string | null;
+  bannerUrl?: string | null;
   tagline: string;
   location: string;
   memberSince: string;
@@ -252,6 +253,7 @@ export default function PublicEmployerProfilePage() {
             initials: d.initials,
             avatarColor: resolveAvatarClass(d.avatarColor),
             avatarUrl: d.avatarUrl || null,
+            bannerUrl: d.bannerUrl || null,
             tagline: d.tagline || d.about?.slice(0, 120) || "",
             location: d.location || "",
             memberSince: formatMemberSince(d.memberSince),
@@ -342,7 +344,11 @@ export default function PublicEmployerProfilePage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="h-24 bg-gradient-to-r from-green-500 to-emerald-600" />
+          <div className="h-24 bg-gradient-to-r from-green-500 to-emerald-600 relative overflow-hidden">
+            {employer.bannerUrl && (
+              <img src={employer.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            )}
+          </div>
           <div className="px-6 pb-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-8 mb-5">
               <div className="w-16 h-16 rounded-2xl border-4 border-white shadow-md shrink-0 overflow-hidden">

@@ -10,6 +10,7 @@ const MOCK_EMPLOYERS: Record<string, object> = {
     initials: "TV",
     avatarColor: "bg-gradient-to-br from-blue-500 to-indigo-600",
     avatarUrl: null,
+    bannerUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1200&auto=format&fit=crop&q=80",
     tagline: "Building cutting-edge SaaS products for global markets",
     location: "Bangalore, India",
     memberSince: "2022-01-15",
