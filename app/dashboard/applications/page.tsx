@@ -122,10 +122,16 @@ export default function ApplicationsPage() {
                         </div>
                       </div>
                     </div>
-                    <button onClick={() => setExpandedId(expanded ? null : a.id)}
-                      className="text-xs font-semibold text-gray-500 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg shrink-0">
-                      {expanded ? "Hide" : "View"} Cover Letter
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button onClick={() => setExpandedId(expanded ? null : a.id)}
+                        className="text-xs font-semibold text-gray-500 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg">
+                        {expanded ? "Hide" : "View"} Letter
+                      </button>
+                      <Link href={`/dashboard/applications/${a.id}`}
+                        className="text-xs font-semibold text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors">
+                        Details →
+                      </Link>
+                    </div>
                   </div>
                   {expanded && (
                     <div className="mt-4 pt-4 border-t border-gray-100">
