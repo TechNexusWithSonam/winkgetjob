@@ -344,24 +344,28 @@ export default function PublicEmployerProfilePage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="h-24 bg-gradient-to-r from-green-500 to-emerald-600 relative overflow-hidden">
+          <div className="h-44 sm:h-52 bg-gradient-to-r from-green-500 to-emerald-600 relative overflow-hidden">
             {employer.bannerUrl && (
-              <img src={employer.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              <>
+                <img src={employer.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+              </>
             )}
           </div>
           <div className="px-6 pb-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-8 mb-5">
-              <div className="w-16 h-16 rounded-2xl border-4 border-white shadow-md shrink-0 overflow-hidden">
+            {/* Logo row — logo overlaps banner with negative margin; button sits in content area */}
+            <div className="flex items-start justify-between mb-5">
+              <div className="w-24 h-24 rounded-2xl border-4 border-white shadow-lg shrink-0 overflow-hidden -mt-12">
                 <ProfileAvatar
                   avatarUrl={employer.avatarUrl}
                   initials={employer.initials}
                   avatarColor={employer.avatarColor}
                   className="w-full h-full rounded-none"
-                  textClassName="text-lg"
+                  textClassName="text-2xl"
                 />
               </div>
               {jobs.length > 0 && (
-                <a href="#open-jobs" className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0">
+                <a href="#open-jobs" className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0 mt-3">
                   View Open Jobs ({employer.activeJobs})
                 </a>
               )}
