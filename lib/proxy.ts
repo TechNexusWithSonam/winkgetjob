@@ -101,11 +101,15 @@ async function doProxy(
 
     const contentType = req.headers.get("content-type") ?? "";
     let body: BodyInit | undefined;
+    let forwardContentType = "";   // set only when we must preserve the original header
 
     if (!["GET", "HEAD"].includes(method)) {
       if (contentType.includes("multipart/form-data")) {
-        const fd = await req.formData();
-        body = fd as FormData;
+        // Forward raw bytes so the original boundary is preserved.
+        // Re-parsing with req.formData() generates a new boundary which
+        // causes backend multer to receive a malformed body (→ 500).
+        body = await req.arrayBuffer();
+        forwardContentType = contentType;
       } else {
         const text = await req.text();
         if (text) body = text;
@@ -119,7 +123,9 @@ async function doProxy(
       const headers: Record<string, string> = {
         Authorization: `Bearer ${accessToken}`,
       };
-      if (body && typeof body === "string") {
+      if (forwardContentType) {
+        headers["Content-Type"] = forwardContentType;
+      } else if (body && typeof body === "string") {
         headers["Content-Type"] = "application/json";
       }
       return fetch(url.toString(), { method, headers, body, cache: "no-store" });
@@ -188,8 +194,8 @@ async function doProxyPublic(
 
     if (!["GET", "HEAD"].includes(method)) {
       if (contentType.includes("multipart/form-data")) {
-        const fd = await req.formData();
-        body = fd as FormData;
+        body = await req.arrayBuffer();
+        headers["Content-Type"] = contentType; // preserve boundary
       } else {
         const text = await req.text();
         if (text) {
