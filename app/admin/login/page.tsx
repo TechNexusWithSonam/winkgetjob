@@ -3,16 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-const DEMO_ADMINS = [
-  { role: "Admin", email: "priya.admin@winkgetjob.com", password: "Admin@123" },
-  { role: "Moderator", email: "karan.mod@winkgetjob.com", password: "Admin@123" },
-  { role: "Finance", email: "rohan.finance@winkgetjob.com", password: "Admin@123" },
-];
+const DEMO_EMAIL = "priya.admin@winkgetjob.com";
+const DEMO_PASSWORD = "Admin@123";
 
 export default function AdminLogin() {
   const router = useRouter();
-  const [email, setEmail] = useState(DEMO_ADMINS[0].email);
-  const [password, setPassword] = useState(DEMO_ADMINS[0].password);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -69,29 +66,8 @@ export default function AdminLogin() {
             <p className="text-xs font-semibold text-sky-400">Admin access — authorised personnel only</p>
           </div>
 
-          <h1 className="text-xl font-extrabold text-white mb-1">Sign in</h1>
+          <h1 className="text-xl font-extrabold text-white mb-1">Admin Sign In</h1>
           <p className="text-sm text-slate-400 mb-5">Enter your admin credentials to continue</p>
-
-          {/* Demo quick-pick */}
-          <div className="mb-5 p-3 bg-white/5 border border-white/10 rounded-xl">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quick demo login</p>
-            <div className="flex flex-wrap gap-2">
-              {DEMO_ADMINS.map((a) => (
-                <button
-                  key={a.role}
-                  type="button"
-                  onClick={() => { setEmail(a.email); setPassword(a.password); setError(""); }}
-                  className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition-colors ${
-                    email === a.email
-                      ? "bg-sky-600 border-sky-500 text-white"
-                      : "bg-white/5 border-white/10 text-slate-400 hover:border-sky-500/50 hover:text-sky-400"
-                  }`}
-                >
-                  {a.role}
-                </button>
-              ))}
-            </div>
-          </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -102,6 +78,7 @@ export default function AdminLogin() {
                 type="email"
                 required
                 autoComplete="email"
+                placeholder="admin@winkgetjob.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition"
@@ -117,6 +94,7 @@ export default function AdminLogin() {
                   type={showPassword ? "text" : "password"}
                   required
                   autoComplete="current-password"
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 pr-10 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition"
@@ -161,6 +139,18 @@ export default function AdminLogin() {
               ) : "Sign in to Console"}
             </button>
           </form>
+
+          {/* Demo hint */}
+          <div className="mt-5 pt-5 border-t border-white/10">
+            <p className="text-[10px] text-slate-500 text-center mb-2 uppercase tracking-wider font-bold">Demo credentials</p>
+            <button
+              type="button"
+              onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); setError(""); }}
+              className="w-full text-xs font-semibold text-slate-400 hover:text-sky-400 py-1.5 rounded-lg hover:bg-white/5 transition-colors"
+            >
+              {DEMO_EMAIL}
+            </button>
+          </div>
         </div>
 
         <p className="text-center text-xs text-slate-600 mt-6">
