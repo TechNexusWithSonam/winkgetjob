@@ -32,9 +32,11 @@ export interface SessionActionTarget {
   status: string;
 }
 
-interface TrackingSessionDetailModalProps {
+export interface TrackingSessionDetailModalProps {
   sessionId: string;
   freelancerName: string;
+  detailApiUrl?: string;
+  readOnly?: boolean;
   onClose: () => void;
   onRequestAction?: (session: SessionActionTarget) => void;
 }
@@ -53,6 +55,8 @@ function formatWhen(iso: string) {
 export default function TrackingSessionDetailModal({
   sessionId,
   freelancerName,
+  detailApiUrl,
+  readOnly = false,
   onClose,
   onRequestAction,
 }: TrackingSessionDetailModalProps) {
@@ -63,7 +67,8 @@ export default function TrackingSessionDetailModal({
 
   const loadSession = useCallback(() => {
     setLoading(true);
-    return fetch(`/api/employer/work-tracking/sessions/${encodeURIComponent(sessionId)}`, {
+    const url = detailApiUrl ?? `/api/employer/work-tracking/sessions/${encodeURIComponent(sessionId)}`;
+    return fetch(url, {
       credentials: "include",
       cache: "no-store",
     })
@@ -75,7 +80,7 @@ export default function TrackingSessionDetailModal({
         }
       })
       .finally(() => setLoading(false));
-  }, [sessionId]);
+  }, [sessionId, detailApiUrl]);
 
   useEffect(() => {
     loadSession();
@@ -83,9 +88,9 @@ export default function TrackingSessionDetailModal({
 
   const approval = session?.approvalStatus || "pending";
   const showApprove =
-    session?.status === "stopped" && onRequestAction && (approval === "pending" || approval === "rejected");
+    !readOnly && session?.status === "stopped" && onRequestAction && (approval === "pending" || approval === "rejected");
   const showReject =
-    session?.status === "stopped" && onRequestAction && (approval === "pending" || approval === "approved");
+    !readOnly && session?.status === "stopped" && onRequestAction && (approval === "pending" || approval === "approved");
 
   function openActionModal() {
     if (!session || !onRequestAction) return;
