@@ -53,7 +53,6 @@ export default function SettingsPage() {
   const [uploadNote, setUploadNote] = useState("");
   const photoInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
-  const objectUrlsRef = useRef<string[]>([]);
 
   const [notifications, setNotifications] = useState<Record<string, boolean>>({
     jobAlerts: true, proposalUpdates: true, payments: true, messages: true,
@@ -68,10 +67,16 @@ export default function SettingsPage() {
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwdLoading, setPwdLoading] = useState(false);
 
-  useEffect(() => {
-    const urls = objectUrlsRef.current;
-    return () => { urls.forEach((u) => URL.revokeObjectURL(u)); };
-  }, []);
+  // localStorage helpers — keys scoped to this project
+  function lsGet(type: "photo" | "banner") {
+    try { return localStorage.getItem(`wgj_${type}Url`) ?? ""; } catch { return ""; }
+  }
+  function lsSave(type: "photo" | "banner", url: string) {
+    try { localStorage.setItem(`wgj_${type}Url`, url); } catch {}
+  }
+  function lsClear(type: "photo" | "banner") {
+    try { localStorage.removeItem(`wgj_${type}Url`); } catch {}
+  }
 
   useEffect(() => {
     fetch("/api/user/settings")
@@ -82,13 +87,30 @@ export default function SettingsPage() {
           setProfile((prev) => ({
             ...prev,
             ...d.profile,
+            // backend URL wins; fall back to localStorage so images survive refresh
+            photoUrl:  d.profile.photoUrl  || lsGet("photo"),
+            bannerUrl: d.profile.bannerUrl || lsGet("banner"),
             hourlyRate: rate == null || rate === "" ? "" : String(Math.max(0, Number(rate) || 0)),
+          }));
+        } else {
+          // backend unavailable — restore from localStorage
+          setProfile((prev) => ({
+            ...prev,
+            photoUrl:  prev.photoUrl  || lsGet("photo"),
+            bannerUrl: prev.bannerUrl || lsGet("banner"),
           }));
         }
         if (d.notifications) setNotifications((prev) => ({ ...prev, ...d.notifications }));
         if (d.privacy) setPrivacy((prev) => ({ ...prev, ...d.privacy }));
       })
-      .catch(() => {})
+      .catch(() => {
+        // network error — still restore from localStorage
+        setProfile((prev) => ({
+          ...prev,
+          photoUrl:  prev.photoUrl  || lsGet("photo"),
+          bannerUrl: prev.bannerUrl || lsGet("banner"),
+        }));
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -125,49 +147,51 @@ export default function SettingsPage() {
     setUploadError("");
     setUploadNote("");
 
-    // Show local preview immediately — this always works regardless of backend
-    const localUrl = URL.createObjectURL(file);
-    objectUrlsRef.current.push(localUrl);
-    setProfile((prev) => ({ ...prev, [`${type}Url`]: localUrl }));
+    // Read as base64 so we can persist in localStorage (survives page refresh)
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string;
+      lsSave(type, dataUrl);
+      setProfile((prev) => ({ ...prev, [`${type}Url`]: dataUrl }));
 
-    const fd = new FormData();
-    fd.append(type, file);
+      // Attempt backend sync in the background
+      const fd = new FormData();
+      fd.append(type, file);
 
-    fetch(`/api/user/settings/${type}`, { method: "POST", body: fd })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          // Backend returned a persisted URL — swap in the CDN URL
-          const backendUrl = (
-            data[`${type}Url`] ?? data.avatarUrl ?? data.bannerUrl ?? data.url ?? data.picture
-          ) as string | undefined;
-          if (backendUrl) {
-            URL.revokeObjectURL(localUrl);
-            objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== localUrl);
-            setProfile((prev) => ({ ...prev, [`${type}Url`]: backendUrl }));
+      fetch(`/api/user/settings/${type}`, { method: "POST", body: fd })
+        .then(async (res) => {
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            // Backend gave us a persistent CDN URL — use it and replace the base64 in storage
+            const backendUrl = (
+              data[`${type}Url`] || data.avatarUrl || data.bannerUrl || data.url || data.picture
+            ) as string | undefined;
+            if (backendUrl) {
+              lsSave(type, backendUrl);
+              setProfile((prev) => ({ ...prev, [`${type}Url`]: backendUrl }));
+            }
+            return;
           }
-          // If no URL returned keep local preview
-          return;
-        }
-        // Backend failed — local preview still shows; show a contextual note
-        const msg = ((data?.message ?? data?.error?.message ?? "") as string).toLowerCase();
-        if (res.status === 401 && msg.includes("demo")) {
-          setUploadError("Demo accounts cannot save images permanently. Sign in with a real account.");
-        } else if (res.status === 401) {
-          setUploadNote("Preview shown — image will sync to server once backend authentication is configured.");
-        } else if (res.status === 503) {
-          setUploadNote("Preview shown locally — backend is currently unavailable.");
-        } else {
-          setUploadNote(`Preview shown locally — server sync failed (${res.status}).`);
-        }
-      })
-      .catch(() => {
-        setUploadNote("Preview shown locally — could not reach the server.");
-      })
-      .finally(() => {
-        setUploading(null);
-        e.target.value = "";
-      });
+          const msg = ((data?.message ?? data?.error?.message ?? "") as string).toLowerCase();
+          if (res.status === 401 && msg.includes("demo")) {
+            setUploadError("Demo accounts cannot save images permanently. Sign in with a real account.");
+          } else if (res.status === 401) {
+            setUploadNote("Saved locally — will sync to server once backend authentication is ready.");
+          } else if (res.status === 503) {
+            setUploadNote("Saved locally — backend is currently unavailable.");
+          } else {
+            setUploadNote(`Saved locally — server sync failed (${res.status}).`);
+          }
+        })
+        .catch(() => setUploadNote("Saved locally — could not reach the server."))
+        .finally(() => { setUploading(null); e.target.value = ""; });
+    };
+    reader.onerror = () => {
+      setUploadError("Could not read the file. Please try again.");
+      setUploading(null);
+      e.target.value = "";
+    };
+    reader.readAsDataURL(file);
   }
 
   function handleSave(e: React.FormEvent) {
@@ -283,7 +307,7 @@ export default function SettingsPage() {
                       </button>
                       <p className="text-xs text-gray-400 mt-0.5">JPG, PNG, GIF or WebP · Max 2MB</p>
                       {profile.photoUrl && (
-                        <button type="button" onClick={() => setProfile((p) => ({ ...p, photoUrl: "" }))} className="text-xs text-red-400 hover:underline mt-0.5 block">Remove photo</button>
+                        <button type="button" onClick={() => { lsClear("photo"); setProfile((p) => ({ ...p, photoUrl: "" })); }} className="text-xs text-red-400 hover:underline mt-0.5 block">Remove photo</button>
                       )}
                       <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "photo")} />
                     </div>
