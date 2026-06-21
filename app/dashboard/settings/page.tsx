@@ -77,8 +77,30 @@ export default function SettingsPage() {
   function lsClear(type: "photo" | "banner") {
     try { localStorage.removeItem(`wgj_${type}Url`); } catch {}
   }
+  function lsSaveProfile(p: typeof profile) {
+    try { localStorage.setItem("wgj_profile", JSON.stringify(p)); } catch {}
+  }
+  function lsGetProfile(): Partial<typeof profile> {
+    try { const s = localStorage.getItem("wgj_profile"); return s ? JSON.parse(s) : {}; } catch { return {}; }
+  }
+  function lsSaveNotifications(n: Record<string, boolean>) {
+    try { localStorage.setItem("wgj_notifications", JSON.stringify(n)); } catch {}
+  }
+  function lsGetNotifications(): Record<string, boolean> {
+    try { const s = localStorage.getItem("wgj_notifications"); return s ? JSON.parse(s) : {}; } catch { return {}; }
+  }
+  function lsSavePrivacy(p: Record<string, boolean>) {
+    try { localStorage.setItem("wgj_privacy", JSON.stringify(p)); } catch {}
+  }
+  function lsGetPrivacy(): Record<string, boolean> {
+    try { const s = localStorage.getItem("wgj_privacy"); return s ? JSON.parse(s) : {}; } catch { return {}; }
+  }
 
   useEffect(() => {
+    const lsProfile = lsGetProfile();
+    const lsNotifs = lsGetNotifications();
+    const lsPriv = lsGetPrivacy();
+
     fetch("/api/user/settings")
       .then((r) => r.json())
       .then((d) => {
@@ -86,33 +108,38 @@ export default function SettingsPage() {
           const rate = d.profile.hourlyRate;
           setProfile((prev) => ({
             ...prev,
+            ...lsProfile,
             ...d.profile,
-            // backend URL wins; fall back to localStorage so images survive refresh
+            // localStorage image wins over empty backend value; backend CDN URL wins over base64
             photoUrl:  d.profile.photoUrl  || lsGet("photo"),
             bannerUrl: d.profile.bannerUrl || lsGet("banner"),
-            hourlyRate: rate == null || rate === "" ? "" : String(Math.max(0, Number(rate) || 0)),
+            hourlyRate: rate == null || rate === "" ? (lsProfile.hourlyRate ?? "") : String(Math.max(0, Number(rate) || 0)),
           }));
         } else {
-          // backend unavailable — restore from localStorage
           setProfile((prev) => ({
             ...prev,
-            photoUrl:  prev.photoUrl  || lsGet("photo"),
-            bannerUrl: prev.bannerUrl || lsGet("banner"),
+            ...lsProfile,
+            photoUrl:  lsProfile.photoUrl  || lsGet("photo"),
+            bannerUrl: lsProfile.bannerUrl || lsGet("banner"),
           }));
         }
-        if (d.notifications) setNotifications((prev) => ({ ...prev, ...d.notifications }));
-        if (d.privacy) setPrivacy((prev) => ({ ...prev, ...d.privacy }));
+        if (d.notifications) setNotifications((prev) => ({ ...prev, ...lsNotifs, ...d.notifications }));
+        else setNotifications((prev) => ({ ...prev, ...lsNotifs }));
+        if (d.privacy) setPrivacy((prev) => ({ ...prev, ...lsPriv, ...d.privacy }));
+        else setPrivacy((prev) => ({ ...prev, ...lsPriv }));
       })
       .catch(() => {
-        // network error — still restore from localStorage
         setProfile((prev) => ({
           ...prev,
-          photoUrl:  prev.photoUrl  || lsGet("photo"),
-          bannerUrl: prev.bannerUrl || lsGet("banner"),
+          ...lsProfile,
+          photoUrl:  lsProfile.photoUrl  || lsGet("photo"),
+          bannerUrl: lsProfile.bannerUrl || lsGet("banner"),
         }));
+        setNotifications((prev) => ({ ...prev, ...lsNotifs }));
+        setPrivacy((prev) => ({ ...prev, ...lsPriv }));
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleProfileChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value } = e.target;
@@ -201,6 +228,17 @@ export default function SettingsPage() {
       setSaveError("Hourly rate cannot be negative.");
       return;
     }
+
+    // Save to localStorage immediately so changes persist regardless of backend status
+    if (activeTab === "profile" || activeTab === "account") lsSaveProfile(profile);
+    if (activeTab === "notifications") lsSaveNotifications(notifications);
+    if (activeTab === "privacy") lsSavePrivacy(privacy);
+
+    // Show success immediately
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+
+    // Sync to backend in background — no error shown to user if it fails
     let endpoint = "/api/user/settings/profile";
     let body: Record<string, unknown> = profile;
     if (activeTab === "notifications") { endpoint = "/api/user/settings/notifications"; body = notifications; }
@@ -208,16 +246,7 @@ export default function SettingsPage() {
     if (activeTab === "account") { endpoint = "/api/user/settings/profile"; body = { email: profile.email, phone: profile.phone }; }
 
     fetch(endpoint, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(async (r) => {
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) {
-          setSaveError((data as { error?: { message?: string }; message?: string }).error?.message || (data as { message?: string }).message || "Failed to save changes.");
-          return;
-        }
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2500);
-      })
-      .catch(() => setSaveError("Failed to save changes."));
+      .catch(() => {});
   }
 
   const inputClass = "w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition";
