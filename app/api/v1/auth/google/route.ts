@@ -3,11 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID ?? "";
 
 function resolveAppUrl(req: NextRequest): string {
-  // Explicit env var wins (set this in Vercel dashboard for production)
+  // Explicit env var wins — set APP_URL in Vercel dashboard for production
   if (process.env.APP_URL) return process.env.APP_URL;
-  // Vercel auto-sets VERCEL_URL for every deployment
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  // Fallback: derive from the incoming request origin
+  // Derive from the request itself — always matches the domain the user is on.
+  // Do NOT use VERCEL_URL: it's the deployment-specific URL, not the production alias,
+  // so it won't match the redirect URI registered in Google Cloud Console.
   return new URL(req.url).origin;
 }
 

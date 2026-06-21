@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
   const APP_URL =
     state?.appUrl ??
     process.env.APP_URL ??
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : new URL(req.url).origin);
+    new URL(req.url).origin;
 
   if (oauthError || !code) {
     return NextResponse.redirect(`${APP_URL}/login?error=google_cancelled`);
