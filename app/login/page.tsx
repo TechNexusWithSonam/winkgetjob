@@ -229,7 +229,7 @@ function LoginForm() {
               <hr className="flex-1 border-gray-200" />
             </div>
 
-            {/* Social buttons */}
+            {/* Social buttons... */}
             <div className="grid grid-cols-1 gap-3">
               <a
                 href={`/api/v1/auth/google?role=${role}${searchParams.get("redirect") ? `&redirect=${encodeURIComponent(searchParams.get("redirect")!)}` : ""}`}
