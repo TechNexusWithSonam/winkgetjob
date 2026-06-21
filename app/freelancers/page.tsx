@@ -263,6 +263,7 @@ function FreelancersContent() {
   const initialLocation = searchParams.get("location") || "";
   const initialAvailable = searchParams.get("available") === "true";
   const urlSearch = searchParams.get("search") || "";
+  const urlName = searchParams.get("name") || "";
 
   const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -276,6 +277,7 @@ function FreelancersContent() {
   const [sortBy, setSortBy] = useState<"rating" | "rate-low" | "rate-high" | "jobs">("rating");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
   const [searchInput, setSearchInput] = useState(urlSearch);
+  const [nameInput, setNameInput] = useState(urlName);
   const [locationFilter] = useState(initialLocation);
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
   const [hireTarget, setHireTarget] = useState<HireFreelancerInfo | null>(null);
@@ -287,9 +289,8 @@ function FreelancersContent() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    setSearchInput(urlSearch);
-  }, [urlSearch]);
+  useEffect(() => { setSearchInput(urlSearch); }, [urlSearch]);
+  useEffect(() => { setNameInput(urlName); }, [urlName]);
 
   function updateQueryParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -311,10 +312,20 @@ function FreelancersContent() {
     updateQueryParams({ search: null });
   }
 
+  function applyName(e?: React.FormEvent) {
+    e?.preventDefault();
+    updateQueryParams({ name: nameInput.trim() || null });
+  }
+  function clearName() {
+    setNameInput("");
+    updateQueryParams({ name: null });
+  }
+
   const fetchFreelancers = useCallback(() => {
     const params = new URLSearchParams();
     if (selectedCategories.length) params.set("category", selectedCategories.join(","));
     if (urlSearch) params.set("search", urlSearch);
+    if (urlName) params.set("name", urlName);
     if (locationFilter) params.set("location", locationFilter);
     if (selectedRate !== null) {
       params.set("rateMin", String(RATE_RANGES[selectedRate].min));
@@ -342,7 +353,7 @@ function FreelancersContent() {
         }
       })
       .finally(() => setLoading(false));
-  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, locationFilter]);
+  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, urlName, locationFilter]);
 
   useEffect(() => { fetchFreelancers(); }, [fetchFreelancers]);
 
@@ -354,7 +365,7 @@ function FreelancersContent() {
   }
 
   const activeFiltersCount =
-    selectedCategories.length + (selectedRate !== null ? 1 : 0) + selectedExperience.length + (availableOnly ? 1 : 0) + (urlSearch ? 1 : 0);
+    selectedCategories.length + (selectedRate !== null ? 1 : 0) + selectedExperience.length + (availableOnly ? 1 : 0) + (urlSearch ? 1 : 0) + (urlName ? 1 : 0);
 
   function clearAll() {
     setSelectedCategories([]);
@@ -362,6 +373,7 @@ function FreelancersContent() {
     setSelectedExperience([]);
     setAvailableOnly(false);
     setSearchInput("");
+    setNameInput("");
     router.push("/freelancers");
   }
 
@@ -384,8 +396,11 @@ function FreelancersContent() {
               <h1 className="text-3xl font-extrabold mb-1">{selectedCategories.length === 1 ? selectedCategories[0] : "Browse Freelancers"}</h1>
               <p className="text-slate-300 text-sm">
                 {loading ? "Loading..." : `${total} freelancers found`}
+                {urlName && !loading && (
+                  <span className="ml-2 text-slate-400">· name: &quot;{urlName}&quot;</span>
+                )}
                 {urlSearch && !loading && (
-                  <span className="ml-2 text-slate-400">· matching &quot;{urlSearch}&quot;</span>
+                  <span className="ml-2 text-slate-400">· skill: &quot;{urlSearch}&quot;</span>
                 )}
                 {activeFiltersCount > 0 && <span className="ml-2 text-slate-400">· {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied</span>}
               </p>
@@ -429,8 +444,34 @@ function FreelancersContent() {
                 )}
               </div>
 
-              {/* Search */}
+              {/* Search by Name */}
               <div className="px-5 py-4 border-b border-gray-50">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Freelancer Name</p>
+                <form onSubmit={applyName}>
+                  <div className="relative">
+                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <input
+                      type="text"
+                      value={nameInput}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      placeholder="e.g. Arjun Mehta"
+                      className="w-full pl-9 pr-9 py-2.5 text-sm text-gray-700 placeholder-gray-400 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-400 transition-colors"
+                    />
+                    {nameInput && (
+                      <button type="button" onClick={clearName} aria-label="Clear name"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+
+              {/* Search by Skill / Title */}
+              <div className="px-5 py-4 border-b border-gray-50">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Skill / Job Title</p>
                 <FreelancerSearchInput
                   value={searchInput}
                   onChange={setSearchInput}
@@ -573,6 +614,27 @@ function FreelancersContent() {
             </div>
             <div className="overflow-y-auto flex-1">
               <div className="px-5 py-4 border-b border-gray-50">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Freelancer Name</p>
+                <form onSubmit={(e) => { applyName(e); setShowMobileFilter(false); }}>
+                  <div className="relative">
+                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <input type="text" value={nameInput} onChange={(e) => setNameInput(e.target.value)}
+                      placeholder="e.g. Arjun Mehta"
+                      className="w-full pl-9 pr-9 py-2.5 text-sm text-gray-700 placeholder-gray-400 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-400 transition-colors"
+                    />
+                    {nameInput && (
+                      <button type="button" onClick={clearName}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+              <div className="px-5 py-4 border-b border-gray-50">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Skill / Job Title</p>
                 <FreelancerSearchInput
                   value={searchInput}
                   onChange={setSearchInput}
