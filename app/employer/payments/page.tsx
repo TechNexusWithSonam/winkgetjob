@@ -11,7 +11,7 @@ interface Transaction { id: string; description: string; amount: number; type: T
 const ESCROW_STATUS_STYLE: Record<EscrowStatus, string> = { Held: "bg-violet-100 text-violet-700", "Pending Release": "bg-amber-100 text-amber-700", Released: "bg-green-100 text-green-700", Disputed: "bg-red-100 text-red-600" };
 const TX_STYLE: Record<TxType, { badge: string; sign: string; color: string }> = { Funded: { badge: "bg-blue-100 text-blue-700", sign: "-", color: "text-blue-700" }, Released: { badge: "bg-green-100 text-green-700", sign: "-", color: "text-green-700" }, Refunded: { badge: "bg-slate-100 text-slate-600", sign: "+", color: "text-slate-700" }, Fee: { badge: "bg-red-100 text-red-600", sign: "-", color: "text-red-600" } };
 
-function fmt(n: number) { return "₹" + n.toLocaleString("en-IN"); }
+function fmt(n: number | undefined | null) { return "₹" + (n ?? 0).toLocaleString("en-IN"); }
 function ProgressBar({ pct }: { pct: number }) {
   const color = pct >= 80 ? "bg-green-500" : pct >= 50 ? "bg-blue-500" : "bg-amber-400";
   return <div className="flex items-center gap-3"><div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} /></div><span className="text-xs font-semibold text-slate-500 w-8 text-right">{pct}%</span></div>;
@@ -37,7 +37,8 @@ export default function PaymentsPage() {
     ]).then(([pay, tx]) => {
       const payData = pay.data ?? pay;
       setContracts(payData.contracts ?? pay.contracts ?? []);
-      setSummary(payData.summary ?? pay.summary ?? summary);
+      const raw = payData.summary ?? pay.summary ?? {};
+      setSummary({ totalEscrow: raw.totalEscrow ?? 0, pendingRelease: raw.pendingRelease ?? 0, heldCount: raw.heldCount ?? 0 });
       setTransactions(tx.data ?? []);
       setTotalReleased(tx.totalReleased ?? 0);
     }).catch(() => {}).finally(() => setLoading(false));
