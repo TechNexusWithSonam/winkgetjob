@@ -120,12 +120,12 @@ export async function GET() {
     if (profileRaw) {
       try {
         const profile = JSON.parse(profileRaw) as {
-          id?: string; fullName?: string; email?: string; role?: "seeker" | "employer";
+          id?: string; fullName?: string; email?: string; role?: "seeker" | "employer"; avatarUrl?: string | null;
         };
         if (profile.id && profile.fullName && profile.role) {
           return NextResponse.json({
             success: true,
-            user: buildUser(profile.id, profile.fullName, profile.email ?? "", profile.role),
+            user: buildUser(profile.id, profile.fullName, profile.email ?? "", profile.role, profile.avatarUrl),
           });
         }
       } catch {}
@@ -140,11 +140,12 @@ export async function GET() {
         fullName?: string;
         email?: string;
         role?: "seeker" | "employer";
+        avatarUrl?: string | null;
       };
       if (profile.id && profile.fullName && profile.role) {
         return NextResponse.json({
           success: true,
-          user: buildUser(profile.id, profile.fullName, profile.email ?? "", profile.role),
+          user: buildUser(profile.id, profile.fullName, profile.email ?? "", profile.role, profile.avatarUrl),
         });
       }
     } catch {

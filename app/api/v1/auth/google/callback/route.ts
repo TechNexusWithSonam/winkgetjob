@@ -40,6 +40,7 @@ function setAuthCookies(
     role: "seeker" | "employer";
     fullName: string;
     email: string;
+    avatarUrl?: string;
   },
 ) {
   const cookieOpts = { httpOnly: true, secure: SECURE, sameSite: "lax" as const, maxAge: 3600, path: "/" };
@@ -53,7 +54,7 @@ function setAuthCookies(
   response.cookies.set("user-session", `${sessionPrefix}:${opts.userId}`, cookieOpts);
   response.cookies.set(
     "user-profile",
-    JSON.stringify({ id: opts.userId, fullName: opts.fullName, email: opts.email, role: opts.role }),
+    JSON.stringify({ id: opts.userId, fullName: opts.fullName, email: opts.email, role: opts.role, avatarUrl: opts.avatarUrl ?? null }),
     cookieOpts,
   );
 }
@@ -139,8 +140,9 @@ export async function GET(req: NextRequest) {
       // use || so empty-string values from backend still fall through to Google's data
       const fullName = ((user.name || user.fullName) as string) || googleUser.name;
       const userEmail = (user.email as string) || googleUser.email;
+      const avatarUrl = ((user.picture || user.avatarUrl || user.logoUrl) as string) || googleUser.picture || "";
       const response = NextResponse.redirect(`${APP_URL}${destination}`);
-      setAuthCookies(response, { jwt, refreshToken: refreshToken || undefined, userId, role, fullName, email: userEmail });
+      setAuthCookies(response, { jwt, refreshToken: refreshToken || undefined, userId, role, fullName, email: userEmail, avatarUrl });
       return response;
     }
   } catch {
@@ -155,6 +157,7 @@ export async function GET(req: NextRequest) {
     role,
     fullName: googleUser.name,
     email: googleUser.email,
+    avatarUrl: googleUser.picture ?? "",
   });
   return response;
 }
