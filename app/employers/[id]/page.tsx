@@ -355,7 +355,7 @@ export default function PublicEmployerProfilePage() {
           <div className="px-6 pb-6">
             {/* Logo row — logo overlaps banner with negative margin; button sits in content area */}
             <div className="flex items-start justify-between mb-5">
-              <div className="w-24 h-24 rounded-2xl border-4 border-white shadow-lg shrink-0 overflow-hidden -mt-12">
+              <div className="relative z-10 w-24 h-24 rounded-2xl border-4 border-white shadow-lg shrink-0 overflow-hidden -mt-12">
                 <ProfileAvatar
                   avatarUrl={employer.avatarUrl}
                   initials={employer.initials}
