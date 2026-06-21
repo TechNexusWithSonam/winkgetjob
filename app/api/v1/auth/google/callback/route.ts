@@ -65,16 +65,17 @@ export async function GET(req: NextRequest) {
   const stateRaw = searchParams.get("state") ?? "";
   const oauthError = searchParams.get("error");
 
-  if (oauthError || !code) {
-    return NextResponse.redirect(`${APP_URL}/login?error=google_cancelled`);
-  }
-
+  // Resolve base URL before any early returns so it's always in scope.
+  // Priority: appUrl stored in state → APP_URL env var → VERCEL_URL → request origin.
   const state = parseState(stateRaw);
-  // Derive APP_URL: state.appUrl (set at initiation) → env var → request origin
   const APP_URL =
     state?.appUrl ??
     process.env.APP_URL ??
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : new URL(req.url).origin);
+
+  if (oauthError || !code) {
+    return NextResponse.redirect(`${APP_URL}/login?error=google_cancelled`);
+  }
 
   if (!state) {
     return NextResponse.redirect(`${APP_URL}/login?error=invalid_state`);
