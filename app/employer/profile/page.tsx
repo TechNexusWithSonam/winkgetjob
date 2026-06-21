@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 
 interface CompanyProfile {
@@ -493,10 +493,14 @@ function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; c
 
 export default function EmployerProfilePage() {
   const [company, setCompany] = useState<CompanyProfile>(DEFAULT_COMPANY);
+  const [logoUrl, setLogoUrl] = useState("");
+  const [bannerUrl, setBannerUrl] = useState("");
   const [activeTab, setActiveTab] = useState<"jobs" | "reviews">("jobs");
   const [followed, setFollowed] = useState(false);
   const [postLikes, setPostLikes] = useState<Record<number, boolean>>({});
   const [showEdit, setShowEdit] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const bannerInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     fetch("/api/employer/profile")
@@ -505,9 +509,27 @@ export default function EmployerProfilePage() {
         if (d.company) {
           setCompany({ ...d.company, services: d.services ?? [] });
         }
+        if (d.logoUrl) setLogoUrl(d.logoUrl);
+        if (d.bannerUrl) setBannerUrl(d.bannerUrl);
       })
       .catch(() => {});
   }, []);
+
+  function handleFileUpload(file: File, type: "logo" | "banner") {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const dataUrl = e.target?.result as string;
+      const endpoint = type === "logo" ? "/api/employer/settings/logo" : "/api/employer/settings/banner";
+      await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl }),
+      }).catch(() => {});
+      if (type === "logo") setLogoUrl(dataUrl);
+      else setBannerUrl(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  }
 
   function toggleLike(id: number) {
     setPostLikes((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -558,17 +580,23 @@ export default function EmployerProfilePage() {
 
         {/* Banner */}
         <div className="h-44 bg-gradient-to-r from-slate-800 via-slate-700 to-indigo-900 relative overflow-hidden">
-          <div
-            className="absolute inset-0 opacity-[0.07]"
-            style={{
-              backgroundImage:
-                "linear-gradient(45deg,white 25%,transparent 25%),linear-gradient(-45deg,white 25%,transparent 25%),linear-gradient(45deg,transparent 75%,white 75%),linear-gradient(-45deg,transparent 75%,white 75%)",
-              backgroundSize: "20px 20px",
-              backgroundPosition: "0 0,0 10px,10px -10px,-10px 0px",
-            }}
+          {bannerUrl ? (
+            <img src={bannerUrl} alt="Banner" className="absolute inset-0 w-full h-full object-cover" />
+          ) : (
+            <div
+              className="absolute inset-0 opacity-[0.07]"
+              style={{
+                backgroundImage:
+                  "linear-gradient(45deg,white 25%,transparent 25%),linear-gradient(-45deg,white 25%,transparent 25%),linear-gradient(45deg,transparent 75%,white 75%),linear-gradient(-45deg,transparent 75%,white 75%)",
+                backgroundSize: "20px 20px",
+                backgroundPosition: "0 0,0 10px,10px -10px,-10px 0px",
+              }}
+            />
+          )}
+          <input ref={bannerInputRef} type="file" accept="image/*" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f, "banner"); e.target.value = ""; }}
           />
-          {/* edit cover */}
-          <button className="absolute top-3 right-3 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5">
+          <button onClick={() => bannerInputRef.current?.click()} className="absolute top-3 right-3 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
             </svg>
@@ -582,10 +610,17 @@ export default function EmployerProfilePage() {
 
             {/* Logo */}
             <div className="relative shrink-0">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg ring-4 ring-white">
-                {company.initials}
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg ring-4 ring-white overflow-hidden">
+                {logoUrl ? (
+                  <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
+                ) : (
+                  company.initials
+                )}
               </div>
-              <button className="absolute -bottom-1 -right-1 w-6 h-6 bg-white border border-slate-200 rounded-full shadow flex items-center justify-center hover:bg-slate-50 transition-colors">
+              <input ref={logoInputRef} type="file" accept="image/*" className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f, "logo"); e.target.value = ""; }}
+              />
+              <button onClick={() => logoInputRef.current?.click()} className="absolute -bottom-1 -right-1 w-6 h-6 bg-white border border-slate-200 rounded-full shadow flex items-center justify-center hover:bg-slate-50 transition-colors">
                 <svg className="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                 </svg>
