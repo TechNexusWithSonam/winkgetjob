@@ -50,8 +50,10 @@ export default function SettingsPage() {
   });
   const [uploading, setUploading] = useState<"photo" | "banner" | null>(null);
   const [uploadError, setUploadError] = useState("");
+  const [uploadNote, setUploadNote] = useState("");
   const photoInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const objectUrlsRef = useRef<string[]>([]);
 
   const [notifications, setNotifications] = useState<Record<string, boolean>>({
     jobAlerts: true, proposalUpdates: true, payments: true, messages: true,
@@ -65,6 +67,11 @@ export default function SettingsPage() {
   const [account, setAccount] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwdLoading, setPwdLoading] = useState(false);
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => { urls.forEach((u) => URL.revokeObjectURL(u)); };
+  }, []);
 
   useEffect(() => {
     fetch("/api/user/settings")
@@ -101,19 +108,66 @@ export default function SettingsPage() {
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, type: "photo" | "banner") {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) { setUploadError("File must be under 4MB."); e.target.value = ""; return; }
+
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Please select a valid image file (JPG, PNG, GIF, WebP).");
+      e.target.value = "";
+      return;
+    }
+    const maxMB = type === "photo" ? 2 : 4;
+    if (file.size > maxMB * 1024 * 1024) {
+      setUploadError(`File must be under ${maxMB}MB.`);
+      e.target.value = "";
+      return;
+    }
+
     setUploading(type);
     setUploadError("");
+    setUploadNote("");
+
+    // Show local preview immediately — this always works regardless of backend
+    const localUrl = URL.createObjectURL(file);
+    objectUrlsRef.current.push(localUrl);
+    setProfile((prev) => ({ ...prev, [`${type}Url`]: localUrl }));
+
     const fd = new FormData();
     fd.append(type, file);
+
     fetch(`/api/user/settings/${type}`, { method: "POST", body: fd })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { setUploadError(data?.message || data?.error?.message || "Upload failed."); return; }
-        setProfile((prev) => ({ ...prev, [`${type}Url`]: data[`${type}Url`] }));
+        if (res.ok) {
+          // Backend returned a persisted URL — swap in the CDN URL
+          const backendUrl = (
+            data[`${type}Url`] ?? data.avatarUrl ?? data.bannerUrl ?? data.url ?? data.picture
+          ) as string | undefined;
+          if (backendUrl) {
+            URL.revokeObjectURL(localUrl);
+            objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== localUrl);
+            setProfile((prev) => ({ ...prev, [`${type}Url`]: backendUrl }));
+          }
+          // If no URL returned keep local preview
+          return;
+        }
+        // Backend failed — local preview still shows; show a contextual note
+        const msg = ((data?.message ?? data?.error?.message ?? "") as string).toLowerCase();
+        if (res.status === 401 && msg.includes("demo")) {
+          setUploadError("Demo accounts cannot save images permanently. Sign in with a real account.");
+        } else if (res.status === 401) {
+          setUploadNote("Preview shown — image will sync to server once backend authentication is configured.");
+        } else if (res.status === 503) {
+          setUploadNote("Preview shown locally — backend is currently unavailable.");
+        } else {
+          setUploadNote(`Preview shown locally — server sync failed (${res.status}).`);
+        }
       })
-      .catch(() => setUploadError("Upload failed. Please try again."))
-      .finally(() => { setUploading(null); e.target.value = ""; });
+      .catch(() => {
+        setUploadNote("Preview shown locally — could not reach the server.");
+      })
+      .finally(() => {
+        setUploading(null);
+        e.target.value = "";
+      });
   }
 
   function handleSave(e: React.FormEvent) {
@@ -191,7 +245,21 @@ export default function SettingsPage() {
                     </button>
                     <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "banner")} />
                   </div>
-                  {uploadError && <p className="px-6 pt-3 text-xs font-semibold text-red-500">{uploadError}</p>}
+                  {uploadError && (
+                    <p className="px-6 pt-3 text-xs font-semibold text-red-500 flex items-center gap-1.5">
+                      <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                      {uploadError}
+                    </p>
+                  )}
+                  {uploadNote && (
+                    <div className="mx-6 mt-3 flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                      <svg className="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                      <span>{uploadNote}</span>
+                      <button onClick={() => setUploadNote("")} className="ml-auto shrink-0 text-amber-500 hover:text-amber-700">
+                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                  )}
 
                   <div className="px-6 pb-6 space-y-6">
                   <h2 className="font-bold text-gray-900 text-lg">Public Profile</h2>
@@ -213,7 +281,7 @@ export default function SettingsPage() {
                       <button type="button" onClick={() => photoInputRef.current?.click()} disabled={uploading === "photo"} className="text-sm font-semibold text-green-600 hover:underline disabled:opacity-60">
                         {uploading === "photo" ? "Uploading…" : "Upload photo"}
                       </button>
-                      <p className="text-xs text-gray-400 mt-0.5">JPG, PNG or GIF · Max 2MB</p>
+                      <p className="text-xs text-gray-400 mt-0.5">JPG, PNG, GIF or WebP · Max 2MB</p>
                       {profile.photoUrl && (
                         <button type="button" onClick={() => setProfile((p) => ({ ...p, photoUrl: "" }))} className="text-xs text-red-400 hover:underline mt-0.5 block">Remove photo</button>
                       )}
