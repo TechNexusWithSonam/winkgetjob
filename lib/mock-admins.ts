@@ -85,7 +85,7 @@ export const MOCK_ADMINS: MockAdmin[] = [
     password: "Admin@123",
   },
   {
-    id: "a3",
+    id: "a4",
     name: "Divya Menon",
     email: "divya.menon@winkgetjob.com",
     role: "Moderator",
@@ -94,9 +94,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 512,
     created_at: "2024-01-10T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Moderator"],
+    password: "Admin@123",
   },
   {
-    id: "a4",
+    id: "a5",
     name: "Arjun Mehta",
     email: "arjun.mehta@winkgetjob.com",
     role: "Finance",
@@ -105,9 +106,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 389,
     created_at: "2024-02-20T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Finance"],
+    password: "Admin@123",
   },
   {
-    id: "a5",
+    id: "a6",
     name: "Preethi Nair",
     email: "preethi.nair@winkgetjob.com",
     role: "Moderator",
@@ -116,9 +118,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 271,
     created_at: "2024-04-05T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Moderator"],
+    password: "Admin@123",
   },
   {
-    id: "a6",
+    id: "a7",
     name: "Vikram Chauhan",
     email: "vikram.chauhan@winkgetjob.com",
     role: "Admin",
@@ -127,9 +130,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 156,
     created_at: "2024-03-18T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Admin"],
+    password: "Admin@123",
   },
   {
-    id: "a7",
+    id: "a8",
     name: "Kavya Reddy",
     email: "kavya.reddy@winkgetjob.com",
     role: "Finance",
@@ -138,6 +142,7 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 0,
     created_at: "2024-06-01T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Finance"],
+    password: "Admin@123",
   },
 ];
 
