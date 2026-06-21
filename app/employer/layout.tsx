@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import { EmployerShortlistProvider } from "@/lib/hooks/useEmployerShortlist";
 
 interface NavBadges {
   myJobs: number;
@@ -98,6 +99,7 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
   }, []);
 
   return (
+    <EmployerShortlistProvider>
     <div className="flex min-h-screen bg-slate-50 font-sans">
       {open && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setOpen(false)} />}
 
@@ -221,5 +223,6 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
         </footer>
       </div>
     </div>
+    </EmployerShortlistProvider>
   );
 }
