@@ -55,21 +55,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, applications: 0, proposals: 0, reviews: 0, workTracking: 0, messages: 0 });
   const [userName, setUserName] = useState("Rahul Sharma");
   const [userTitle, setUserTitle] = useState("React Developer");
+  const [userPhoto, setUserPhoto] = useState("");
+
+  function lsGetPhoto() {
+    try { return localStorage.getItem("wgj_photoUrl") ?? ""; } catch { return ""; }
+  }
 
   useEffect(() => {
     fetch("/api/user/dashboard")
       .then((r) => r.json())
-      .then((d) => {
-        if (d.navBadges) setBadges(d.navBadges);
-      })
+      .then((d) => { if (d.navBadges) setBadges(d.navBadges); })
       .catch(() => {});
-    fetch("/api/user/settings")
-      .then((r) => r.json())
+
+    // Load name, title, and photo — fall back to localStorage for photo
+    fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
+      .then((r) => r.ok ? r.json() : null)
       .then((d) => {
-        if (d.profile?.fullName) setUserName(d.profile.fullName);
-        if (d.profile?.title) setUserTitle(d.profile.title);
+        if (d?.user?.fullName) setUserName(d.user.fullName);
+        if (d?.user?.avatarUrl) { setUserPhoto(d.user.avatarUrl); return; }
+        // avatarUrl not in session — try settings endpoint
+        return fetch("/api/user/settings")
+          .then((r) => r.json())
+          .then((s) => {
+            if (s.profile?.fullName) setUserName(s.profile.fullName);
+            if (s.profile?.title) setUserTitle(s.profile.title);
+            setUserPhoto(s.profile?.photoUrl || lsGetPhoto());
+          })
+          .catch(() => { setUserPhoto(lsGetPhoto()); });
       })
-      .catch(() => {});
+      .catch(() => { setUserPhoto(lsGetPhoto()); });
   }, []);
 
   const initials = userName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -114,8 +128,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="px-3 pb-4 pt-3 border-t border-gray-100 shrink-0">
           <Link href="/dashboard/profile" onClick={() => setSidebarOpen(false)}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${pathname === "/dashboard/profile" ? "bg-green-50" : "hover:bg-gray-50"}`}>
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm">
-              {initials}
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm overflow-hidden">
+              {userPhoto
+                ? <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
+                : initials}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
@@ -170,8 +186,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </button>
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-              {initials}
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow-sm overflow-hidden">
+              {userPhoto
+                ? <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
+                : initials}
             </div>
           </div>
         </header>
