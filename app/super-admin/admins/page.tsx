@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 
-type Role = "Super Admin" | "Admin" | "Moderator" | "Finance";
+type Role = "Super Admin" | "Admin";
 type Status = "Active" | "Inactive" | "Suspended";
 
 interface Admin {
@@ -18,7 +18,7 @@ interface Admin {
   password?: string;
 }
 
-const roleColor: Record<Role, string> = {
+const roleColor: Record<string, string> = {
   "Super Admin": "bg-violet-100 text-violet-700",
   "Admin": "bg-blue-100 text-blue-700",
   "Moderator": "bg-amber-100 text-amber-700",
@@ -123,11 +123,11 @@ export default function AdminsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // create form
-  const [newAdmin, setNewAdmin] = useState({ name: "", email: "", role: "Moderator" as Role, password: "" });
+  const [newAdmin, setNewAdmin] = useState({ name: "", email: "", role: "Admin" as Role, password: "" });
   const [createdPassword, setCreatedPassword] = useState<string | null>(null);
 
   // edit form
-  const [editForm, setEditForm] = useState({ name: "", email: "", role: "Moderator" as Role, password: "" });
+  const [editForm, setEditForm] = useState({ name: "", email: "", role: "Admin" as Role, password: "" });
 
   const loadData = useCallback(() => {
     setLoading(true);
@@ -174,7 +174,7 @@ export default function AdminsPage() {
         const created = await res.json();
         setAdmins((prev) => [created, ...prev]);
         setCreatedPassword(newAdmin.password);
-        setNewAdmin({ name: "", email: "", role: "Moderator", password: "" });
+        setNewAdmin({ name: "", email: "", role: "Admin", password: "" });
         setModal(null);
       }
     } finally {
@@ -219,7 +219,7 @@ export default function AdminsPage() {
           <p className="text-sm text-slate-400 mt-0.5">Manage admin roles, permissions, and access</p>
         </div>
         <button
-          onClick={() => { setNewAdmin({ name: "", email: "", role: "Moderator", password: "" }); setModal({ type: "create" }); }}
+          onClick={() => { setNewAdmin({ name: "", email: "", role: "Admin", password: "" }); setModal({ type: "create" }); }}
           className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors shadow-sm"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -392,15 +392,7 @@ export default function AdminsPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Role</label>
-                    <select
-                      className={inputCls}
-                      value={newAdmin.role}
-                      onChange={(e) => setNewAdmin((p) => ({ ...p, role: e.target.value as Role }))}
-                    >
-                      {(["Admin", "Moderator", "Finance"] as Role[]).map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
+                    <div className={`${inputCls} bg-slate-50 text-slate-500 cursor-not-allowed`}>Admin</div>
                   </div>
                   <PasswordField
                     label="Password"
@@ -460,16 +452,9 @@ export default function AdminsPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Role</label>
-                    <select
-                      className={inputCls}
-                      value={editForm.role}
-                      disabled={modal.admin.role === "Super Admin"}
-                      onChange={(e) => setEditForm((p) => ({ ...p, role: e.target.value as Role }))}
-                    >
-                      {(["Admin", "Moderator", "Finance", ...(modal.admin.role === "Super Admin" ? ["Super Admin"] : [])] as Role[]).map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
+                    <div className={`${inputCls} bg-slate-50 text-slate-500 cursor-not-allowed`}>
+                      {modal.admin.role === "Super Admin" ? "Super Admin" : "Admin"}
+                    </div>
                     {modal.admin.role === "Super Admin" && (
                       <p className="text-xs text-slate-400 mt-1">Super Admin role cannot be changed.</p>
                     )}
