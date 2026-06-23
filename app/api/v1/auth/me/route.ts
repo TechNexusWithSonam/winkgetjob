@@ -87,6 +87,7 @@ function withProfileCookie(user: ReturnType<typeof buildUser>) {
       fullName: user.fullName,
       email: user.email,
       role: user.role,
+      avatarUrl: user.avatarUrl ?? null,
     }),
     COOKIE_OPTS,
   );

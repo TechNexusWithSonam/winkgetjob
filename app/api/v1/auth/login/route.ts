@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
       role: "seeker" | "employer";
       fullName: string;
       email: string;
+      avatarUrl?: string | null;
     },
   ) {
     const tokenCookie = opts.role === "employer" ? "employer-token" : "user-token";
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
         fullName: opts.fullName,
         email: opts.email,
         role: opts.role,
+        avatarUrl: opts.avatarUrl ?? null,
       }),
       cookieOpts,
     );
@@ -94,6 +96,7 @@ export async function POST(req: NextRequest) {
       role,
       fullName,
       email: userEmail,
+      avatarUrl: (user.avatarUrl ?? user.logoUrl ?? null) as string | null,
     });
     return response;
   }
