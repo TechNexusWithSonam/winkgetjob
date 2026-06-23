@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 type AppStatus = "Pending" | "Shortlisted" | "Accepted" | "Rejected";
@@ -170,6 +171,7 @@ function ApplicationsContent() {
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-4 pt-4 border-t border-slate-100">
                     <span className="text-xs text-slate-400">{app.submittedAt}</span>
                     <div className="flex flex-wrap gap-2 sm:ml-auto">
+                      <Link href={`/employer/applications/${app.id}`} className="text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors">View Details</Link>
                       {app.status === "Pending" && (
                         <>
                           <button onClick={() => updateStatus(app.id, "Shortlisted")} className="text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition-colors">Shortlist</button>
