@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 
 interface Message {
   id: string;
@@ -26,7 +27,10 @@ function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
 }
 
-export default function MessagesPage() {
+function MessagesContent() {
+  const searchParams = useSearchParams();
+  const conversationParam = searchParams.get("conversation");
+
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeMessages, setActiveMessages] = useState<Message[]>([]);
@@ -41,11 +45,18 @@ export default function MessagesPage() {
       .then((d) => {
         const convs: Conversation[] = d.data ?? [];
         setConversations(convs);
-        if (convs.length > 0) loadConversation(convs[0].id, convs);
+        const target = conversationParam
+          ? convs.find((c) => c.id === conversationParam) ?? convs[0]
+          : convs[0];
+        if (target) {
+          loadConversation(target.id, convs);
+          if (conversationParam) setMobileView("chat");
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationParam]);
 
   function loadConversation(id: string, base?: Conversation[]) {
     setChatLoading(true);
@@ -211,5 +222,13 @@ export default function MessagesPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function MessagesPage() {
+  return (
+    <Suspense>
+      <MessagesContent />
+    </Suspense>
   );
 }
