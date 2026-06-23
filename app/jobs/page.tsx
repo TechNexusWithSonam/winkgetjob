@@ -7,6 +7,8 @@ import JobApplyActions from "../components/JobApplyActions";
 import ListPagination from "../components/ListPagination";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
 import { formatSalaryRange } from "@/lib/formatBudget";
+import ProfileAvatar from "../components/ProfileAvatar";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 const PAGE_SIZE = 4;
 
@@ -34,6 +36,7 @@ interface Job {
   duration: string;
   initials: string;
   avatarColor: string;
+  companyLogoUrl?: string | null;
   isVerified?: boolean;
   isFeatured?: boolean;
 }
@@ -149,7 +152,13 @@ function JobCard({
       )}
       <div className="relative z-[1] p-5 pointer-events-none">
         <div className="flex gap-4">
-          <div className={`w-12 h-12 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm`}>{job.initials}</div>
+          <ProfileAvatar
+            avatarUrl={job.companyLogoUrl}
+            initials={job.initials}
+            avatarColor={job.avatarColor}
+            className="w-12 h-12 rounded-xl shrink-0 shadow-sm"
+            textClassName="text-sm font-bold"
+          />
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-3 mb-1">
               <div className="min-w-0">
@@ -300,10 +309,11 @@ export default function JobsPage() {
       .then((res) => {
         if (res.success) {
           setJobs(
-            res.data.map((j: Job & { avatarColor?: string; postedAt?: string }) => ({
+            res.data.map((j: Job & { avatarColor?: string; postedAt?: string; companyLogoUrl?: string | null }) => ({
               ...j,
               id: String(j.id),
               avatarColor: resolveAvatarClass(j.avatarColor || ""),
+              companyLogoUrl: j.companyLogoUrl ? resolveMediaUrl(j.companyLogoUrl) : null,
               postedAt: formatPostedAt(String(j.postedAt || "")),
             })),
           );

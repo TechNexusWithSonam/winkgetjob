@@ -9,6 +9,8 @@ import { formatBudgetRange } from "@/lib/formatBudget";
 import JobApplyActions from "../../components/JobApplyActions";
 import AutoScrollCarousel from "../../components/AutoScrollCarousel";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+import ProfileAvatar from "../../components/ProfileAvatar";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
@@ -19,6 +21,7 @@ interface EmployerSummary {
   name: string;
   initials: string;
   avatarColor: string;
+  logoUrl?: string | null;
   avgRating: number;
   totalReviews: number;
   totalJobsPosted: number;
@@ -59,6 +62,7 @@ interface Job {
   duration: string;
   initials: string;
   avatarColor: string;
+  companyLogoUrl?: string | null;
   isVerified?: boolean;
   isFeatured?: boolean;
   applicants: number;
@@ -77,6 +81,7 @@ interface RelatedJob {
   skills: string[];
   initials: string;
   avatarColor: string;
+  companyLogoUrl?: string | null;
   location?: string;
 }
 
@@ -146,6 +151,9 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
     duration: String(raw.duration || "Not specified"),
     initials: String(raw.initials || employer.initials || "??"),
     avatarColor: resolveAvatarClass(avatarKey),
+    companyLogoUrl: resolveMediaUrl(
+      (raw.companyLogoUrl as string) || (employer.logoUrl as string) || null,
+    ) || null,
     isVerified: Boolean(raw.isVerified ?? employer.isVerified),
     isFeatured: Boolean(raw.isFeatured),
     applicants: Number(raw.applicants) || 0,
@@ -157,6 +165,7 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
           name: company,
           initials: String(raw.initials || employer.initials || "??"),
           avatarColor: resolveAvatarClass(avatarKey),
+          logoUrl: resolveMediaUrl((employer.logoUrl as string) || (raw.companyLogoUrl as string) || null) || null,
           avgRating: Number(raw.rating ?? employer.avgRating) || 0,
           totalReviews: Number(raw.reviewCount ?? employer.totalReviews) || 0,
           totalJobsPosted: Number(employer.totalJobsPosted) || 0,
@@ -196,6 +205,7 @@ function mapRelatedFromApi(raw: Record<string, unknown>): RelatedJob {
     skills: Array.isArray(raw.skills) ? (raw.skills as string[]) : [],
     initials: String(raw.initials || "??"),
     avatarColor: resolveAvatarClass(String(raw.avatarColor || "blue")),
+    companyLogoUrl: resolveMediaUrl((raw.companyLogoUrl as string) || null) || null,
     location: String(raw.location || ""),
   };
 }
@@ -309,9 +319,13 @@ function RelatedJobCard({
       />
       <div className="relative z-[1] pointer-events-none min-w-0">
         <div className="flex items-start gap-3">
-          <div className={`w-11 h-11 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
-            {job.initials}
-          </div>
+          <ProfileAvatar
+            avatarUrl={job.companyLogoUrl}
+            initials={job.initials}
+            avatarColor={job.avatarColor}
+            className="w-11 h-11 rounded-xl shrink-0"
+            textClassName="text-xs font-bold"
+          />
           <div className="flex-1 min-w-0">
             <h3 className="text-sm font-semibold text-gray-900 group-hover:text-green-700 line-clamp-2 leading-snug">{job.title}</h3>
             <p className="text-xs text-gray-500 mt-0.5 truncate">{job.company}</p>
@@ -496,9 +510,13 @@ export default function JobDetailPage() {
                 </span>
               )}
               <div className="flex items-start gap-3 sm:gap-4">
-                <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm sm:text-base shrink-0`}>
-                  {job.initials}
-                </div>
+                <ProfileAvatar
+                  avatarUrl={job.companyLogoUrl}
+                  initials={job.initials}
+                  avatarColor={job.avatarColor}
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl shrink-0"
+                  textClassName="text-sm sm:text-base font-bold"
+                />
                 <div className="flex-1 min-w-0">
                   <h1 className="text-lg sm:text-xl font-extrabold text-gray-900 leading-snug break-words">{job.title}</h1>
                   <div className="flex items-center gap-x-2.5 gap-y-1 mt-1.5 flex-wrap">
@@ -753,9 +771,13 @@ export default function JobDetailPage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h3 className="font-bold text-gray-900 text-sm mb-4">About the Employer</h3>
               <div className="flex items-center gap-3 mb-4">
-                <div className={`w-12 h-12 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
-                  {job.initials}
-                </div>
+                <ProfileAvatar
+                  avatarUrl={job.employer?.logoUrl ?? job.companyLogoUrl}
+                  initials={job.employer?.initials ?? job.initials}
+                  avatarColor={job.employer?.avatarColor ?? job.avatarColor}
+                  className="w-12 h-12 rounded-xl shrink-0"
+                  textClassName="text-sm font-bold"
+                />
                 <div>
                   <p className="font-semibold text-gray-900 text-sm">{job.company}</p>
                   {job.isVerified && (

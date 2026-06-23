@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { useMessagesUnreadBadge } from "@/lib/messages/useMessagesUnreadBadge";
 import NotificationBell from "@/app/components/NotificationBell";
+import ProfileAvatar from "@/app/components/ProfileAvatar";
 
 interface NavBadges {
   myJobs: number;
@@ -87,6 +88,8 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
   const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, proposals: 0, applications: 0, messages: 0, reviews: 0, shortlist: 0 });
   const [companyName, setCompanyName] = useState("");
   const [companyPlan, setCompanyPlan] = useState("Business Plan");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarClass, setAvatarClass] = useState("bg-gradient-to-br from-blue-500 to-indigo-600");
   const initials = companyInitials(companyName || "Company");
 
   const setMessagesBadge = useCallback((count: number) => {
@@ -107,30 +110,45 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
       .catch(() => {});
 
     async function loadCompany() {
+      let loadedAvatar: string | null = null;
+
+      try {
+        const meRes = await fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" });
+        if (meRes.ok) {
+          const me = await meRes.json();
+          if (me.user?.fullName) setCompanyName(me.user.fullName);
+          if (me.user?.avatarUrl) loadedAvatar = me.user.avatarUrl;
+          if (me.user?.avatarClass) setAvatarClass(me.user.avatarClass);
+        }
+      } catch { /* try settings next */ }
+
       try {
         const settingsRes = await fetch("/api/employer/settings", { credentials: "include", cache: "no-store" });
         if (settingsRes.ok) {
           const d = await settingsRes.json();
-          if (d.company?.name) {
-            setCompanyName(d.company.name);
-            if (d.billing?.planName) setCompanyPlan(d.billing.planName);
-            return;
-          }
+          if (d.company?.name) setCompanyName(d.company.name);
+          if (d.billing?.planName) setCompanyPlan(d.billing.planName);
+          if (!loadedAvatar && d.company?.logoUrl) loadedAvatar = d.company.logoUrl;
         }
       } catch { /* try profile next */ }
 
-      try {
-        const profileRes = await fetch("/api/employer/profile", { credentials: "include", cache: "no-store" });
-        if (profileRes.ok) {
-          const d = await profileRes.json();
-          const name = d.company?.name ?? d.data?.name;
-          if (name) setCompanyName(String(name));
-        }
-      } catch { /* ignore */ }
+      if (!loadedAvatar) {
+        try {
+          const profileRes = await fetch("/api/employer/profile", { credentials: "include", cache: "no-store" });
+          if (profileRes.ok) {
+            const d = await profileRes.json();
+            const name = d.company?.name ?? d.data?.name;
+            if (name) setCompanyName(String(name));
+            loadedAvatar = d.data?.avatarUrl ?? d.data?.logoUrl ?? d.company?.logoUrl ?? null;
+          }
+        } catch { /* ignore */ }
+      }
+
+      setAvatarUrl(loadedAvatar);
     }
 
     loadCompany();
-  }, []);
+  }, [pathname]);
 
   return (
     <div className="flex min-h-screen bg-slate-50 font-sans">
@@ -196,9 +214,13 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
         <div className="px-3 pb-4 pt-3 border-t border-slate-800 shrink-0">
           <Link href="/employer/profile" onClick={() => setOpen(false)}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${pathname === "/employer/profile" ? "bg-slate-800" : "hover:bg-slate-800/60"}`}>
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-              {initials}
-            </div>
+            <ProfileAvatar
+              avatarUrl={avatarUrl}
+              initials={initials}
+              avatarColor={avatarClass}
+              className="w-9 h-9 rounded-xl shrink-0"
+              textClassName="text-sm font-bold"
+            />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-slate-200 truncate">{companyName}</p>
               <p className="text-xs text-slate-500 truncate">{companyPlan}</p>
@@ -246,9 +268,13 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
               className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 transition-colors min-w-0"
               title={companyName || "Company profile"}
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm shrink-0">
-                {initials}
-              </div>
+              <ProfileAvatar
+                avatarUrl={avatarUrl}
+                initials={initials}
+                avatarColor={avatarClass}
+                className="w-9 h-9 rounded-xl shadow-sm shrink-0"
+                textClassName="text-sm font-bold"
+              />
               <div className="hidden sm:block min-w-0 text-left max-w-[160px] lg:max-w-[220px]">
                 <p className="text-sm font-semibold text-slate-800 truncate leading-tight">
                   {companyName || "Your Company"}

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { EmployerPlan, PaymentMethod, EmployerInvoice } from "@/lib/employer/data";
 import { isValidFoundedYear, isValidPhoneInput, normalizePhoneInput, normalizeFoundedYear, foundedYearToDateInput, dateInputToFoundedYear } from "@/lib/formatBudget";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 type Tab = "company" | "account" | "notifications" | "billing";
 
@@ -102,8 +103,8 @@ export default function SettingsPage() {
         setDescription(c.description ?? "");
         setLocation(c.location ?? "");
         setFounded(normalizeFoundedYear(c.founded ?? ""));
-        setLogoUrl(c.logoUrl ?? "");
-        setBannerUrl(c.bannerUrl ?? "");
+        setLogoUrl(c.logoUrl ? resolveMediaUrl(c.logoUrl) : "");
+        setBannerUrl(c.bannerUrl ? resolveMediaUrl(c.bannerUrl) : "");
         setEmail(a.email ?? "");
         setPhone(a.phone ?? "");
         setNotifs({ enabled: n.enabled !== false });
@@ -168,8 +169,8 @@ export default function SettingsPage() {
         });
         if (res.ok) {
           const data = await res.json();
-          if (type === "logo") setLogoUrl(data.logoUrl);
-          else setBannerUrl(data.bannerUrl);
+          if (type === "logo") setLogoUrl(data.logoUrl ? resolveMediaUrl(data.logoUrl) : "");
+          if (type === "banner") setBannerUrl(data.bannerUrl ? resolveMediaUrl(data.bannerUrl) : "");
         }
       } finally {
         setUploading(null);

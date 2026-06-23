@@ -8,6 +8,7 @@ import HireMeModal from "@/app/components/HireMeModal";
 import SendMessageModal from "@/app/components/SendMessageModal";
 import ProfileAvatar from "@/app/components/ProfileAvatar";
 import SaveToShortlistButton from "@/app/components/SaveToShortlistButton";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 const AVATAR_BG: Record<string, string> = {
   blue: "bg-gradient-to-br from-blue-400 to-blue-600",
@@ -228,12 +229,15 @@ export default function FreelancerProfilePage() {
         .then((r) => r.json())
         .then((res) => {
           if (res.success && res.data) {
+            const d = res.data;
             setFreelancer({
-              ...res.data,
-              id: res.data.id ?? id,
-              rate: res.data.rate ?? res.data.hourlyRate ?? 0,
-              reviews: res.data.reviews ?? res.data.reviewCount ?? 0,
-              avatarColor: resolveAvatarColor(res.data.avatarColor),
+              ...d,
+              id: d.id ?? id,
+              rate: d.rate ?? d.hourlyRate ?? 0,
+              reviews: d.reviews ?? d.reviewCount ?? 0,
+              avatarColor: resolveAvatarColor(d.avatarColor),
+              avatarUrl: d.avatarUrl ? resolveMediaUrl(d.avatarUrl) : null,
+              coverUrl: (d.coverUrl ?? d.bannerUrl) ? resolveMediaUrl(d.coverUrl ?? d.bannerUrl) : null,
             });
           }
           else setNotFound(true);

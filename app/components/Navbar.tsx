@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import WorkTrackingBar from "@/app/components/WorkTrackingBar";
+import ProfileAvatar from "@/app/components/ProfileAvatar";
 
 const navLinks = [
   { href: "/jobs", label: "Find Work" },
@@ -68,20 +69,16 @@ function ProfileDropdown({
 }
 
 function UserAvatar({ user, size = "md" }: { user: SessionUser; size?: "md" | "sm" }) {
-  const dim = size === "sm" ? "w-8 h-8 text-xs" : "w-9 h-9 text-sm";
+  const dim = size === "sm" ? "w-8 h-8" : "w-9 h-9";
+  const text = size === "sm" ? "text-xs" : "text-sm";
   return (
-    <span
-      className={`${dim} rounded-xl flex items-center justify-center text-white font-bold shrink-0 shadow-sm overflow-hidden`}
-    >
-      {user.avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
-      ) : (
-        <span className={`w-full h-full flex items-center justify-center ${user.avatarClass}`}>
-          {user.initials}
-        </span>
-      )}
-    </span>
+    <ProfileAvatar
+      avatarUrl={user.avatarUrl}
+      initials={user.initials}
+      avatarColor={user.avatarClass}
+      className={`${dim} rounded-xl shrink-0 shadow-sm`}
+      textClassName={`${text} font-bold`}
+    />
   );
 }
 

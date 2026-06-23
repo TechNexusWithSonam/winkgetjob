@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
+import ProfileAvatar from "@/app/components/ProfileAvatar";
 
 // ── Interfaces ─────────────────────────────────────────────────────────────────
 
@@ -20,6 +22,8 @@ interface Profile {
   portfolio: PortfolioItem[];
   earningsSummary: { totalEarned: number; thisMonth: number; availableBalance: number; inEscrow: number; };
   languages: string[];
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
 }
 
 interface Review {
@@ -309,6 +313,8 @@ export default function ProfilePage() {
     ])
       .then(([prof, rev, jobsData, propsData, dash]) => {
         setProfile(prof);
+        if (prof.avatarUrl) setAvatarPreview(resolveMediaUrl(prof.avatarUrl));
+        if (prof.bannerUrl) setBannerPreview(resolveMediaUrl(prof.bannerUrl));
         setReviews(rev.data ?? []);
         setReviewSummary(rev.summary ?? null);
         setJobs(jobsData.data ?? []);
@@ -395,9 +401,13 @@ export default function ProfilePage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={avatarPreview} alt={profile.name} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-extrabold text-2xl">
-                    {initials}
-                  </div>
+                  <ProfileAvatar
+                    avatarUrl={null}
+                    initials={initials}
+                    avatarColor="bg-gradient-to-br from-green-500 to-emerald-600"
+                    className="w-full h-full rounded-2xl"
+                    textClassName="text-2xl font-extrabold"
+                  />
                 )}
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
