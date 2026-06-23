@@ -53,7 +53,7 @@ export default function EmployerWorkTrackingPage() {
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900">Work Progress</h1>
         <p className="text-sm text-slate-500 mt-1">
-          View freelancer time-tracking sessions and periodic progress screenshots for your active contracts.
+          View freelancer time-tracking sessions and approval status for your active contracts.
         </p>
       </div>
 
@@ -115,10 +115,10 @@ export default function EmployerWorkTrackingPage() {
                       {job.lastCapturedAt ? ` · last ${formatWhen(job.lastCapturedAt)}` : ""}
                     </p>
                     <Link
-                      href={`/employer/work-tracking/${encodeURIComponent(job.jobId)}`}
+                      href={`/employer/work-tracking/tracking-sessions/${encodeURIComponent(job.jobId)}`}
                       className="inline-flex items-center justify-center text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg transition-colors"
                     >
-                      View Screenshots
+                      View Tracking Sessions
                     </Link>
                   </div>
                 </div>

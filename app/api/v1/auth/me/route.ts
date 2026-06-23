@@ -57,14 +57,16 @@ function buildUser(
   email: string,
   role: "seeker" | "employer",
   avatarUrl?: string | null,
+  companyName?: string,
 ) {
+  const employerCompany = role === "employer" ? (companyName || fullName) : undefined;
   return {
     id,
-    fullName,
+    fullName: role === "employer" ? (employerCompany || fullName) : fullName,
     email,
     role,
-    companyName: role === "employer" ? fullName : undefined,
-    initials: initials(fullName),
+    companyName: employerCompany,
+    initials: initials(employerCompany || fullName),
     avatarClass: avatarClass(id),
     avatarUrl: avatarUrl ?? null,
   };
@@ -140,12 +142,19 @@ export async function GET() {
         fullName?: string;
         email?: string;
         role?: "seeker" | "employer";
-        avatarUrl?: string | null;
+        companyName?: string;
       };
       if (profile.id && profile.fullName && profile.role) {
         return NextResponse.json({
           success: true,
-          user: buildUser(profile.id, profile.fullName, profile.email ?? "", profile.role, profile.avatarUrl),
+          user: buildUser(
+            profile.id,
+            profile.fullName,
+            profile.email ?? "",
+            profile.role,
+            undefined,
+            profile.companyName,
+          ),
         });
       }
     } catch {
@@ -169,10 +178,13 @@ export async function GET() {
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       const profile = data.data ?? data;
-      const name = (profile.name || profile.fullName || "User") as string;
-      const email = (profile.email || "") as string;
+      const companyName = profile.companyName as string | undefined;
+      const name = role === "employer"
+        ? (companyName || profile.name || profile.fullName || "Employer")
+        : (profile.name ?? profile.fullName ?? "User");
+      const email = profile.email ?? "";
       return withProfileCookie(
-        buildUser(profile.userId ?? userId, name, email, role, profile.avatarUrl ?? profile.logoUrl),
+        buildUser(profile.userId ?? userId, name, email, role, profile.avatarUrl ?? profile.logoUrl, companyName),
       );
     }
 

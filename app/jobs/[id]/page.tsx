@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import ApplyModal from "../../components/ApplyModal";
+import { formatBudgetRange } from "@/lib/formatBudget";
 import JobApplyActions from "../../components/JobApplyActions";
 import AutoScrollCarousel from "../../components/AutoScrollCarousel";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
@@ -47,6 +48,7 @@ interface Job {
   responsibilities: string[];
   requirements: string[];
   budget: number;
+  budgetMax?: number | null;
   budgetType: JobType;
   workMode: WorkMode;
   experience: ExperienceLevel;
@@ -133,6 +135,7 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
     responsibilities: Array.isArray(raw.responsibilities) ? (raw.responsibilities as string[]) : [],
     requirements: Array.isArray(raw.requirements) ? (raw.requirements as string[]) : [],
     budget: Number(raw.budget) || 0,
+    budgetMax: raw.salaryMax != null ? Number(raw.salaryMax) : raw.budgetMax != null ? Number(raw.budgetMax) : null,
     budgetType: (raw.budgetType as JobType) || "Fixed",
     workMode: (raw.workMode as WorkMode) || "Remote",
     experience: (raw.experience as ExperienceLevel) || "Entry",
@@ -411,6 +414,7 @@ export default function JobDetailPage() {
   }, [id]);
 
   const isSeeker = userRole === "seeker";
+  const isEmployer = userRole === "employer";
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
   const jobApplied = job ? hasApplied(job.id) : false;
 
@@ -530,8 +534,7 @@ export default function JobDetailPage() {
                 <div className="min-w-0">
                   <p className="text-[11px] sm:text-xs text-gray-400 mb-0.5 sm:mb-1">Budget</p>
                   <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight break-words">
-                    ₹{job.budget.toLocaleString()}
-                    <span className="text-xs sm:text-sm font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+                    {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
                   </p>
                 </div>
                 <div className="min-w-0">
@@ -683,8 +686,7 @@ export default function JobDetailPage() {
             <div className="hidden lg:block bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="text-center mb-5">
                 <p className="text-2xl font-extrabold text-gray-900">
-                  ₹{job.budget.toLocaleString()}
-                  <span className="text-base font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+                  {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
                 </p>
                 <p className="text-sm text-gray-400 mt-1">Application deadline: {job.deadline}</p>
               </div>
@@ -716,6 +718,7 @@ export default function JobDetailPage() {
                 </div>
               )}
 
+              {!isEmployer && (
               <button
                 onClick={() => setSaved((v) => !v)}
                 className={`w-full py-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
@@ -727,6 +730,7 @@ export default function JobDetailPage() {
                 </svg>
                 {saved ? "Saved" : "Save Job"}
               </button>
+              )}
 
               <div className="mt-4 pt-4 border-t border-gray-50 space-y-2.5">
                 {[
@@ -862,10 +866,10 @@ export default function JobDetailPage() {
         <div className="flex-1 min-w-0 pl-1 pr-1">
           <p className="text-[11px] sm:text-xs text-gray-400 truncate">Deadline: {job.deadline}</p>
           <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">
-            <span className="break-all">₹{job.budget.toLocaleString()}</span>
-            <span className="text-xs sm:text-sm font-normal text-gray-400 whitespace-nowrap">/{budgetLabel(job.budgetType)}</span>
+            {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
           </p>
         </div>
+        {!isEmployer && (
         <button
           onClick={() => setSaved((v) => !v)}
           aria-label={saved ? "Remove saved job" : "Save job"}
@@ -875,6 +879,7 @@ export default function JobDetailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
         </button>
+        )}
         {isSeeker ? (
           jobApplied ? (
             <button
@@ -905,7 +910,7 @@ export default function JobDetailPage() {
 
       {isSeeker && showApply && job && !jobApplied && (
         <ApplyModal
-          job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetType: job.budgetType }}
+          job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetMax: job.budgetMax, budgetType: job.budgetType }}
           onClose={() => setShowApply(false)}
           onSuccess={() => markApplied(job.id)}
         />

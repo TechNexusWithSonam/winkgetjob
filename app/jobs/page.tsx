@@ -6,10 +6,11 @@ import Navbar from "../components/Navbar";
 import JobApplyActions from "../components/JobApplyActions";
 import ListPagination from "../components/ListPagination";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+import { formatSalaryRange } from "@/lib/formatBudget";
 
 const PAGE_SIZE = 4;
 
-type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
+type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed" | "Project";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
 type ExperienceLevel = "Entry" | "Mid" | "Senior" | "Expert";
 type SortOption = "latest" | "budget-high" | "budget-low" | "rating";
@@ -21,7 +22,9 @@ interface Job {
   location: string;
   description: string;
   budget: number;
+  budgetMax?: number | null;
   budgetType: JobType;
+  salaryType?: string;
   workMode: WorkMode;
   experience: ExperienceLevel;
   rating: number;
@@ -49,7 +52,7 @@ const BUDGET_RANGES = [
 ];
 
 const EXPERIENCE_LEVELS: ExperienceLevel[] = ["Entry", "Mid", "Senior", "Expert"];
-const JOB_TYPES: JobType[] = ["Hourly", "Weekly", "Monthly", "Fixed"];
+const JOB_TYPES: JobType[] = ["Hourly", "Weekly", "Monthly", "Fixed", "Project"];
 const WORK_MODES: WorkMode[] = ["Remote", "On-site", "Hybrid"];
 
 const JOB_TYPE_COLORS: Record<JobType, string> = {
@@ -57,6 +60,7 @@ const JOB_TYPE_COLORS: Record<JobType, string> = {
   Weekly: "bg-purple-100 text-purple-700",
   Monthly: "bg-orange-100 text-orange-700",
   Fixed: "bg-gray-100 text-gray-600",
+  Project: "bg-teal-100 text-teal-700",
 };
 const WORK_MODE_COLORS: Record<WorkMode, string> = {
   Remote: "bg-green-100 text-green-700",
@@ -165,7 +169,12 @@ function JobCard({
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-lg font-extrabold text-gray-900">₹{job.budget.toLocaleString()}<span className="text-sm font-normal text-gray-400">/{job.budgetType === "Fixed" ? "project" : job.budgetType.toLowerCase()}</span></p>
+                <p className="text-lg font-extrabold text-gray-900">
+                  {job.budget
+                    ? formatSalaryRange(job.budget, job.budgetMax, job.salaryType, job.budgetType)
+                    : "Not disclosed"}
+                </p>
+                {isSeeker && (
                 <button
                   type="button"
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSave(); }}
@@ -174,6 +183,7 @@ function JobCard({
                 >
                   <svg className="w-4 h-4" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
                 </button>
+                )}
               </div>
             </div>
             <p className="text-sm text-gray-500 leading-relaxed mt-2 line-clamp-2">{job.description}</p>

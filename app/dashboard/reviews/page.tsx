@@ -4,8 +4,10 @@ import { useState, useEffect } from "react";
 
 interface PendingReview {
   id: string;
+  jobId: string;
   projectTitle: string;
   employer: string;
+  clientId: string;
   employerInitials: string;
   employerColor: string;
   completedAt: string;
@@ -32,7 +34,41 @@ function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
 }
 
-const RATING_CATEGORIES = ["Quality of Work", "Communication", "Deadlines", "Professionalism"];
+const RATING_CATEGORIES = ["Payment Timeliness", "Clear Requirements", "Communication", "Fair Expectations"];
+
+const EMPLOYER_GRADIENTS = [
+  "from-indigo-500 to-blue-600",
+  "from-purple-500 to-violet-600",
+  "from-teal-500 to-cyan-600",
+  "from-rose-500 to-pink-600",
+];
+
+function employerInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase() || "?";
+}
+
+function employerColor(name: string) {
+  const code = name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+  return EMPLOYER_GRADIENTS[code % EMPLOYER_GRADIENTS.length];
+}
+
+function mapPendingRow(row: Record<string, unknown>): PendingReview {
+  const employer = String(row.employer ?? row.clientName ?? "Employer");
+  return {
+    id: String(row.id ?? row.jobId ?? ""),
+    jobId: String(row.jobId ?? row.id ?? ""),
+    projectTitle: String(row.projectTitle ?? row.jobTitle ?? "Project"),
+    employer,
+    clientId: String(row.clientId ?? ""),
+    employerInitials: employerInitials(employer),
+    employerColor: employerColor(employer),
+    completedAt: String(row.completedAt ?? ""),
+    budget: String(row.budget ?? ""),
+    deadline: String(row.deadline ?? (row.daysLeft != null ? `${row.daysLeft} days left` : "")),
+  };
+}
 
 function Stars({ value, size = "sm", interactive = false, onChange }: { value: number; size?: "sm" | "md" | "lg"; interactive?: boolean; onChange?: (v: number) => void; }) {
   const [hovered, setHovered] = useState(0);
@@ -77,10 +113,21 @@ function ReviewModal({ project, onClose, onSubmit }: { project: PendingReview; o
   function handleSubmit() {
     if (!allRated || feedback.trim().length < 20) return;
     setSubmitted(true);
+    const ratingsPayload = {
+      paymentTimeliness: ratings["Payment Timeliness"],
+      clearRequirements: ratings["Clear Requirements"],
+      communication: ratings["Communication"],
+      fairExpectations: ratings["Fair Expectations"],
+    };
     fetch("/api/user/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jobId: project.id, ratings, feedback }),
+      body: JSON.stringify({
+        jobId: project.jobId,
+        revieweeId: project.clientId,
+        ratings: ratingsPayload,
+        feedback,
+      }),
     }).catch(() => {});
     setTimeout(() => { onSubmit(project.id); onClose(); }, 1500);
   }
@@ -162,7 +209,7 @@ export default function FreelancerReviewsPage() {
       fetch("/api/user/reviews/received").then((r) => r.json()),
     ])
       .then(([p, r]) => {
-        setPending(p.data ?? []);
+        setPending((p.data ?? []).map((row: Record<string, unknown>) => mapPendingRow(row)));
         setReceived(r.data ?? []);
         setSummary(r.summary ?? null);
       })

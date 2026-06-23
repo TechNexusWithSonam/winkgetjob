@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
 import HireMeModal from "@/app/components/HireMeModal";
+import SendMessageModal from "@/app/components/SendMessageModal";
 import ProfileAvatar from "@/app/components/ProfileAvatar";
+import SaveToShortlistButton from "@/app/components/SaveToShortlistButton";
 
 const AVATAR_BG: Record<string, string> = {
   blue: "bg-gradient-to-br from-blue-400 to-blue-600",
@@ -204,7 +206,7 @@ export default function FreelancerProfilePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [showHireModal, setShowHireModal] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [showMessageModal, setShowMessageModal] = useState(false);
   const [freelancer, setFreelancer] = useState<Freelancer | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -501,26 +503,38 @@ export default function FreelancerProfilePage() {
                 </button>
               )}
 
-              <button
-                className="w-full py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all mb-3 flex items-center justify-center gap-2"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-                Send Message
-              </button>
+              {!sessionUser ? (
+                <button
+                  onClick={() => router.push(`/login?redirect=/freelancers/${id}`)}
+                  className="w-full py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all mb-3 flex items-center justify-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  Sign In to Message
+                </button>
+              ) : sessionUser.role === "seeker" ? (
+                <div className="w-full py-3 rounded-xl text-sm font-semibold bg-amber-50 text-amber-700 border border-amber-200 text-center mb-3">
+                  Only employers can message freelancers
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowMessageModal(true)}
+                  className="w-full py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all mb-3 flex items-center justify-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  Send Message
+                </button>
+              )}
 
-              <button
-                onClick={() => setSaved((v) => !v)}
-                className={`w-full py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                  saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-100 text-gray-500 hover:bg-gray-50"
-                }`}
-              >
-                <svg className="w-4 h-4" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                </svg>
-                {saved ? "Saved to Shortlist" : "Save to Shortlist"}
-              </button>
+              <SaveToShortlistButton
+                freelancerId={String(freelancer.id)}
+                redirectPath="/freelancers"
+                variant="full"
+                className="mb-3"
+              />
 
               <div className="mt-5 pt-5 border-t border-gray-50 space-y-2.5">
                 {[
@@ -576,14 +590,11 @@ export default function FreelancerProfilePage() {
             <span className="text-sm font-normal text-gray-400">/hr</span>
           </p>
         </div>
-        <button
-          onClick={() => setSaved((v) => !v)}
-          className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
-        >
-          <svg className="w-5 h-5" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-          </svg>
-        </button>
+        <SaveToShortlistButton
+          freelancerId={String(freelancer.id)}
+          redirectPath="/freelancers"
+          variant="icon"
+        />
         {!sessionUser ? (
           <button onClick={() => router.push(`/login?redirect=/freelancers/${id}`)} className="px-5 py-2.5 rounded-xl text-sm font-bold shrink-0 bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200 transition-all">
             Sign In to Hire
@@ -618,6 +629,17 @@ export default function FreelancerProfilePage() {
             responseTime: freelancer.responseTime,
           }}
           onClose={() => setShowHireModal(false)}
+        />
+      )}
+
+      {showMessageModal && (
+        <SendMessageModal
+          freelancerId={String(freelancer.id)}
+          freelancerName={freelancer.name}
+          freelancerInitials={freelancer.initials}
+          freelancerAvatarColor={freelancer.avatarColor}
+          freelancerAvatarUrl={freelancer.avatarUrl}
+          onClose={() => setShowMessageModal(false)}
         />
       )}
     </div>

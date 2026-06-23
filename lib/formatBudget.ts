@@ -7,7 +7,31 @@ export function formatBudgetRange(min: number, max?: number | null, suffix = "")
 }
 
 export function budgetLabel(type: string) {
+  if (type === "Project" || type === "Project Wise") return "project";
   return type === "Fixed" || type === "Fixed Price" ? "project" : type.toLowerCase();
+}
+
+/** Display label for salary period on job cards: Monthly, Annual, Hourly, Project */
+export function salaryPeriodLabel(salaryType?: string | null, budgetType?: string | null): string {
+  if (salaryType === "Project Wise") return "Project";
+  if (salaryType === "Monthly" || salaryType === "Annual" || salaryType === "Hourly") return salaryType;
+  if (budgetType === "Monthly") return "Monthly";
+  if (budgetType === "Hourly") return "Hourly";
+  if (budgetType === "Project") return "Project";
+  if (budgetType === "Fixed" || budgetType === "Fixed Price") return "Annual";
+  return "Monthly";
+}
+
+export function formatSalaryRange(
+  min: number,
+  max?: number | null,
+  salaryType?: string | null,
+  budgetType?: string | null,
+) {
+  const period = salaryPeriodLabel(salaryType, budgetType);
+  const range = formatBudgetRange(min, max);
+  if (!min && !max) return "Not disclosed";
+  return `${range} / ${period}`;
 }
 
 export function companyInitials(name: string) {

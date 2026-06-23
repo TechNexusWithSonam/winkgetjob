@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
       role: "seeker" | "employer";
       fullName: string;
       email: string;
+      companyName?: string;
     },
   ) {
     const tokenCookie = opts.role === "employer" ? "employer-token" : "user-token";
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
         fullName: opts.fullName,
         email: opts.email,
         role: opts.role,
+        ...(opts.companyName ? { companyName: opts.companyName } : {}),
       }),
       cookieOpts,
     );
@@ -84,7 +86,10 @@ export async function POST(req: NextRequest) {
     const refreshToken = (backendData.refreshToken ?? backendData.refresh_token ?? "") as string;
     const user = (backendData.user ?? backendData.employer ?? {}) as Record<string, unknown>;
     const userId = (user.userId ?? user.id ?? "unknown") as string;
-    const fullName = String(user.name ?? user.fullName ?? "User");
+    const fullName =
+      role === "employer"
+        ? String(user.companyName ?? user.name ?? "User")
+        : String(user.name ?? user.fullName ?? "User");
     const userEmail = String(user.email ?? email);
     const response = NextResponse.json({ success: true, data: { user, expiresIn: 3600 } });
     setAuthCookies(response, {
@@ -94,6 +99,7 @@ export async function POST(req: NextRequest) {
       role,
       fullName,
       email: userEmail,
+      companyName: role === "employer" ? String(user.companyName ?? "") : undefined,
     });
     return response;
   }

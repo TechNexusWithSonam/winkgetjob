@@ -106,7 +106,9 @@ export default function MyJobsPage() {
           {filtered.map((job) => {
             const tagCls = TAG_COLORS[job.tagLabel] ?? "bg-gray-100 text-gray-600";
             return (
-              <div key={job.id} onClick={() => router.push(`/dashboard/jobs/${job.id}`)}
+              <div key={job.id} onClick={() => router.push(`/dashboard/jobs/${job.id}`)} role="link" tabIndex={0}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); router.push(`/dashboard/jobs/${job.id}`); } }}
+                aria-label={`View job: ${job.title}`}
                 className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md hover:border-green-200 transition-all cursor-pointer">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex items-start gap-4 flex-1 min-w-0">
@@ -142,14 +144,12 @@ export default function MyJobsPage() {
                 </div>
                 {job.status === "active" && (
                   <div className="flex items-center gap-2 mt-4 pt-4 border-t border-gray-100">
-                    <button onClick={(e) => e.stopPropagation()} className="text-xs font-semibold text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors">View Details</button>
                     <button onClick={(e) => { e.stopPropagation(); router.push("/dashboard/messages"); }} className="text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition-colors">Message Client</button>
-                    <button onClick={(e) => e.stopPropagation()} className="text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">Submit Work</button>
+                    <button onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/jobs/${job.id}`); }} className="text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">Submit Work</button>
                   </div>
                 )}
                 {job.status === "completed" && (
                   <div className="flex items-center gap-2 mt-4 pt-4 border-t border-gray-100">
-                    <button onClick={(e) => e.stopPropagation()} className="text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition-colors">View Project</button>
                     {job.canLeaveReview && (
                       <button onClick={(e) => { e.stopPropagation(); router.push("/dashboard/reviews"); }} className="text-xs font-semibold text-amber-600 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition-colors">Leave Review</button>
                     )}

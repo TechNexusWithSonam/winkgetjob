@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { normalizeFoundedYear } from "@/lib/formatBudget";
 
 interface CompanyProfile {
   name: string;
@@ -16,11 +17,132 @@ interface CompanyProfile {
   followers: number;
   about: string;
   services: string[];
+  bannerUrl?: string | null;
+  logoUrl?: string | null;
+}
+
+interface SocialLinks {
+  linkedin?: string | null;
+  twitter?: string | null;
+  instagram?: string | null;
+  youtube?: string | null;
+}
+
+interface KeyPerson {
+  personId: string;
+  name: string;
+  role: string;
+  linkedinUrl?: string | null;
+}
+
+interface Achievement {
+  achievementId: string;
+  title: string;
+  org: string;
+  year: string;
+  icon?: string;
+}
+
+interface HiringDepartment {
+  deptId: string;
+  dept: string;
+  roles: string[];
+  count: number;
+  isActive: boolean;
+}
+
+interface PastJob {
+  id: string;
+  title: string;
+  freelancer: string;
+  initials: string;
+  color: string;
+  budget: string;
+  duration: string;
+  completedAt: string;
+  status: string;
+  ratingGiven: number;
+}
+
+interface RatingCategory {
+  label: string;
+  value: number;
+}
+
+interface EmployerReviewItem {
+  reviewerName: string;
+  overallRating: number;
+  feedback: string;
+  submittedAt?: string;
+}
+
+interface DashboardStat {
+  label: string;
+  value: string;
+  change?: string;
+}
+
+const AVATAR_GRADIENTS = [
+  "from-indigo-500 to-blue-600",
+  "from-purple-500 to-violet-600",
+  "from-teal-500 to-cyan-600",
+  "from-rose-500 to-pink-600",
+  "from-amber-500 to-orange-600",
+  "from-green-500 to-emerald-600",
+];
+
+const AVATAR_BGS = ["bg-green-600", "bg-orange-500", "bg-pink-500", "bg-blue-500", "bg-indigo-500", "bg-teal-500", "bg-purple-500"];
+
+const ACHIEVEMENT_STYLES = [
+  { color: "from-amber-50 to-yellow-50 border-amber-200", badge: "bg-amber-100 text-amber-700", icon: "🏆" },
+  { color: "from-blue-50 to-indigo-50 border-blue-200", badge: "bg-blue-100 text-blue-700", icon: "🌟" },
+  { color: "from-green-50 to-emerald-50 border-green-200", badge: "bg-green-100 text-green-700", icon: "🛡️" },
+  { color: "from-purple-50 to-violet-50 border-purple-200", badge: "bg-purple-100 text-purple-700", icon: "🎯" },
+];
+
+const DEPT_ICONS = ["💻", "🎨", "📣", "📊", "💰", "🔧", "📱", "🛒"];
+
+function personInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase() || "?";
+}
+
+function avatarGradient(name: string) {
+  const code = name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+  return AVATAR_GRADIENTS[code % AVATAR_GRADIENTS.length];
+}
+
+function parseTotalJobs(change?: string) {
+  if (!change) return "0";
+  const m = change.match(/(\d+)\s+total posted/);
+  return m ? m[1] : "0";
+}
+
+function avatarBg(name: string) {
+  const code = name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+  return AVATAR_BGS[code % AVATAR_BGS.length];
+}
+
+function resolveMediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (url.startsWith("data:") || url.startsWith("http://") || url.startsWith("https://")) return url;
+  const backend = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:5000";
+  return `${backend}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
+function companyInitials(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) return "?";
+  const parts = trimmed.split(/\s+/).filter((w) => w.length > 1);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return trimmed.slice(0, 2).toUpperCase();
 }
 
 const DEFAULT_COMPANY: CompanyProfile = {
-  name: "", initials: "TV", category: "", subCategory: "", type: "Pvt Ltd",
+  name: "", initials: "?", category: "", subCategory: "", type: "Pvt Ltd",
   size: "", founded: "", headOffice: "", website: "", followers: 0, about: "", services: [],
+  bannerUrl: null, logoUrl: null,
 };
 
 const SOCIAL_LINKS = [
@@ -346,6 +468,165 @@ function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "md" }) {
   );
 }
 
+function ModalShell({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+          <div>
+            <h2 className="font-bold text-gray-900 text-base">{title}</h2>
+            {subtitle ? <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p> : null}
+          </div>
+          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function KeyPersonModal({ onClose, onSaved }: { onClose: () => void; onSaved: (p: KeyPerson) => void; }) {
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/employer/profile/key-persons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, role, linkedinUrl: linkedinUrl || undefined }),
+      });
+      const d = await res.json();
+      if (d.data) onSaved({ personId: d.data.personId, name, role, linkedinUrl: linkedinUrl || null });
+      onClose();
+    } catch { /* ignore */ } finally { setSaving(false); }
+  }
+
+  return (
+    <ModalShell title="Add Key Person" subtitle="Leadership & management team" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Full Name</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} required className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Role / Title</label>
+          <input value={role} onChange={(e) => setRole(e.target.value)} required className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">LinkedIn URL (optional)</label>
+          <input value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50">
+          {saving ? "Saving…" : "Add Person"}
+        </button>
+      </form>
+    </ModalShell>
+  );
+}
+
+function AchievementModal({ onClose, onSaved }: { onClose: () => void; onSaved: (a: Achievement) => void; }) {
+  const [title, setTitle] = useState("");
+  const [org, setOrg] = useState("");
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [icon, setIcon] = useState("🏆");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/employer/profile/achievements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, org, year, icon }),
+      });
+      const d = await res.json();
+      if (d.data) onSaved({ achievementId: d.data.achievementId, title, org, year, icon });
+      onClose();
+    } catch { /* ignore */ } finally { setSaving(false); }
+  }
+
+  return (
+    <ModalShell title="Add Achievement" subtitle="Awards, certifications & milestones" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Title</label>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Organization</label>
+          <input value={org} onChange={(e) => setOrg(e.target.value)} required className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Year</label>
+            <input value={year} onChange={(e) => setYear(e.target.value)} required className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Icon</label>
+            <input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={4} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+          </div>
+        </div>
+        <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50">
+          {saving ? "Saving…" : "Add Achievement"}
+        </button>
+      </form>
+    </ModalShell>
+  );
+}
+
+function HiringDeptModal({ onClose, onSaved }: { onClose: () => void; onSaved: (d: HiringDepartment) => void; }) {
+  const [dept, setDept] = useState("");
+  const [rolesText, setRolesText] = useState("");
+  const [count, setCount] = useState(1);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const roles = rolesText.split(",").map((r) => r.trim()).filter(Boolean);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/employer/profile/hiring-departments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dept, roles, count }),
+      });
+      const d = await res.json();
+      if (d.data) onSaved({ deptId: d.data.deptId, dept, roles, count, isActive: true });
+      onClose();
+    } catch { /* ignore */ } finally { setSaving(false); }
+  }
+
+  return (
+    <ModalShell title="Add Department" subtitle="Departments currently recruiting" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Department Name</label>
+          <input value={dept} onChange={(e) => setDept(e.target.value)} required className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Roles (comma-separated)</label>
+          <input value={rolesText} onChange={(e) => setRolesText(e.target.value)} placeholder="Frontend Developer, Backend Engineer" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Open Roles Count</label>
+          <input type="number" min={0} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50">
+          {saving ? "Saving…" : "Add Department"}
+        </button>
+      </form>
+    </ModalShell>
+  );
+}
+
 /* ── Edit Profile Modal ── */
 
 function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; company: CompanyProfile; onSave: (updated: CompanyProfile) => void; }) {
@@ -374,7 +655,15 @@ function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; c
     fetch("/api/employer/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ company: updated, services }),
+      body: JSON.stringify({
+        name,
+        category,
+        companySize: size,
+        headOffice: location,
+        website,
+        about,
+        services,
+      }),
     }).catch(() => {});
     onSave(updated);
     setSaved(true);
@@ -493,25 +782,144 @@ function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; c
 
 export default function EmployerProfilePage() {
   const [company, setCompany] = useState<CompanyProfile>(DEFAULT_COMPANY);
-  const [activeTab, setActiveTab] = useState<"jobs" | "reviews">("jobs");
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>({});
+  const [keyPersons, setKeyPersons] = useState<KeyPerson[]>([]);
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [hiringDepartments, setHiringDepartments] = useState<HiringDepartment[]>([]);
+  const [pastJobs, setPastJobs] = useState<PastJob[]>([]);
+  const [ratingCategories, setRatingCategories] = useState<RatingCategory[]>([]);
+  const [ratingSummary, setRatingSummary] = useState({ avgRating: 0, totalReviews: 0 });
+  const [employerReviews, setEmployerReviews] = useState<EmployerReviewItem[]>([]);
+  const [metrics, setMetrics] = useState([
+    { label: "Jobs Posted", value: "0", icon: "📋" },
+    { label: "Freelancers Hired", value: "0", icon: "👥" },
+    { label: "Avg. Rating", value: "—", icon: "⭐" },
+    { label: "Escrow Balance", value: "₹0", icon: "💰" },
+  ]);
   const [followed, setFollowed] = useState(false);
-  const [postLikes, setPostLikes] = useState<Record<number, boolean>>({});
   const [showEdit, setShowEdit] = useState(false);
+  const [showKeyPersonModal, setShowKeyPersonModal] = useState(false);
+  const [showAchievementModal, setShowAchievementModal] = useState(false);
+  const [showHiringDeptModal, setShowHiringDeptModal] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/employer/profile")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.company) {
-          setCompany({ ...d.company, services: d.services ?? [] });
+  const loadProfile = useCallback(() => {
+    Promise.all([
+      fetch("/api/employer/profile", { credentials: "include", cache: "no-store" }),
+      fetch("/api/employer/settings", { credentials: "include", cache: "no-store" }),
+    ])
+      .then(async ([profileRes, settingsRes]) => {
+        const d = profileRes.ok ? await profileRes.json() : {};
+        const settings = settingsRes.ok ? await settingsRes.json() : {};
+        const companyPayload = (d.company ?? {}) as Record<string, unknown>;
+        const data = (d.data ?? {}) as Record<string, unknown>;
+        const settingsCompany = (settings.company ?? {}) as Record<string, string>;
+
+        const name = String(
+          settingsCompany.name ||
+          companyPayload.name ||
+          data.companyName ||
+          data.name ||
+          "",
+        );
+        const logoUrl = resolveMediaUrl(
+          settingsCompany.logoUrl ||
+          (companyPayload.logoUrl as string | null) ||
+          (data.logoUrl as string | null),
+        );
+        const bannerUrl = resolveMediaUrl(
+          settingsCompany.bannerUrl ||
+          (companyPayload.bannerUrl as string | null) ||
+          (data.bannerUrl as string | null),
+        );
+
+        setCompany({
+          name,
+          initials: companyInitials(name),
+          category: String(data.category || data.industry || companyPayload.category || settingsCompany.industry || ""),
+          subCategory: String(data.subCategory || companyPayload.subCategory || ""),
+          type: String(data.companyType || companyPayload.type || "Pvt Ltd"),
+          size: String(data.companySize || companyPayload.size || settingsCompany.companySize || ""),
+          founded: normalizeFoundedYear(String(data.founded || companyPayload.founded || settingsCompany.founded || "")),
+          headOffice: String(data.headOffice || companyPayload.headOffice || settingsCompany.location || ""),
+          website: String(data.website || companyPayload.website || settingsCompany.website || ""),
+          followers: Number(data.followers ?? companyPayload.followers) || 0,
+          about: String(data.about || data.description || companyPayload.about || settingsCompany.description || ""),
+          services: Array.isArray(d.services) ? d.services : Array.isArray(data.services) ? (data.services as string[]) : [],
+          bannerUrl,
+          logoUrl,
+        });
+        if (data.socialLinks && typeof data.socialLinks === "object") {
+          setSocialLinks(data.socialLinks as SocialLinks);
         }
+        if (Array.isArray(data.keyPersons)) setKeyPersons(data.keyPersons as KeyPerson[]);
+        if (Array.isArray(data.achievements)) setAchievements(data.achievements as Achievement[]);
+        if (Array.isArray(data.hiringDepartments)) setHiringDepartments(data.hiringDepartments as HiringDepartment[]);
       })
       .catch(() => {});
   }, []);
 
-  function toggleLike(id: number) {
-    setPostLikes((prev) => ({ ...prev, [id]: !prev[id] }));
+  useEffect(() => {
+    loadProfile();
+    fetch("/api/employer/dashboard")
+      .then((r) => r.json())
+      .then((d) => {
+        const stats = (d.stats ?? []) as DashboardStat[];
+        const activeJobs = stats.find((s) => s.label === "Active Jobs");
+        const hires = stats.find((s) => s.label === "Total Hires");
+        const escrow = stats.find((s) => s.label === "Escrow Balance");
+        setMetrics((prev) => [
+          { ...prev[0], value: parseTotalJobs(activeJobs?.change) },
+          { ...prev[1], value: hires?.value ?? "0" },
+          prev[2],
+          { ...prev[3], value: escrow?.value ?? "₹0" },
+        ]);
+      })
+      .catch(() => {});
+    fetch("/api/employer/profile/past-jobs?limit=5")
+      .then((r) => r.json())
+      .then((d) => { if (Array.isArray(d.data)) setPastJobs(d.data); })
+      .catch(() => {});
+    Promise.all([
+      fetch("/api/employer/reviews/summary").then((r) => r.json()),
+      fetch("/api/employer/reviews/received?limit=5").then((r) => r.json()),
+    ])
+      .then(([summary, received]) => {
+        const s = summary.data ?? summary;
+        setRatingSummary({ avgRating: s.avgRating ?? 0, totalReviews: s.totalReviews ?? 0 });
+        setRatingCategories(s.categories ?? []);
+        setMetrics((prev) => [
+          prev[0],
+          prev[1],
+          { ...prev[2], value: s.totalReviews ? `${s.avgRating}★` : "—" },
+          prev[3],
+        ]);
+        const rows = received.data ?? [];
+        setEmployerReviews(rows.slice(0, 5));
+      })
+      .catch(() => {});
+  }, [loadProfile]);
+
+  async function removeKeyPerson(personId: string) {
+    await fetch(`/api/employer/profile/key-persons/${personId}`, { method: "DELETE" });
+    setKeyPersons((prev) => prev.filter((p) => p.personId !== personId));
   }
+
+  async function removeAchievement(achievementId: string) {
+    await fetch(`/api/employer/profile/achievements/${achievementId}`, { method: "DELETE" });
+    setAchievements((prev) => prev.filter((a) => a.achievementId !== achievementId));
+  }
+
+  async function removeHiringDept(deptId: string) {
+    await fetch(`/api/employer/profile/hiring-departments/${deptId}`, { method: "DELETE" });
+    setHiringDepartments((prev) => prev.filter((d) => d.deptId !== deptId));
+  }
+
+  const socialPlatforms = [
+    { key: "linkedin" as const, name: "LinkedIn", label: "in", bg: "bg-blue-700", hover: "hover:bg-blue-800" },
+    { key: "twitter" as const, name: "Twitter / X", label: "𝕏", bg: "bg-slate-900", hover: "hover:bg-black" },
+    { key: "instagram" as const, name: "Instagram", label: "▣", bg: "bg-gradient-to-br from-purple-500 to-pink-500", hover: "hover:opacity-90" },
+    { key: "youtube" as const, name: "YouTube", label: "▶", bg: "bg-red-600", hover: "hover:bg-red-700" },
+  ].filter((s) => socialLinks[s.key]);
 
   const DASHBOARD_LINKS: { label: string; icon: string; href: string; desc: string; color: string; badge?: number }[] = [
     { label: "Post a Job", icon: "📋", href: "/employer/post-job", desc: "Create new listing", color: "bg-green-50 text-green-700 border-green-200 hover:bg-green-100" },
@@ -554,10 +962,15 @@ export default function EmployerProfilePage() {
       </div>
 
       {/* ══ 1. COMPANY HERO CARD ══ */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
 
         {/* Banner */}
-        <div className="h-44 bg-gradient-to-r from-slate-800 via-slate-700 to-indigo-900 relative overflow-hidden">
+        <div className="overflow-hidden rounded-t-2xl">
+        <div
+          className="h-44 relative overflow-hidden bg-gradient-to-r from-slate-800 via-slate-700 to-indigo-900"
+          style={company.bannerUrl ? { backgroundImage: `url(${company.bannerUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+        >
+          {!company.bannerUrl && (
           <div
             className="absolute inset-0 opacity-[0.07]"
             style={{
@@ -567,35 +980,40 @@ export default function EmployerProfilePage() {
               backgroundPosition: "0 0,0 10px,10px -10px,-10px 0px",
             }}
           />
+          )}
           {/* edit cover */}
-          <button className="absolute top-3 right-3 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5">
+          <Link href="/employer/settings" className="absolute top-3 right-3 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
             </svg>
             Edit Banner
-          </button>
+          </Link>
+        </div>
         </div>
 
         <div className="px-6 pb-6">
-          {/* Logo + name row */}
-          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-10 mb-5">
-
-            {/* Logo */}
-            <div className="relative shrink-0">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg ring-4 ring-white">
-                {company.initials}
+          {/* Logo + name row — only logo overlaps banner, not the company title */}
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4 mb-5">
+            <div className="relative shrink-0 -mt-10 z-10">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg ring-4 ring-white overflow-hidden">
+                {company.logoUrl ? (
+                  <img src={company.logoUrl} alt={`${company.name || "Company"} logo`} className="w-full h-full object-cover" />
+                ) : (
+                  company.initials
+                )}
               </div>
-              <button className="absolute -bottom-1 -right-1 w-6 h-6 bg-white border border-slate-200 rounded-full shadow flex items-center justify-center hover:bg-slate-50 transition-colors">
+              <Link href="/employer/settings" className="absolute -bottom-1 -right-1 w-6 h-6 bg-white border border-slate-200 rounded-full shadow flex items-center justify-center hover:bg-slate-50 transition-colors" aria-label="Edit logo">
                 <svg className="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                 </svg>
-              </button>
+              </Link>
             </div>
 
+            <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 sm:pt-1">
             {/* Name + category */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-extrabold text-slate-900">{company.name}</h1>
+                <h1 className="text-xl font-extrabold text-slate-900 leading-snug">{company.name || "Your Company"}</h1>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
                   <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
@@ -604,7 +1022,7 @@ export default function EmployerProfilePage() {
                 </span>
               </div>
               <p className="text-sm text-slate-500 mt-0.5 font-medium">
-                {company.category} · {company.subCategory}
+                {[company.category, company.subCategory].filter(Boolean).join(" · ") || "Add industry in Edit Profile"}
               </p>
 
               {/* Meta row */}
@@ -636,13 +1054,17 @@ export default function EmployerProfilePage() {
                   </svg>
                   {company.headOffice}
                 </span>
+                {company.website ? (
+                <>
                 <span className="text-slate-200">·</span>
-                <a href="#" className="flex items-center gap-1 text-green-600 hover:underline">
+                <a href={company.website.startsWith("http") ? company.website : `https://${company.website}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-green-600 hover:underline">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
                   </svg>
                   {company.website}
                 </a>
+                </>
+                ) : null}
               </div>
             </div>
 
@@ -681,6 +1103,7 @@ export default function EmployerProfilePage() {
                 Create Job
               </Link>
             </div>
+            </div>
           </div>
 
           {/* Followers count */}
@@ -691,7 +1114,7 @@ export default function EmployerProfilePage() {
           {/* About */}
           <div className="mb-5">
             <h3 className="text-sm font-bold text-slate-900 mb-1.5">About the Company</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">{company.about}</p>
+            <p className="text-sm text-slate-600 leading-relaxed">{company.about || "No description added yet. Click Edit Profile to add one."}</p>
           </div>
 
           {/* Services */}
@@ -707,26 +1130,29 @@ export default function EmployerProfilePage() {
           </div>
 
           {/* Social Media */}
+          {socialPlatforms.length > 0 && (
           <div className="mb-5">
             <h3 className="text-sm font-bold text-slate-900 mb-2">Social Media</h3>
             <div className="flex flex-wrap gap-3">
-              {SOCIAL_LINKS.map((s) => (
+              {socialPlatforms.map((s) => (
                 <a
                   key={s.name}
-                  href={s.url}
+                  href={socialLinks[s.key] || "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`flex items-center gap-2 ${s.bg} ${s.hover} text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-opacity`}
                 >
                   <span className="text-sm">{s.label}</span>
                   <span>{s.name}</span>
-                  <span className="opacity-70 text-[10px] ml-0.5">{s.followers}</span>
                 </a>
               ))}
             </div>
           </div>
+          )}
 
           {/* Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {METRICS.map((m) => (
+            {metrics.map((m) => (
               <div key={m.label} className="bg-slate-50 rounded-xl p-4 text-center border border-slate-100">
                 <p className="text-2xl mb-1">{m.icon}</p>
                 <p className="text-lg font-extrabold text-slate-900">{m.value}</p>
@@ -744,7 +1170,7 @@ export default function EmployerProfilePage() {
             <h2 className="font-bold text-slate-900">Key Persons</h2>
             <p className="text-xs text-slate-400 mt-0.5">Leadership & management team</p>
           </div>
-          <button className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+          <button type="button" onClick={() => setShowKeyPersonModal(true)} className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
@@ -752,18 +1178,25 @@ export default function EmployerProfilePage() {
           </button>
         </div>
         <div className="px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {KEY_PERSONS.map((p) => (
-            <div key={p.name} className="flex flex-col items-center text-center gap-2 p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-              <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${p.color} flex items-center justify-center text-white font-extrabold text-base shadow`}>
-                {p.initials}
+          {keyPersons.length === 0 ? (
+            <p className="col-span-full text-sm text-slate-400 text-center py-6">No key persons added yet.</p>
+          ) : keyPersons.map((p) => (
+            <div key={p.personId} className="relative flex flex-col items-center text-center gap-2 p-3 rounded-xl hover:bg-slate-50 transition-colors group">
+              <button type="button" onClick={() => removeKeyPerson(p.personId)} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition-opacity" aria-label="Remove">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+              <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${avatarGradient(p.name)} flex items-center justify-center text-white font-extrabold text-base shadow`}>
+                {personInitials(p.name)}
               </div>
               <div>
                 <p className="text-sm font-bold text-slate-800">{p.name}</p>
                 <p className="text-xs text-slate-400 mt-0.5">{p.role}</p>
               </div>
-              <a href={p.linkedin} className="flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100 hover:bg-blue-100 transition-colors">
+              {p.linkedinUrl ? (
+              <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100 hover:bg-blue-100 transition-colors">
                 <span className="font-bold">in</span> LinkedIn
               </a>
+              ) : null}
             </div>
           ))}
         </div>
@@ -776,7 +1209,7 @@ export default function EmployerProfilePage() {
             <h2 className="font-bold text-slate-900">Achievements</h2>
             <p className="text-xs text-slate-400 mt-0.5">Awards, certifications & milestones</p>
           </div>
-          <button className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+          <button type="button" onClick={() => setShowAchievementModal(true)} className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
@@ -784,18 +1217,26 @@ export default function EmployerProfilePage() {
           </button>
         </div>
         <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {ACHIEVEMENTS.map((a) => (
-            <div key={a.title} className={`flex items-start gap-4 p-4 rounded-xl border bg-gradient-to-br ${a.color}`}>
-              <div className="text-3xl shrink-0">{a.icon}</div>
+          {achievements.length === 0 ? (
+            <p className="col-span-full text-sm text-slate-400 text-center py-6">No achievements added yet.</p>
+          ) : achievements.map((a, i) => {
+            const style = ACHIEVEMENT_STYLES[i % ACHIEVEMENT_STYLES.length];
+            return (
+            <div key={a.achievementId} className={`relative flex items-start gap-4 p-4 rounded-xl border bg-gradient-to-br ${style.color} group`}>
+              <button type="button" onClick={() => removeAchievement(a.achievementId)} className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition-opacity" aria-label="Remove">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+              <div className="text-3xl shrink-0">{a.icon || style.icon}</div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-slate-800">{a.title}</p>
                 <p className="text-xs text-slate-500 mt-0.5">{a.org}</p>
-                <span className={`inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${a.badge}`}>
+                <span className={`inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${style.badge}`}>
                   {a.year}
                 </span>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -806,7 +1247,7 @@ export default function EmployerProfilePage() {
             <h2 className="font-bold text-slate-900">Hiring by Department</h2>
             <p className="text-xs text-slate-400 mt-0.5">Active departments currently recruiting freelancers</p>
           </div>
-          <button className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+          <button type="button" onClick={() => setShowHiringDeptModal(true)} className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
@@ -814,50 +1255,51 @@ export default function EmployerProfilePage() {
           </button>
         </div>
         <div className="divide-y divide-slate-50">
-          {HIRING_DEPARTMENTS.map((d) => (
-            <div key={d.dept} className="flex items-start gap-4 px-6 py-4 hover:bg-slate-50/60 transition-colors">
-              <span className="text-2xl shrink-0 mt-0.5">{d.icon}</span>
+          {hiringDepartments.length === 0 ? (
+            <p className="px-6 py-8 text-sm text-slate-400 text-center">No hiring departments added yet.</p>
+          ) : hiringDepartments.map((d, i) => (
+            <div key={d.deptId} className="flex items-start gap-4 px-6 py-4 hover:bg-slate-50/60 transition-colors group">
+              <span className="text-2xl shrink-0 mt-0.5">{DEPT_ICONS[i % DEPT_ICONS.length]}</span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5">
                   <p className="text-sm font-bold text-slate-800">{d.dept}</p>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      d.active
+                      d.isActive
                         ? "bg-green-100 text-green-700"
                         : "bg-slate-100 text-slate-500"
                     }`}
                   >
-                    {d.active ? "● Actively Hiring" : "Paused"}
+                    {d.isActive ? "● Actively Hiring" : "Paused"}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {d.roles.map((r) => (
+                  {(d.roles || []).map((r) => (
                     <span key={r} className="text-xs bg-white border border-slate-200 text-slate-600 px-2.5 py-0.5 rounded-full">
                       {r}
                     </span>
                   ))}
                 </div>
               </div>
-              <div className="shrink-0 text-right">
-                <p className="text-lg font-extrabold text-slate-900">{d.count}</p>
-                <p className="text-[10px] text-slate-400">open role{d.count !== 1 ? "s" : ""}</p>
+              <div className="shrink-0 text-right flex flex-col items-end gap-1">
+                <p className="text-lg font-extrabold text-slate-900">{d.count ?? (d.roles?.length || 0)}</p>
+                <p className="text-[10px] text-slate-400">open role{(d.count ?? 0) !== 1 ? "s" : ""}</p>
+                <button type="button" onClick={() => removeHiringDept(d.deptId)} className="opacity-0 group-hover:opacity-100 text-xs text-red-500 hover:text-red-600">Remove</button>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* ══ 5. POSTS ══ */}
+      {/* ══ 5. POSTS — hidden per product request (keep code, do not delete) ══ */}
+      {false && (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 className="font-bold text-slate-900">Posts</h2>
             <p className="text-xs text-slate-400 mt-0.5">Company updates & announcements</p>
           </div>
-          <button className="text-sm font-semibold bg-green-600 text-white px-3.5 py-1.5 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+          <button type="button" className="text-sm font-semibold bg-green-600 text-white px-3.5 py-1.5 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5">
             New Post
           </button>
         </div>
@@ -865,50 +1307,23 @@ export default function EmployerProfilePage() {
           {POSTS.map((post) => (
             <div key={post.id} className="px-6 py-5 hover:bg-slate-50/40 transition-colors">
               <div className="flex items-start gap-3">
-                {/* Company avatar */}
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-extrabold text-xs shrink-0">
                   {company.initials}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-sm font-bold text-slate-900">{company.name}</p>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${post.tagColor}`}>
-                      {post.tag}
-                    </span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${post.tagColor}`}>{post.tag}</span>
                     <span className="text-xs text-slate-400 ml-auto shrink-0">{post.date}</span>
                   </div>
                   <p className="text-sm text-slate-700 leading-relaxed">{post.content}</p>
-                  <div className="flex items-center gap-4 mt-3">
-                    <button
-                      onClick={() => toggleLike(post.id)}
-                      className={`flex items-center gap-1.5 text-xs font-semibold transition-colors ${
-                        postLikes[post.id] ? "text-red-500" : "text-slate-400 hover:text-red-400"
-                      }`}
-                    >
-                      <svg className="w-4 h-4" fill={postLikes[post.id] ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                      </svg>
-                      {post.likes + (postLikes[post.id] ? 1 : 0)}
-                    </button>
-                    <button className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                      </svg>
-                      {post.comments}
-                    </button>
-                    <button className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors ml-auto">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                      </svg>
-                      Share
-                    </button>
-                  </div>
                 </div>
               </div>
             </div>
           ))}
         </div>
       </div>
+      )}
 
       {/* ══ 6. EMPLOYER RATINGS ══ */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -919,14 +1334,23 @@ export default function EmployerProfilePage() {
         <div className="px-6 py-5">
           <div className="flex items-center gap-6 flex-wrap">
             <div className="text-center shrink-0">
-              <p className="text-5xl font-extrabold text-slate-900">4.8</p>
+              <p className="text-5xl font-extrabold text-slate-900">{ratingSummary.avgRating || "—"}</p>
               <div className="flex items-center gap-0.5 justify-center my-1.5">
-                <Stars value={5} size="md" />
+                <Stars value={Math.round(ratingSummary.avgRating)} size="md" />
               </div>
-              <p className="text-xs text-slate-400">Based on 14 reviews</p>
+              <p className="text-xs text-slate-400">
+                {ratingSummary.totalReviews > 0
+                  ? `Based on ${ratingSummary.totalReviews} review${ratingSummary.totalReviews === 1 ? "" : "s"}`
+                  : "No reviews yet — hired seekers can rate you after project completion"}
+              </p>
             </div>
             <div className="flex-1 min-w-[200px] space-y-2.5">
-              {EMPLOYER_RATINGS.map((r) => (
+              {(ratingCategories.length ? ratingCategories : [
+                { label: "Payment Timeliness", value: 0 },
+                { label: "Clear Requirements", value: 0 },
+                { label: "Communication", value: 0 },
+                { label: "Fair Expectations", value: 0 },
+              ]).map((r) => (
                 <div key={r.label} className="flex items-center gap-4">
                   <span className="text-xs text-slate-500 w-44 shrink-0">{r.label}</span>
                   <StarRow value={r.value} />
@@ -934,6 +1358,25 @@ export default function EmployerProfilePage() {
               ))}
             </div>
           </div>
+          {employerReviews.length > 0 && (
+            <div className="mt-6 pt-6 border-t border-slate-100 space-y-4">
+              <h3 className="text-sm font-bold text-slate-900">Recent Reviews</h3>
+              {employerReviews.map((r, i) => (
+                <div key={i} className="flex gap-3">
+                  <div className={`w-9 h-9 rounded-full ${avatarBg(r.reviewerName)} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
+                    {personInitials(r.reviewerName)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-sm font-semibold text-slate-900">{r.reviewerName}</span>
+                      <Stars value={Math.round(r.overallRating)} />
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">{r.feedback}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -954,83 +1397,76 @@ export default function EmployerProfilePage() {
         </div>
       </div>
 
-      {/* ══ 8. PAST JOBS + REVIEWS TABS ══ */}
+      {/* ══ 8. COMPLETED JOBS ══ */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="flex border-b border-slate-100">
-          {(["jobs", "reviews"] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`flex-1 sm:flex-none sm:px-8 py-4 text-sm font-semibold capitalize relative transition-colors ${
-                activeTab === tab ? "text-slate-900" : "text-slate-400 hover:text-slate-600"
-              }`}
-            >
-              {tab === "jobs"
-                ? `Past Jobs (${PAST_JOBS.length})`
-                : `Freelancer Reviews (${FREELANCER_REVIEWS.length})`}
-              {activeTab === tab && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 rounded-full" />
-              )}
-            </button>
+        <div className="px-6 py-4 border-b border-slate-100">
+          <h2 className="font-bold text-slate-900">Completed Jobs ({pastJobs.length})</h2>
+          <p className="text-xs text-slate-400 mt-0.5">Recently completed contracts with freelancers</p>
+        </div>
+        <div className="divide-y divide-slate-50">
+          {pastJobs.length === 0 ? (
+            <p className="px-6 py-10 text-sm text-slate-400 text-center">No completed jobs yet.</p>
+          ) : pastJobs.map((job) => (
+            <div key={job.id} className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50/60 transition-colors">
+              <div className={`w-9 h-9 rounded-xl ${job.color} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
+                {job.initials}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-slate-800 text-sm truncate">{job.title}</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {job.freelancer} · {job.duration} · {job.completedAt}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="text-sm font-bold text-slate-700">{job.budget}</span>
+                {job.ratingGiven > 0 ? <Stars value={job.ratingGiven} /> : null}
+                <span className="text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">
+                  {job.status}
+                </span>
+              </div>
+            </div>
           ))}
         </div>
-
-        {/* Past Jobs */}
-        {activeTab === "jobs" && (
-          <div className="divide-y divide-slate-50">
-            {PAST_JOBS.map((job) => (
-              <div key={job.id} className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50/60 transition-colors">
-                <div className={`w-9 h-9 rounded-xl ${job.color} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
-                  {job.initials}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-slate-800 text-sm truncate">{job.title}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    {job.freelancer} · {job.duration} · {job.completedAt}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-sm font-bold text-slate-700">{job.budget}</span>
-                  <Stars value={job.ratingGiven} />
-                  <span className="text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">
-                    {job.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Reviews */}
-        {activeTab === "reviews" && (
-          <div className="divide-y divide-slate-50">
-            {FREELANCER_REVIEWS.map((r, i) => (
-              <div key={i} className="px-6 py-5 hover:bg-slate-50/60 transition-colors">
-                <div className="flex items-start gap-3">
-                  <div className={`w-10 h-10 rounded-full ${r.color} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
-                    {r.initials}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-1">
-                      <div>
-                        <span className="text-sm font-semibold text-slate-900">{r.name}</span>
-                        <span className="text-xs text-slate-400 ml-2">{r.role}</span>
-                      </div>
-                      <span className="text-xs text-slate-400">{r.date}</span>
-                    </div>
-                    <div className="mb-2">
-                      <Stars value={r.rating} />
-                    </div>
-                    <p className="text-sm text-slate-600 leading-relaxed">{r.text}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
-      {showEdit && <EditProfileModal onClose={() => setShowEdit(false)} company={company} onSave={(updated) => setCompany(updated)} />}
+      {/* ══ Freelancer Reviews tab — hidden per product request (keep code, do not delete) ══ */}
+      {false && (
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="flex border-b border-slate-100">
+          <button type="button" className="flex-1 sm:flex-none sm:px-8 py-4 text-sm font-semibold text-slate-900 relative">
+            Freelancer Reviews ({FREELANCER_REVIEWS.length})
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 rounded-full" />
+          </button>
+        </div>
+        <div className="divide-y divide-slate-50">
+          {FREELANCER_REVIEWS.map((r, i) => (
+            <div key={i} className="px-6 py-5 hover:bg-slate-50/60 transition-colors">
+              <div className="flex items-start gap-3">
+                <div className={`w-10 h-10 rounded-full ${r.color} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
+                  {r.initials}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between mb-1">
+                    <div>
+                      <span className="text-sm font-semibold text-slate-900">{r.name}</span>
+                      <span className="text-xs text-slate-400 ml-2">{r.role}</span>
+                    </div>
+                    <span className="text-xs text-slate-400">{r.date}</span>
+                  </div>
+                  <div className="mb-2"><Stars value={r.rating} /></div>
+                  <p className="text-sm text-slate-600 leading-relaxed">{r.text}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      )}
+
+      {showEdit && <EditProfileModal onClose={() => setShowEdit(false)} company={company} onSave={(updated) => { setCompany(updated); loadProfile(); }} />}
+      {showKeyPersonModal && <KeyPersonModal onClose={() => setShowKeyPersonModal(false)} onSaved={(p) => setKeyPersons((prev) => [...prev, p])} />}
+      {showAchievementModal && <AchievementModal onClose={() => setShowAchievementModal(false)} onSaved={(a) => setAchievements((prev) => [...prev, a])} />}
+      {showHiringDeptModal && <HiringDeptModal onClose={() => setShowHiringDeptModal(false)} onSaved={(d) => setHiringDepartments((prev) => [...prev, d])} />}
     </div>
   );
 }

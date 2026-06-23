@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import ProfileAvatar from "./ProfileAvatar";
 
@@ -22,6 +22,11 @@ interface HireMeModalProps {
   onClose: () => void;
 }
 
+interface ActiveJob {
+  id: string;
+  title: string;
+}
+
 export default function HireMeModal({ freelancer, onClose }: HireMeModalProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [projectType, setProjectType] = useState<"hourly" | "fixed">("hourly");
@@ -31,6 +36,23 @@ export default function HireMeModal({ freelancer, onClose }: HireMeModalProps) {
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeJobs, setActiveJobs] = useState<ActiveJob[]>([]);
+  const [selectedJobId, setSelectedJobId] = useState("");
+  const [jobsLoading, setJobsLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/employer/jobs?status=Active&limit=50", { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => {
+        const jobs: ActiveJob[] = (d.data || [])
+          .filter((j: { id?: string; title?: string; status?: string }) => j.id && j.title)
+          .map((j: { id: string; title: string }) => ({ id: j.id, title: j.title }));
+        setActiveJobs(jobs);
+        if (jobs[0]) setSelectedJobId(jobs[0].id);
+      })
+      .catch(() => setActiveJobs([]))
+      .finally(() => setJobsLoading(false));
+  }, []);
 
   function buildOfferedBudget() {
     const num = Number(budget);
@@ -48,9 +70,14 @@ export default function HireMeModal({ freelancer, onClose }: HireMeModalProps) {
       return;
     }
     setError(null);
+    if (!selectedJobId) {
+      setError("You must post an active job before inviting freelancers.");
+      return;
+    }
     setSubmitting(true);
 
     try {
+      const selectedJob = activeJobs.find((j) => j.id === selectedJobId);
       const res = await fetch("/api/employer/proposals/sent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -61,7 +88,8 @@ export default function HireMeModal({ freelancer, onClose }: HireMeModalProps) {
           freelancerTitle: freelancer.role,
           freelancerRating: freelancer.rating,
           freelancerReviews: freelancer.reviews,
-          jobTitle: "Direct Hire Request",
+          jobId: selectedJobId,
+          jobTitle: selectedJob?.title || "",
           offeredBudget: buildOfferedBudget(),
           message: `Duration: ${duration}\n\n${description.trim()}`,
         }),
@@ -107,7 +135,21 @@ export default function HireMeModal({ freelancer, onClose }: HireMeModalProps) {
         </div>
 
         <div className="p-6">
-          {step === 3 ? (
+          {jobsLoading ? (
+            <div className="py-10 text-center text-sm text-gray-500">Loading your job posts…</div>
+          ) : activeJobs.length === 0 ? (
+            <div className="text-center py-4">
+              <p className="text-gray-600 text-sm mb-4">Post an active job before you can invite freelancers.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={onClose} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700">
+                  Close
+                </button>
+                <Link href="/employer/post-job" className="flex-1 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold text-center hover:bg-green-700">
+                  Post a Job
+                </Link>
+              </div>
+            </div>
+          ) : step === 3 ? (
             <div className="text-center py-4">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -141,6 +183,19 @@ export default function HireMeModal({ freelancer, onClose }: HireMeModalProps) {
               }}
               className="space-y-5"
             >
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Select Job Post</label>
+                <select
+                  value={selectedJobId}
+                  onChange={(e) => setSelectedJobId(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm"
+                  required
+                >
+                  {activeJobs.map((j) => (
+                    <option key={j.id} value={j.id}>{j.title}</option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-3">Project Type</label>
                 <div className="grid grid-cols-2 gap-3">

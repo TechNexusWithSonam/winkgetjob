@@ -5,17 +5,19 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkSeekerCanApply, SKILLS_REQUIRED_MSG } from "@/lib/seekerSkills";
+import { formatBudgetRange, budgetLabel } from "@/lib/formatBudget";
 
 export interface ApplyJobInfo {
   id: string;
   title: string;
   company: string;
   budget: number;
+  budgetMax?: number | null;
   budgetType: string;
 }
 
-function budgetLabel(type: string) {
-  return type === "Fixed" || type === "Fixed Price" ? "project" : type.toLowerCase();
+function budgetLabelLocal(type: string) {
+  return budgetLabel(type);
 }
 
 interface ApplyModalProps {
@@ -59,6 +61,11 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const proposedRate = Number(rate);
+    if (job.budgetMax && proposedRate > job.budgetMax) {
+      setError(`Your bid cannot exceed ₹${job.budgetMax.toLocaleString("en-IN")}.`);
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -219,20 +226,22 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Your Rate (₹/{budgetLabel(job.budgetType)})
+                  Your Rate (₹/{budgetLabelLocal(job.budgetType)})
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-sm">₹</span>
                   <input
                     type="number"
                     required
+                    min={1}
+                    max={job.budgetMax || undefined}
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
                     className="w-full pl-8 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
                   />
                 </div>
                 <p className="text-xs text-gray-400 mt-1.5">
-                  Client&apos;s budget: ₹{job.budget.toLocaleString()}/{budgetLabel(job.budgetType)}
+                  Client&apos;s budget: {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabelLocal(job.budgetType)}`)}
                 </p>
               </div>
 

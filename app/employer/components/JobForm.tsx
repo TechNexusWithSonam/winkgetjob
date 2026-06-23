@@ -39,6 +39,10 @@ const EDUCATION_OPTIONS = [
   "M.Tech / M.E.", "MCA", "MBA / PGDM", "M.Sc", "PhD",
 ];
 
+const DURATION_OPTIONS = [
+  "Less than 1 month", "1–3 months", "3–6 months", "6+ months", "Ongoing",
+];
+
 const SUGGESTED_SKILLS = [
   "React", "Next.js", "TypeScript", "Node.js", "Python",
   "Java", "PHP", "Laravel", "MongoDB", "PostgreSQL",
@@ -48,7 +52,7 @@ const SUGGESTED_SKILLS = [
 
 interface Company { name: string; initials: string; location: string; }
 
-type JobStatus = "Active" | "Paused" | "Closed";
+type JobStatus = "Active" | "Closed";
 
 interface JobFormProps {
   mode: "create" | "edit";
@@ -62,7 +66,7 @@ function buildRequestBody(state: {
   responsibilities: string;
   salaryMin: string;
   salaryMax: string;
-  salaryType: "Monthly" | "Annual" | "Hourly";
+  salaryType: "Monthly" | "Annual" | "Hourly" | "Project Wise";
   jobType: JobType;
   employmentType: EmploymentType;
   shift: ShiftType;
@@ -72,11 +76,14 @@ function buildRequestBody(state: {
   skills: string[];
   area: string;
   faqs: FAQItem[];
+  duration: string;
+  jobVacancy: string;
 }) {
   const budgetTypeMap: Record<string, string> = {
     Monthly: "Monthly",
     Annual: "Fixed",
     Hourly: "Hourly",
+    "Project Wise": "Project",
   };
   return {
     title: state.title,
@@ -100,6 +107,8 @@ function buildRequestBody(state: {
     skills: state.skills,
     description: state.responsibilities,
     responsibilities: state.responsibilities,
+    duration: state.duration,
+    jobVacancy: Number(state.jobVacancy),
     faqs: state.faqs.filter((f) => f.q.trim()),
   };
 }
@@ -108,7 +117,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
   /* ── company (fetched from settings) ── */
-  const [company, setCompany] = useState<Company>({ name: "TechVision Pvt Ltd", initials: "TV", location: "Bangalore, India" });
+  const [company, setCompany] = useState<Company>({ name: "", initials: "?", location: "India" });
 
   useEffect(() => {
     fetch("/api/employer/settings")
@@ -132,7 +141,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
 
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
-  const [salaryType, setSalaryType] = useState<"Monthly" | "Annual" | "Hourly">("Monthly");
+  const [salaryType, setSalaryType] = useState<"Monthly" | "Annual" | "Hourly" | "Project Wise">("Monthly");
   const [jobType, setJobType] = useState<JobType>("Office");
   const [employmentType, setEmploymentType] = useState<EmploymentType>("Full Time");
   const [shift, setShift] = useState<ShiftType>("Day");
@@ -142,6 +151,8 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
   const [skills, setSkills] = useState<string[]>([]);
   const [customSkill, setCustomSkill] = useState("");
   const [gender, setGender] = useState<GenderPref>("Any");
+  const [duration, setDuration] = useState("1–3 months");
+  const [jobVacancy, setJobVacancy] = useState("1");
 
   const [faqs, setFaqs] = useState<FAQItem[]>([{ q: "", a: "" }]);
   const [jobStatus, setJobStatus] = useState<JobStatus>("Active");
@@ -193,9 +204,12 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
         setEducation(job.education || "Any");
         setGender((job.gender as GenderPref) || "Any");
         setSkills(job.skills || []);
+        setDuration(job.duration || "1–3 months");
+        setJobVacancy(job.jobVacancy != null ? String(job.jobVacancy) : "1");
         setFaqs(job.faqs?.length ? job.faqs : [{ q: "", a: "" }]);
-        setJobStatus(job.status || "Active");
-        setInitialJobStatus(job.status || "Active");
+        const loadedStatus = job.status === "Closed" ? "Closed" : "Active";
+        setJobStatus(loadedStatus);
+        setInitialJobStatus(loadedStatus);
       })
       .catch(() => setLoadError("Failed to load job."))
       .finally(() => setLoadingJob(false));
@@ -207,6 +221,12 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
     setSubmitError("");
     if (!salaryMin || Number(salaryMin) <= 0) {
       setSubmitError("Please enter a valid minimum salary / budget.");
+      setSubmitting(false);
+      return;
+    }
+    const vacancyNum = parseInt(jobVacancy, 10);
+    if (!vacancyNum || vacancyNum < 1) {
+      setSubmitError("Please enter job vacancy (minimum 1).");
       setSubmitting(false);
       return;
     }
@@ -227,6 +247,8 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
       skills,
       area,
       faqs,
+      duration,
+      jobVacancy,
     });
     try {
       const url = isEdit ? `/api/employer/jobs/${jobId}` : "/api/employer/jobs";
@@ -267,6 +289,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
     { label: "Job title", done: title.length > 3 },
     { label: "Location / Area", done: area.length > 0 },
     { label: "Salary set", done: !!salaryMin },
+    { label: "Job vacancy set", done: !!jobVacancy && parseInt(jobVacancy, 10) >= 1 },
     { label: "Job role defined", done: jobRole.length > 0 },
     { label: "Responsibilities (50+ chars)", done: responsibilities.length >= 50 },
     { label: "Skills added", done: skills.length > 0 },
@@ -455,15 +478,37 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                       className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                     />
                   </div>
-                  <div className="flex rounded-xl border border-slate-200 overflow-hidden shrink-0">
-                    {(["Monthly", "Annual", "Hourly"] as const).map((t) => (
+                  <div className="flex rounded-xl border border-slate-200 overflow-hidden shrink-0 flex-wrap">
+                    {(["Monthly", "Annual", "Hourly", "Project Wise"] as const).map((t) => (
                       <button key={t} type="button" onClick={() => setSalaryType(t)}
                         className={`px-3 py-2 text-xs font-semibold transition-all ${salaryType === t ? "bg-green-600 text-white" : "bg-white text-slate-500 hover:bg-slate-50"}`}>
-                        {t}
+                        {t === "Project Wise" ? "Project" : t}
                       </button>
                     ))}
                   </div>
                 </div>
+              </div>
+
+              {/* Job Vacancy */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Job Vacancy <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={jobVacancy}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === "" || Number(v) >= 1) setJobVacancy(v);
+                  }}
+                  placeholder="e.g. 2"
+                  className="w-full max-w-[200px] text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                />
+                <p className="text-xs text-slate-400 mt-1.5">
+                  Number of positions to fill. Job closes automatically when this many applicants are accepted.
+                </p>
               </div>
 
               {/* Job Type */}
@@ -483,6 +528,18 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Duration */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Project Duration</label>
+                <select
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
+                >
+                  {DURATION_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
               </div>
 
               {/* Employment Type + Shift */}
@@ -666,8 +723,9 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                 <label className="block text-xs font-semibold text-slate-500 mb-1">Company Name</label>
                 <input
                   type="text"
-                  defaultValue={company.name}
-                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all"
+                  readOnly
+                  value={company.name}
+                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none cursor-default"
                 />
               </div>
 
@@ -675,9 +733,10 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1">Address</label>
                 <textarea
-                  defaultValue={company.location}
+                  readOnly
+                  value={company.location}
                   rows={2}
-                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 resize-none transition-all leading-relaxed"
+                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none resize-none cursor-default leading-relaxed"
                 />
               </div>
 
@@ -686,8 +745,9 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                 <label className="block text-xs font-semibold text-slate-500 mb-1">Posted By</label>
                 <input
                   type="text"
-                  defaultValue={company.name}
-                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all"
+                  readOnly
+                  value={company.name}
+                  className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none cursor-default"
                 />
               </div>
             </div>
@@ -759,12 +819,12 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                 <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">7</div>
-                <h2 className="font-bold text-slate-800 text-sm">Listing Status</h2>
+                <h2 className="font-bold text-slate-800 text-sm">Job Opening Status</h2>
               </div>
               <div className="px-6 py-5">
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Job Status</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Opening Status</label>
                 <div className="flex gap-2 flex-wrap">
-                  {(["Active", "Paused", "Closed"] as JobStatus[]).map((s) => (
+                  {(["Active", "Closed"] as JobStatus[]).map((s) => (
                     <button
                       key={s}
                       type="button"
@@ -772,7 +832,6 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                       className={`py-2.5 px-5 rounded-xl text-sm font-semibold border transition-all ${
                         jobStatus === s
                           ? s === "Active" ? "bg-green-600 text-white border-green-600"
-                            : s === "Paused" ? "bg-amber-500 text-white border-amber-500"
                             : "bg-slate-700 text-white border-slate-700"
                           : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
                       }`}
@@ -781,6 +840,9 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                     </button>
                   ))}
                 </div>
+                <p className="text-xs text-slate-400 mt-2">
+                  Active jobs appear on the public job list. Closed jobs are hidden from seekers.
+                </p>
               </div>
             </div>
           )}
@@ -862,7 +924,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                     ₹{Number(salaryMin).toLocaleString("en-IN")}
                     {salaryMax ? ` – ₹${Number(salaryMax).toLocaleString("en-IN")}` : "+"}
                     <span className="text-xs font-semibold text-slate-400 ml-1">
-                      /{salaryType === "Monthly" ? "mo" : salaryType === "Annual" ? "yr" : "hr"}
+                      /{salaryType === "Monthly" ? "mo" : salaryType === "Annual" ? "yr" : salaryType === "Project Wise" ? "project" : "hr"}
                     </span>
                   </p>
                 )}

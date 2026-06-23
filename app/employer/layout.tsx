@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useMessagesUnreadBadge } from "@/lib/messages/useMessagesUnreadBadge";
+import NotificationBell from "@/app/components/NotificationBell";
 
 interface NavBadges {
   myJobs: number;
@@ -10,6 +12,7 @@ interface NavBadges {
   applications: number;
   messages: number;
   reviews: number;
+  shortlist: number;
 }
 
 type NavItem = {
@@ -37,6 +40,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "My Jobs", href: "/employer/jobs", badgeKey: "myJobs", iconD: "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" },
       { label: "Proposals", href: "/employer/proposals", badgeKey: "proposals", iconD: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
       { label: "Applications", href: "/employer/applications", badgeKey: "applications", iconD: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" },
+      { label: "Shortlist", href: "/employer/shortlist", badgeKey: "shortlist", iconD: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" },
     ],
   },
   {
@@ -69,13 +73,26 @@ function isActive(pathname: string, href: string, exact?: boolean) {
   return exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 }
 
+function companyInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 export default function EmployerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, proposals: 0, applications: 0, messages: 0, reviews: 0 });
-  const [companyName, setCompanyName] = useState("TechVision Pvt Ltd");
+  const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, proposals: 0, applications: 0, messages: 0, reviews: 0, shortlist: 0 });
+  const [companyName, setCompanyName] = useState("");
   const [companyPlan, setCompanyPlan] = useState("Business Plan");
+  const initials = companyInitials(companyName || "Company");
+
+  const setMessagesBadge = useCallback((count: number) => {
+    setBadges((prev) => ({ ...prev, messages: count }));
+  }, []);
+  useMessagesUnreadBadge("employer", setMessagesBadge);
 
   async function handleLogout() {
     await fetch("/api/v1/auth/logout", { method: "POST" });
@@ -84,17 +101,35 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
   }
 
   useEffect(() => {
-    fetch("/api/employer/dashboard")
+    fetch("/api/employer/dashboard", { credentials: "include" })
       .then((r) => r.json())
       .then((d) => { if (d.navBadges) setBadges(d.navBadges); })
       .catch(() => {});
-    fetch("/api/employer/settings")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.company?.name) setCompanyName(d.company.name);
-        if (d.billing?.billingName) setCompanyPlan("Business Plan");
-      })
-      .catch(() => {});
+
+    async function loadCompany() {
+      try {
+        const settingsRes = await fetch("/api/employer/settings", { credentials: "include", cache: "no-store" });
+        if (settingsRes.ok) {
+          const d = await settingsRes.json();
+          if (d.company?.name) {
+            setCompanyName(d.company.name);
+            if (d.billing?.planName) setCompanyPlan(d.billing.planName);
+            return;
+          }
+        }
+      } catch { /* try profile next */ }
+
+      try {
+        const profileRes = await fetch("/api/employer/profile", { credentials: "include", cache: "no-store" });
+        if (profileRes.ok) {
+          const d = await profileRes.json();
+          const name = d.company?.name ?? d.data?.name;
+          if (name) setCompanyName(String(name));
+        }
+      } catch { /* ignore */ }
+    }
+
+    loadCompany();
   }, []);
 
   return (
@@ -142,7 +177,11 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
                       </span>
                       <span className="flex-1">{item.label}</span>
                       {badgeCount !== undefined && badgeCount > 0 && (
-                        <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${active ? "bg-green-500 text-white" : "bg-slate-700 text-slate-300"}`}>
+                        <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
+                          item.badgeKey === "messages"
+                            ? "bg-green-500 text-white"
+                            : active ? "bg-green-500 text-white" : "bg-slate-700 text-slate-300"
+                        }`}>
                           {badgeCount}
                         </span>
                       )}
@@ -158,7 +197,7 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
           <Link href="/employer/profile" onClick={() => setOpen(false)}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${pathname === "/employer/profile" ? "bg-slate-800" : "hover:bg-slate-800/60"}`}>
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-              TV
+              {initials}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-slate-200 truncate">{companyName}</p>
@@ -192,10 +231,7 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
               Post a Job
             </Link>
-            <button className="relative p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
-            </button>
+            <NotificationBell portal="employer" />
             <button
               onClick={handleLogout}
               title="Logout"
@@ -205,7 +241,21 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </button>
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">TV</div>
+            <Link
+              href="/employer/profile"
+              className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 transition-colors min-w-0"
+              title={companyName || "Company profile"}
+            >
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm shrink-0">
+                {initials}
+              </div>
+              <div className="hidden sm:block min-w-0 text-left max-w-[160px] lg:max-w-[220px]">
+                <p className="text-sm font-semibold text-slate-800 truncate leading-tight">
+                  {companyName || "Your Company"}
+                </p>
+                <p className="text-xs text-slate-400 truncate leading-tight">{companyPlan}</p>
+              </div>
+            </Link>
           </div>
         </header>
 
