@@ -195,10 +195,16 @@ export async function GET() {
     return NextResponse.json({ success: false }, { status: 401 });
   }
 
+  const employerCookieUser =
+    profileCookie?.role === "employer" &&
+    profileCookie.id === userId &&
+    profileCookie.fullName
+      ? userFromProfileCookie(profileCookie)
+      : null;
+
   if (profileCookie) {
-    if (profileCookie.role === "employer" && profileCookie.id === userId) {
-      const user = userFromProfileCookie(profileCookie);
-      if (user) return NextResponse.json({ success: true, user });
+    if (employerCookieUser) {
+      return NextResponse.json({ success: true, user: employerCookieUser });
     }
     if (profileCookie.role === "seeker" && profileCookie.id && profileCookie.fullName && profileCookie.avatarUrl) {
       const user = userFromProfileCookie(profileCookie);
@@ -251,9 +257,8 @@ export async function GET() {
         }
       }
 
-      if (profileCookie?.id === userId && profileCookie.role === "employer") {
-        const user = userFromProfileCookie(profileCookie);
-        if (user) return withProfileCookie(user);
+      if (employerCookieUser) {
+        return NextResponse.json({ success: true, user: employerCookieUser });
       }
     }
 
@@ -274,22 +279,27 @@ export async function GET() {
 
     const jwtUserId = decodeJwtUserId(token);
     if (jwtUserId && jwtUserId === userId) {
-      if (isEmployer && profileCookie?.id === userId) {
-        const user = userFromProfileCookie(profileCookie);
-        if (user) return withProfileCookie(user);
+      if (employerCookieUser) {
+        return NextResponse.json({ success: true, user: employerCookieUser });
       }
       return withProfileCookie(buildUser(userId, role === "employer" ? "Employer" : "Freelancer", "", role));
+    }
+
+    if (employerCookieUser) {
+      return NextResponse.json({ success: true, user: employerCookieUser });
     }
 
     return NextResponse.json({ success: false }, { status: res.status });
   } catch {
     const jwtUserId = decodeJwtUserId(token);
     if (jwtUserId && jwtUserId === userId) {
-      if (isEmployer && profileCookie?.id === userId) {
-        const user = userFromProfileCookie(profileCookie);
-        if (user) return withProfileCookie(user);
+      if (employerCookieUser) {
+        return NextResponse.json({ success: true, user: employerCookieUser });
       }
       return withProfileCookie(buildUser(userId, role === "employer" ? "Employer" : "Freelancer", "", role));
+    }
+    if (employerCookieUser) {
+      return NextResponse.json({ success: true, user: employerCookieUser });
     }
     return NextResponse.json({ success: false }, { status: 503 });
   }

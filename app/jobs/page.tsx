@@ -6,6 +6,7 @@ import Navbar from "../components/Navbar";
 import JobApplyActions from "../components/JobApplyActions";
 import ListPagination from "../components/ListPagination";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+import { useSeekerSavedJobs } from "@/lib/hooks/useSeekerSavedJobs";
 import { formatSalaryRange } from "@/lib/formatBudget";
 import ProfileAvatar from "../components/ProfileAvatar";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
@@ -269,10 +270,10 @@ export default function JobsPage() {
   const [selectedWorkModes, setSelectedWorkModes] = useState<WorkMode[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("latest");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
-  const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
   const isSeeker = userRole === "seeker";
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
+  const { isSaved, toggleSave } = useSeekerSavedJobs(isSeeker);
 
   useEffect(() => {
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
@@ -335,9 +336,6 @@ export default function JobsPage() {
   }
   function toggleWorkMode(mode: WorkMode) {
     setSelectedWorkModes((prev) => prev.includes(mode) ? prev.filter((x) => x !== mode) : [...prev, mode]);
-  }
-  function toggleSave(id: string) {
-    setSavedJobs((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   }
   function clearAll() {
     setSelectedBudget(null);
@@ -503,8 +501,8 @@ export default function JobsPage() {
                   <JobCard
                     key={job.id}
                     job={job}
-                    saved={savedJobs.has(job.id)}
-                    onToggleSave={() => toggleSave(job.id)}
+                    saved={isSaved(job.id)}
+                    onToggleSave={() => void toggleSave(job.id)}
                     isSeeker={isSeeker}
                     hasApplied={hasApplied(job.id)}
                     onApplied={markApplied}

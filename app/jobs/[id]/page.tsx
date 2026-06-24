@@ -9,8 +9,11 @@ import { formatBudgetRange } from "@/lib/formatBudget";
 import JobApplyActions from "../../components/JobApplyActions";
 import AutoScrollCarousel from "../../components/AutoScrollCarousel";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+import { useSeekerSavedJobs } from "@/lib/hooks/useSeekerSavedJobs";
 import ProfileAvatar from "../../components/ProfileAvatar";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
+import SeekerEmployerReviewCTA from "../../components/reviews/SeekerEmployerReviewCTA";
+import ReviewList from "../../components/reviews/ReviewList";
 
 type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
@@ -68,6 +71,15 @@ interface Job {
   applicants: number;
   deadline: string;
   perks: string[];
+}
+
+interface JobReview {
+  id?: string;
+  reviewerName: string;
+  rating: number;
+  feedback: string;
+  jobTitle?: string;
+  date?: string;
 }
 
 interface RelatedJob {
@@ -373,8 +385,29 @@ export default function JobDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showApply, setShowApply] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
+  const [employerReviews, setEmployerReviews] = useState<JobReview[]>([]);
+  const [reviewVersion, setReviewVersion] = useState(0);
+
+  async function reloadJob() {
+    if (!id) return;
+    const jobRes = await fetch(`/api/v1/jobs/${id}`).then((r) => r.json());
+    if (jobRes.success && jobRes.data) {
+      setJob(mapJobFromApi(jobRes.data));
+      const rawReviews = Array.isArray(jobRes.data.employerReviews) ? jobRes.data.employerReviews : [];
+      setEmployerReviews(
+        rawReviews.map((r: Record<string, unknown>) => ({
+          id: r.id as string | undefined,
+          reviewerName: String(r.reviewerName || "Freelancer"),
+          rating: Number(r.rating) || 0,
+          feedback: String(r.feedback || ""),
+          jobTitle: r.jobTitle ? String(r.jobTitle) : undefined,
+          date: r.date ? String(r.date) : undefined,
+        })),
+      );
+    }
+    setReviewVersion((v) => v + 1);
+  }
 
   useEffect(() => {
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
@@ -400,6 +433,17 @@ export default function JobDetailPage() {
       .then(([jobRes, relatedRes, employerJobsRes, relatedEmployersRes]) => {
         if (jobRes.success && jobRes.data) {
           setJob(mapJobFromApi(jobRes.data));
+          const rawReviews = Array.isArray(jobRes.data.employerReviews) ? jobRes.data.employerReviews : [];
+          setEmployerReviews(
+            rawReviews.map((r: Record<string, unknown>) => ({
+              id: r.id as string | undefined,
+              reviewerName: String(r.reviewerName || "Freelancer"),
+              rating: Number(r.rating) || 0,
+              feedback: String(r.feedback || ""),
+              jobTitle: r.jobTitle ? String(r.jobTitle) : undefined,
+              date: r.date ? String(r.date) : undefined,
+            })),
+          );
         } else {
           setJob(null);
           setError(jobRes.error?.message || "Job not found.");
@@ -430,7 +474,18 @@ export default function JobDetailPage() {
   const isSeeker = userRole === "seeker";
   const isEmployer = userRole === "employer";
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
+  const { isSaved, toggleSave } = useSeekerSavedJobs(isSeeker);
   const jobApplied = job ? hasApplied(job.id) : false;
+  const saved = job ? isSaved(job.id) : false;
+
+  async function handleToggleSave() {
+    if (!job) return;
+    if (!isSeeker) {
+      router.push(`/login?role=seeker&redirect=/jobs/${id}`);
+      return;
+    }
+    await toggleSave(job.id);
+  }
 
   async function openApplyModal() {
     if (jobApplied) return;
@@ -638,6 +693,12 @@ export default function JobDetailPage() {
               </div>
             )}
 
+            <ReviewList
+              title="Reviews from Freelancers"
+              reviews={employerReviews}
+              emptyMessage="No reviews for this job yet."
+            />
+
             {employerJobs.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 sm:mb-4">
@@ -736,9 +797,10 @@ export default function JobDetailPage() {
                 </div>
               )}
 
-              {!isEmployer && (
+              {isSeeker && (
               <button
-                onClick={() => setSaved((v) => !v)}
+                type="button"
+                onClick={() => void handleToggleSave()}
                 className={`w-full py-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
                   saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-700 hover:bg-gray-50"
                 }`}
@@ -795,6 +857,18 @@ export default function JobDetailPage() {
                 <span className="text-sm font-semibold text-gray-700 ml-1">{job.rating}</span>
                 <span className="text-xs text-gray-400">({job.reviewCount} reviews)</span>
               </div>
+
+              {isSeeker && job.employerId && (
+                <div className="mb-4 pt-3 border-t border-gray-50">
+                  <SeekerEmployerReviewCTA
+                    key={reviewVersion}
+                    employerId={job.employerId}
+                    employerName={job.company}
+                    jobId={job.id}
+                    onReviewSubmitted={() => void reloadJob()}
+                  />
+                </div>
+              )}
 
               {job.employer && (
                 <div className="space-y-2 mb-4 text-xs border-t border-gray-50 pt-3">
@@ -891,9 +965,10 @@ export default function JobDetailPage() {
             {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
           </p>
         </div>
-        {!isEmployer && (
+        {isSeeker && (
         <button
-          onClick={() => setSaved((v) => !v)}
+          type="button"
+          onClick={() => void handleToggleSave()}
           aria-label={saved ? "Remove saved job" : "Save job"}
           className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
         >

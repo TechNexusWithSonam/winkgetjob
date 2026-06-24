@@ -4,6 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import WorkTrackingBar from "@/app/components/WorkTrackingBar";
 import ProfileAvatar from "@/app/components/ProfileAvatar";
+import {
+  clearSessionCache,
+  patchSessionUser,
+  useSession,
+  type SessionUser,
+} from "@/lib/hooks/useSession";
 
 const navLinks = [
   { href: "/jobs", label: "Find Work" },
@@ -12,17 +18,6 @@ const navLinks = [
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
-
-interface SessionUser {
-  id: string;
-  fullName: string;
-  email: string;
-  role: "seeker" | "employer";
-  companyName?: string;
-  initials: string;
-  avatarClass: string;
-  avatarUrl?: string | null;
-}
 
 function ProfileDropdown({
   user,
@@ -141,43 +136,51 @@ function UserProfileMenu({
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const [user, setUser] = useState<SessionUser | null>(null);
+  const { user, loading, refresh } = useSession();
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
-    let cancelled = false;
-    function loadSession() {
-      fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (cancelled) return;
-          if (data?.success && data.user) setUser(data.user);
-          else setUser(null);
-        })
-        .catch(() => {
-          if (!cancelled) setUser(null);
-        });
+    void refresh();
+  }, [pathname, refresh]);
+
+  useEffect(() => {
+    function onFocus() {
+      void refresh();
     }
-    loadSession();
-    window.addEventListener("focus", loadSession);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!user || user.role !== "employer" || user.avatarUrl) return;
+    let cancelled = false;
+    fetch(`/api/v1/employers/${encodeURIComponent(user.id)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.success || !data.data) return;
+        const avatarUrl = data.data.avatarUrl ?? data.data.logoUrl ?? null;
+        if (avatarUrl) {
+          patchSessionUser({ avatarUrl });
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
-      window.removeEventListener("focus", loadSession);
     };
-  }, [pathname]);
+  }, [user]);
 
   async function handleLogout() {
     await fetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
-    setUser(null);
+    clearSessionCache();
     setOpen(false);
     router.push("/");
     router.refresh();
   }
 
   const dashboardHref = user?.role === "employer" ? "/employer" : "/dashboard";
-  const showGuestPostAJob = !user;
-  const showEmployerPostAJob = user?.role === "employer";
+  const showGuestPostAJob = !loading && !user;
+  const showEmployerPostAJob = !loading && user?.role === "employer";
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
@@ -209,7 +212,9 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2">
             {user?.role === "seeker" && <WorkTrackingBar variant="navbar" />}
-            {user ? (
+            {loading ? (
+              <div className="w-24 h-9 rounded-xl bg-gray-100 animate-pulse" aria-hidden />
+            ) : user ? (
               <>
                 {showEmployerPostAJob && (
                   <Link

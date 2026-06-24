@@ -6,7 +6,9 @@ import { useParams } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import JobApplyActions from "../../components/JobApplyActions";
 import ProfileAvatar from "../../components/ProfileAvatar";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+import SeekerEmployerReviewCTA from "../../components/reviews/SeekerEmployerReviewCTA";
 
 interface EmployerReview {
   freelancer: string;
@@ -223,8 +225,44 @@ export default function PublicEmployerProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
+  const [reviewVersion, setReviewVersion] = useState(0);
   const isSeeker = userRole === "seeker";
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
+
+  async function reloadEmployer() {
+    if (!id) return;
+    const empRes = await fetch(`/api/v1/employers/${id}`).then((r) => r.json());
+    if (empRes.success && empRes.data) {
+      const d = empRes.data;
+      setEmployer({
+        id: String(d.id),
+        name: d.name,
+        initials: d.initials,
+        avatarColor: resolveAvatarClass(d.avatarColor),
+        avatarUrl: d.avatarUrl || null,
+        bannerUrl: d.bannerUrl ? resolveMediaUrl(d.bannerUrl) : null,
+        tagline: d.tagline || d.about?.slice(0, 120) || "",
+        location: d.location || "",
+        memberSince: formatMemberSince(d.memberSince),
+        website: d.website,
+        industry: d.industry || "",
+        category: d.category || "",
+        subCategory: d.subCategory || "",
+        companyType: d.companyType || "",
+        companySize: d.companySize || "",
+        totalJobs: d.totalJobs || 0,
+        activeJobs: d.activeJobs || 0,
+        avgRating: d.avgRating || 0,
+        totalReviews: d.reviewCount || 0,
+        hireRate: d.hireRate || 0,
+        isVerified: d.isVerified,
+        about: d.about || d.description || "",
+        skills: d.skills || d.services || [],
+        reviews: d.reviews || [],
+      });
+    }
+    setReviewVersion((v) => v + 1);
+  }
 
   useEffect(() => {
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
@@ -253,7 +291,7 @@ export default function PublicEmployerProfilePage() {
             initials: d.initials,
             avatarColor: resolveAvatarClass(d.avatarColor),
             avatarUrl: d.avatarUrl || null,
-            bannerUrl: d.bannerUrl || null,
+            bannerUrl: d.bannerUrl ? resolveMediaUrl(d.bannerUrl) : null,
             tagline: d.tagline || d.about?.slice(0, 120) || "",
             location: d.location || "",
             memberSince: formatMemberSince(d.memberSince),
@@ -325,6 +363,11 @@ export default function PublicEmployerProfilePage() {
 
   const ratingColor = ratingTone(employer.avgRating, employer.totalReviews);
   const showWebsite = isValidWebsite(employer.website || "");
+  const onBanner = !!employer.bannerUrl;
+  const titleCls = onBanner ? "text-white" : "text-gray-900";
+  const subCls = onBanner ? "text-white/85" : "text-gray-500";
+  const metaCls = onBanner ? "text-white/75" : "text-gray-500";
+  const websiteCls = onBanner ? "text-emerald-200 hover:text-white" : "text-green-600 hover:underline";
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
@@ -344,60 +387,77 @@ export default function PublicEmployerProfilePage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div
-            className="h-24 bg-gradient-to-r from-green-500 to-emerald-600"
-            style={employer.bannerUrl ? { backgroundImage: `url(${employer.bannerUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
-          />
-          <div className="px-6 pb-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-8 mb-5">
-              <div className="w-16 h-16 rounded-2xl border-4 border-white shadow-md shrink-0 overflow-hidden">
-                <ProfileAvatar
-                  avatarUrl={employer.avatarUrl}
-                  initials={employer.initials}
-                  avatarColor={employer.avatarColor}
-                  className="w-full h-full rounded-none"
-                  textClassName="text-lg"
-                />
-              </div>
-              {jobs.length > 0 && (
-                <a href="#open-jobs" className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0">
-                  View Open Jobs ({employer.activeJobs})
-                </a>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h1 className="text-xl font-extrabold text-gray-900">{employer.name}</h1>
-              {employer.isVerified && (
-                <span className="inline-flex items-center gap-1 text-xs text-blue-600 font-medium">
-                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                  Verified Employer
-                </span>
-              )}
-            </div>
-            {employer.tagline && <p className="text-sm text-gray-500 mt-0.5">{employer.tagline}</p>}
-            <div className="flex flex-wrap items-center gap-3 mt-3 text-xs text-gray-500">
-              {employer.location && (
-                <span className="flex items-center gap-1">
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                  {employer.location}
-                </span>
-              )}
-              <span>Member since {employer.memberSince}</span>
-              {showWebsite && employer.website && (
-                <a
-                  href={employer.website.startsWith("http") ? employer.website : `https://${employer.website}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-green-600 hover:underline"
-                >
-                  {employer.website.replace(/^https?:\/\//, "")}
-                </a>
-              )}
-            </div>
+          <div className="relative min-h-[220px] sm:min-h-[240px]">
+            <div
+              className={`absolute inset-0 ${onBanner ? "" : "bg-gradient-to-r from-green-500 to-emerald-600"}`}
+              style={
+                onBanner
+                  ? {
+                      backgroundImage: `url(${employer.bannerUrl})`,
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                    }
+                  : undefined
+              }
+            />
+            {onBanner && <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/20" />}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 mt-5 border-t border-gray-100">
+            <div className="relative px-6 pt-6 pb-6">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+                <div className="w-16 h-16 rounded-2xl border-4 border-white shadow-md shrink-0 overflow-hidden">
+                  <ProfileAvatar
+                    avatarUrl={employer.avatarUrl}
+                    initials={employer.initials}
+                    avatarColor={employer.avatarColor}
+                    className="w-full h-full rounded-none"
+                    textClassName="text-lg"
+                  />
+                </div>
+                {jobs.length > 0 && (
+                  <a
+                    href="#open-jobs"
+                    className="text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0"
+                  >
+                    View Open Jobs ({employer.activeJobs})
+                  </a>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <h1 className={`text-xl font-extrabold ${titleCls}`}>{employer.name}</h1>
+                {employer.isVerified && (
+                  <span className={`inline-flex items-center gap-1 text-xs font-medium ${onBanner ? "text-blue-200" : "text-blue-600"}`}>
+                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                    Verified Employer
+                  </span>
+                )}
+              </div>
+              {employer.tagline && <p className={`text-sm mt-0.5 ${subCls}`}>{employer.tagline}</p>}
+              <div className={`flex flex-wrap items-center gap-3 mt-3 text-xs ${metaCls}`}>
+                {employer.location && (
+                  <span className="flex items-center gap-1">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    {employer.location}
+                  </span>
+                )}
+                <span>Member since {employer.memberSince}</span>
+                {showWebsite && employer.website && (
+                  <a
+                    href={employer.website.startsWith("http") ? employer.website : `https://${employer.website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={websiteCls}
+                  >
+                    {employer.website.replace(/^https?:\/\//, "")}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="px-6 pb-6 border-t border-gray-100 bg-white">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5">
               <div className="rounded-xl bg-gray-50 border border-gray-100 p-4">
                 <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Employer Stats</h3>
                 <div className="space-y-2.5">
@@ -509,16 +569,30 @@ export default function PublicEmployerProfilePage() {
             )}
           </div>
 
-          {employer.reviews.length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex items-center justify-between mb-5">
-                <h2 className="font-bold text-gray-900">Freelancer Reviews</h2>
-                <div className="flex items-center gap-1.5">
-                  <StarRating rating={employer.avgRating} size="md" />
-                  <span className={`text-sm font-bold ${ratingColor}`}>{employer.avgRating}</span>
-                  <span className="text-xs text-gray-400">({employer.totalReviews})</span>
-                </div>
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+              <h2 className="font-bold text-gray-900">Freelancer Reviews</h2>
+              <div className="flex items-center gap-1.5">
+                <StarRating rating={employer.avgRating} size="md" />
+                <span className={`text-sm font-bold ${ratingColor}`}>{employer.avgRating}</span>
+                <span className="text-xs text-gray-400">({employer.totalReviews})</span>
               </div>
+            </div>
+
+            {isSeeker && (
+              <div className="mb-5 pb-5 border-b border-gray-100">
+                <SeekerEmployerReviewCTA
+                  key={reviewVersion}
+                  employerId={employer.id}
+                  employerName={employer.name}
+                  onReviewSubmitted={() => void reloadEmployer()}
+                />
+              </div>
+            )}
+
+            {employer.reviews.length === 0 ? (
+              <p className="text-sm text-gray-500">No reviews yet.</p>
+            ) : (
               <div className="space-y-4">
                 {employer.reviews.map((review, idx) => (
                   <div key={idx} className="border border-gray-100 rounded-xl p-4">
@@ -541,8 +615,8 @@ export default function PublicEmployerProfilePage() {
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {relatedEmployers.length > 0 && (

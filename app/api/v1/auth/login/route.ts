@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
       fullName: string;
       email: string;
       companyName?: string;
+      avatarUrl?: string | null;
     },
   ) {
     const tokenCookie = opts.role === "employer" ? "employer-token" : "user-token";
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
         email: opts.email,
         role: opts.role,
         ...(opts.companyName ? { companyName: opts.companyName } : {}),
+        ...(opts.avatarUrl ? { avatarUrl: opts.avatarUrl } : {}),
       }),
       cookieOpts,
     );
@@ -100,6 +102,7 @@ export async function POST(req: NextRequest) {
       fullName,
       email: userEmail,
       companyName: role === "employer" ? String(user.companyName ?? "") : undefined,
+      avatarUrl: (user.avatarUrl as string | null | undefined) ?? (user.logoUrl as string | null | undefined) ?? null,
     });
     return response;
   }
