@@ -20,6 +20,8 @@ interface Job {
   status: JobStatus;
   skills: string[];
   hires: number;
+  jobVacancy?: number;
+  vacanciesFilled?: number;
 }
 
 const STATUS_STYLE: Record<JobStatus, string> = { Active: "bg-green-100 text-green-700", Paused: "bg-amber-100 text-amber-700", Closed: "bg-slate-100 text-slate-500" };
@@ -43,13 +45,12 @@ export default function MyJobsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function toggleStatus(id: string, current: JobStatus) {
-    const newStatus: JobStatus = current === "Active" ? "Paused" : "Active";
-    setJobs((prev) => prev.map((j) => j.id === id ? { ...j, status: newStatus } : j));
+  async function setOpeningStatus(id: string, current: JobStatus, next: "Active" | "Closed") {
+    setJobs((prev) => prev.map((j) => j.id === id ? { ...j, status: next } : j));
     const res = await fetch(`/api/employer/jobs/${id}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus }),
+      body: JSON.stringify({ status: next }),
     }).catch(() => null);
     if (!res?.ok) {
       setJobs((prev) => prev.map((j) => j.id === id ? { ...j, status: current } : j));
@@ -94,7 +95,11 @@ export default function MyJobsPage() {
             <p className="text-slate-600 font-semibold">No jobs found</p>
             <p className="text-slate-400 text-sm mt-1">Try adjusting your filters</p>
           </div>
-        ) : filtered.map((job) => (
+        ) : filtered.map((job) => {
+          const vacancy = job.jobVacancy ?? 1;
+          const filled = job.vacanciesFilled ?? job.hires ?? 0;
+          const openingStatus: "Active" | "Closed" = job.status === "Closed" ? "Closed" : "Active";
+          return (
           <div key={job.id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:border-slate-300 transition-colors">
             <div className="p-5">
               <div className="flex flex-col sm:flex-row sm:items-start gap-4">
@@ -102,6 +107,9 @@ export default function MyJobsPage() {
                   <div className="flex items-start gap-3 flex-wrap mb-2">
                     <h3 className="font-bold text-slate-900 text-base">{job.title}</h3>
                     <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLE[job.status]}`}>{job.status}</span>
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                      Vacancy {filled}/{vacancy}
+                    </span>
                     {job.newApplications > 0 && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-600">{job.newApplications} new</span>}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap mb-3">
@@ -124,7 +132,7 @@ export default function MyJobsPage() {
                     <p className="text-2xl font-extrabold text-slate-900">{job.applications ?? 0}</p>
                     <p className="text-xs text-slate-400">Applications</p>
                   </div>
-                  {job.hires > 0 && <div className="text-center sm:text-right"><p className="text-lg font-bold text-green-700">{job.hires}</p><p className="text-xs text-slate-400">Hired</p></div>}
+                  {filled > 0 && <div className="text-center sm:text-right"><p className="text-lg font-bold text-green-700">{filled}</p><p className="text-xs text-slate-400">Hired</p></div>}
                 </div>
               </div>
             </div>
@@ -141,9 +149,21 @@ export default function MyJobsPage() {
                 <Link href={`/employer/applications?jobId=${job.id}`} className="text-xs font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
                   View Applications ({job.applications ?? 0})
                 </Link>
-                {job.status !== "Closed" && (
-                  <button onClick={() => toggleStatus(job.id, job.status)} className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors">
-                    {job.status === "Active" ? "Pause" : "Activate"}
+                {openingStatus === "Active" ? (
+                  <button
+                    type="button"
+                    onClick={() => setOpeningStatus(job.id, job.status, "Closed")}
+                    className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors"
+                  >
+                    Close Opening
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setOpeningStatus(job.id, job.status, "Active")}
+                    className="text-xs font-semibold text-green-700 border border-green-200 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors"
+                  >
+                    Reopen
                   </button>
                 )}
                 <Link href={`/employer/jobs/${job.id}/edit`} className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
@@ -153,7 +173,8 @@ export default function MyJobsPage() {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

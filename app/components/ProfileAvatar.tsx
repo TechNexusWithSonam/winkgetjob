@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 interface ProfileAvatarProps {
   avatarUrl?: string | null;
@@ -18,7 +19,8 @@ export default function ProfileAvatar({
   textClassName = "text-sm font-bold",
 }: ProfileAvatarProps) {
   const [imgError, setImgError] = useState(false);
-  const showImage = !!avatarUrl && !imgError;
+  const resolvedUrl = avatarUrl ? resolveMediaUrl(avatarUrl) : "";
+  const showImage = !!resolvedUrl && !imgError;
 
   return (
     <div
@@ -27,7 +29,7 @@ export default function ProfileAvatar({
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={avatarUrl}
+          src={resolvedUrl}
           alt={initials}
           loading="lazy"
           className="w-full h-full object-cover"

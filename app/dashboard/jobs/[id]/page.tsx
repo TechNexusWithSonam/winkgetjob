@@ -54,6 +54,12 @@ interface JobDetail {
   contractDate: string;
   skills: string[];
   canLeaveReview: boolean;
+  totalHoursRequired: number | null;
+  hoursLogged: number;
+  approvedHoursLogged: number;
+  freelanceJobId: string | null;
+  escrowStatus: string | null;
+  rawStatus: string;
 }
 
 const AVATAR_BGS = [
@@ -115,6 +121,7 @@ function mapApiJob(raw: Record<string, unknown>): JobDetail {
   const progress = Number(raw.progressPercent ?? 0);
   const tag = statusTag(status, progress);
   const clientName = String(raw.clientName ?? "Client");
+  const deadlineRaw = (raw.deadline ?? raw.deadlineIso) as string | null | undefined;
 
   const milestones = ((raw.milestones as Array<Record<string, unknown>>) ?? []).map((m) => ({
     id: String(m.id ?? ""),
@@ -164,8 +171,8 @@ function mapApiJob(raw: Record<string, unknown>): JobDetail {
     clientMemberSince: "—",
     budget: fmtINR(Number(raw.budget ?? 0)),
     budgetType: String(raw.budgetType ?? "Fixed"),
-    deadline: raw.deadline ? formatDisplayDate(String(raw.deadline)) : "—",
-    daysLeft: daysLeftFrom(raw.deadline as string | null),
+    deadline: deadlineRaw ? formatDisplayDate(String(deadlineRaw)) : "—",
+    daysLeft: daysLeftFrom(deadlineRaw),
     progress,
     status: uiStatus,
     category: String(raw.category ?? "General"),
@@ -177,8 +184,14 @@ function mapApiJob(raw: Record<string, unknown>): JobDetail {
     escrowAmount: fmtINR(escrowTotalPaise),
     escrowReleased: fmtINR(escrowReleasedPaise),
     contractDate: raw.createdAt ? formatDisplayDate(String(raw.createdAt)) : "—",
-    skills: [],
+    skills: Array.isArray(raw.skills) ? (raw.skills as string[]) : [],
     canLeaveReview: Boolean(raw.canLeaveReview),
+    totalHoursRequired: raw.totalHoursRequired != null ? Number(raw.totalHoursRequired) : null,
+    hoursLogged: Number(raw.hoursLogged ?? 0),
+    approvedHoursLogged: Number(raw.approvedHoursLogged ?? 0),
+    freelanceJobId: raw.freelanceJobId ? String(raw.freelanceJobId) : null,
+    escrowStatus: raw.escrowStatus ? String(raw.escrowStatus) : null,
+    rawStatus: status,
   };
 }
 
@@ -498,6 +511,54 @@ export default function DashboardJobDetailPage() {
                 ))}
               </div>
             )}
+          </div>
+
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <h2 className="font-bold text-gray-900 mb-4">Contract Details</h2>
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Category</dt>
+                <dd className="font-semibold text-gray-800">{job.category}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Budget type</dt>
+                <dd className="font-semibold text-gray-800">{job.budgetType}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Contract status</dt>
+                <dd className="font-semibold text-gray-800 capitalize">{job.rawStatus.replace(/_/g, " ")}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Project deadline</dt>
+                <dd className="font-semibold text-gray-800">{job.deadline}</dd>
+              </div>
+              {job.totalHoursRequired != null && (
+                <div>
+                  <dt className="text-xs text-gray-400 mb-0.5">Hours required</dt>
+                  <dd className="font-semibold text-gray-800">{job.totalHoursRequired}h</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Hours logged</dt>
+                <dd className="font-semibold text-gray-800">{job.hoursLogged}h{job.approvedHoursLogged > 0 ? ` (${job.approvedHoursLogged}h approved)` : ""}</dd>
+              </div>
+              {job.escrowStatus && (
+                <div>
+                  <dt className="text-xs text-gray-400 mb-0.5">Escrow status</dt>
+                  <dd className="font-semibold text-gray-800 capitalize">{job.escrowStatus.replace(/_/g, " ")}</dd>
+                </div>
+              )}
+              {job.freelanceJobId && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-gray-400 mb-0.5">Original job posting</dt>
+                  <dd>
+                    <Link href={`/jobs/${job.freelanceJobId}`} className="text-sm font-semibold text-green-600 hover:text-green-700">
+                      View public job listing →
+                    </Link>
+                  </dd>
+                </div>
+              )}
+            </dl>
           </div>
         </div>
 

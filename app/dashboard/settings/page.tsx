@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
+import { normalizePhoneInput, isValidPhoneInput } from "@/lib/formatBudget";
 
 type Tab = "profile" | "account" | "notifications" | "privacy" | "billing";
 
@@ -14,16 +16,6 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 
 type Toggle = { label: string; sub: string; key: string };
 
-const NOTIFICATION_TOGGLES: Toggle[] = [
-  { label: "New job alerts", sub: "Get notified when a matching job is posted", key: "jobAlerts" },
-  { label: "Proposal updates", sub: "When an employer views or responds to your proposal", key: "proposalUpdates" },
-  { label: "Payment notifications", sub: "When funds are credited or withdrawn", key: "payments" },
-  { label: "New messages", sub: "When you receive a message from an employer", key: "messages" },
-  { label: "Job reminders", sub: "Deadline reminders for active projects", key: "reminders" },
-  { label: "Platform updates", sub: "Product news and feature announcements", key: "platform" },
-  { label: "Marketing emails", sub: "Tips, success stories, and promotional offers", key: "marketing" },
-];
-
 const PRIVACY_TOGGLES: Toggle[] = [
   { label: "Profile visibility", sub: "Make your profile visible to employers", key: "profileVisible" },
   { label: "Show online status", sub: "Let employers see when you're online", key: "onlineStatus" },
@@ -31,6 +23,24 @@ const PRIVACY_TOGGLES: Toggle[] = [
   { label: "Two-factor authentication", sub: "Add an extra layer of security to your account", key: "twoFactor" },
   { label: "Login activity alerts", sub: "Get notified of new logins to your account", key: "loginAlerts" },
 ];
+
+function isValidEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+function isValidLink(url: string) {
+  if (!url.trim()) return true;
+  try {
+    new URL(url.trim().startsWith("http") ? url : `https://${url}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function displayImageUrl(url: string) {
+  return url ? resolveMediaUrl(url) : "";
+}
 
 function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
@@ -54,10 +64,7 @@ export default function SettingsPage() {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
-  const [notifications, setNotifications] = useState<Record<string, boolean>>({
-    jobAlerts: true, proposalUpdates: true, payments: true, messages: true,
-    reminders: true, platform: false, marketing: false,
-  });
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
   const [privacy, setPrivacy] = useState<Record<string, boolean>>({
     profileVisible: true, onlineStatus: true, earningsBadge: false, twoFactor: false, loginAlerts: true,
@@ -106,14 +113,18 @@ export default function SettingsPage() {
       .then((d) => {
         if (d.profile) {
           const rate = d.profile.hourlyRate;
+          const skillsVal = Array.isArray(d.profile.skills)
+            ? d.profile.skills.join(", ")
+            : (d.profile.skills || "");
           setProfile((prev) => ({
             ...prev,
             ...lsProfile,
             ...d.profile,
-            // localStorage image wins over empty backend value; backend CDN URL wins over base64
-            photoUrl:  d.profile.photoUrl  || lsGet("photo"),
-            bannerUrl: d.profile.bannerUrl || lsGet("banner"),
-            hourlyRate: rate == null || rate === "" ? (lsProfile.hourlyRate ?? "") : String(Math.max(0, Number(rate) || 0)),
+            skills: skillsVal,
+            // backend URL wins; fall back to localStorage so images survive refresh
+            photoUrl:  displayImageUrl(d.profile.photoUrl || lsGet("photo")),
+            bannerUrl: displayImageUrl(d.profile.bannerUrl || lsGet("banner")),
+            hourlyRate: rate == null || rate === "" ? "" : String(Math.max(0, Number(rate) || 0)),
           }));
         } else {
           setProfile((prev) => ({
@@ -123,10 +134,11 @@ export default function SettingsPage() {
             bannerUrl: lsProfile.bannerUrl || lsGet("banner"),
           }));
         }
-        if (d.notifications) setNotifications((prev) => ({ ...prev, ...lsNotifs, ...d.notifications }));
-        else setNotifications((prev) => ({ ...prev, ...lsNotifs }));
-        if (d.privacy) setPrivacy((prev) => ({ ...prev, ...lsPriv, ...d.privacy }));
-        else setPrivacy((prev) => ({ ...prev, ...lsPriv }));
+        if (d.notifications) {
+          const n = d.notifications as { enabled?: boolean };
+          setNotificationsEnabled(n.enabled !== false);
+        }
+        if (d.privacy) setPrivacy((prev) => ({ ...prev, ...d.privacy }));
       })
       .catch(() => {
         setProfile((prev) => ({
@@ -135,14 +147,21 @@ export default function SettingsPage() {
           photoUrl:  lsProfile.photoUrl  || lsGet("photo"),
           bannerUrl: lsProfile.bannerUrl || lsGet("banner"),
         }));
-        setNotifications((prev) => ({ ...prev, ...lsNotifs }));
+        setNotificationsEnabled((lsNotifs as { enabled?: boolean }).enabled !== false);
         setPrivacy((prev) => ({ ...prev, ...lsPriv }));
       })
       .finally(() => setLoading(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   function handleProfileChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value } = e.target;
+    if (name === "phone") {
+      setProfile((prev) => ({ ...prev, phone: normalizePhoneInput(value) }));
+      setFieldErrors((prev) => ({ ...prev, phone: "" }));
+      return;
+    }
     if (name === "hourlyRate") {
       if (value === "") {
         setProfile((prev) => ({ ...prev, hourlyRate: "" }));
@@ -152,6 +171,22 @@ export default function SettingsPage() {
       if (Number.isNaN(n) || n < 0) return;
     }
     setProfile((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+  }
+
+  function validateProfileFields(): boolean {
+    const errors: Record<string, string> = {};
+    if (profile.phone.trim() && !isValidPhoneInput(profile.phone)) {
+      errors.phone = "Phone must be exactly 10 digits.";
+    }
+    if (profile.email.trim() && !isValidEmail(profile.email)) {
+      errors.email = "Enter a valid email address.";
+    }
+    if (!isValidLink(profile.website)) errors.website = "Enter a valid website URL.";
+    if (profile.linkedin.trim() && !isValidLink(profile.linkedin)) errors.linkedin = "Enter a valid LinkedIn URL.";
+    if (profile.github.trim() && !isValidLink(profile.github)) errors.github = "Enter a valid GitHub URL.";
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   }
 
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, type: "photo" | "banner") {
@@ -185,7 +220,7 @@ export default function SettingsPage() {
       const fd = new FormData();
       fd.append(type, file);
 
-      fetch(`/api/user/settings/${type}`, { method: "POST", body: fd })
+      fetch(`/api/user/settings/${type}`, { method: "POST", credentials: "include", body: fd })
         .then(async (res) => {
           const data = await res.json().catch(() => ({}));
           if (res.ok) {
@@ -194,8 +229,9 @@ export default function SettingsPage() {
               data[`${type}Url`] || data.avatarUrl || data.bannerUrl || data.url || data.picture
             ) as string | undefined;
             if (backendUrl) {
-              lsSave(type, backendUrl);
-              setProfile((prev) => ({ ...prev, [`${type}Url`]: backendUrl }));
+              const resolved = resolveMediaUrl(backendUrl);
+              lsSave(type, resolved);
+              setProfile((prev) => ({ ...prev, [`${type}Url`]: resolved }));
             }
             return;
           }
@@ -228,25 +264,43 @@ export default function SettingsPage() {
       setSaveError("Hourly rate cannot be negative.");
       return;
     }
-
-    // Save to localStorage immediately so changes persist regardless of backend status
-    if (activeTab === "profile" || activeTab === "account") lsSaveProfile(profile);
-    if (activeTab === "notifications") lsSaveNotifications(notifications);
-    if (activeTab === "privacy") lsSavePrivacy(privacy);
-
-    // Show success immediately
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-
-    // Sync to backend in background — no error shown to user if it fails
+    if ((activeTab === "profile" || activeTab === "account") && !validateProfileFields()) {
+      setSaveError("Please fix the highlighted fields.");
+      return;
+    }
     let endpoint = "/api/user/settings/profile";
-    let body: Record<string, unknown> = profile;
-    if (activeTab === "notifications") { endpoint = "/api/user/settings/notifications"; body = notifications; }
+    let body: Record<string, unknown> = {
+      fullName: profile.fullName,
+      title: profile.title,
+      bio: profile.bio,
+      skills: profile.skills,
+      hourlyRate: profile.hourlyRate,
+      location: profile.location,
+      website: profile.website,
+      linkedin: profile.linkedin,
+      github: profile.github,
+      availability: profile.availability,
+      experience: profile.experience,
+      phone: profile.phone,
+    };
+    if (activeTab === "notifications") { endpoint = "/api/user/settings/notifications"; body = { enabled: notificationsEnabled }; }
     if (activeTab === "privacy") { endpoint = "/api/user/settings/privacy"; body = privacy; }
-    if (activeTab === "account") { endpoint = "/api/user/settings/profile"; body = { email: profile.email, phone: profile.phone }; }
+    if (activeTab === "account") {
+      endpoint = "/api/user/account";
+      body = { email: profile.email, phone: profile.phone };
+    }
 
-    fetch(endpoint, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .catch(() => {});
+    fetch(endpoint, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          setSaveError((data as { error?: { message?: string }; message?: string }).error?.message || (data as { message?: string }).message || "Failed to save changes.");
+          return;
+        }
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
+      })
+      .catch(() => setSaveError("Failed to save changes."));
   }
 
   const inputClass = "w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition";
@@ -334,7 +388,7 @@ export default function SettingsPage() {
                       <button type="button" onClick={() => photoInputRef.current?.click()} disabled={uploading === "photo"} className="text-sm font-semibold text-green-600 hover:underline disabled:opacity-60">
                         {uploading === "photo" ? "Uploading…" : "Upload photo"}
                       </button>
-                      <p className="text-xs text-gray-400 mt-0.5">JPG, PNG, GIF or WebP · Max 2MB</p>
+                      <p className="text-xs text-gray-400 mt-0.5">JPG, PNG or WebP · Max 2MB (banner 4MB)</p>
                       {profile.photoUrl && (
                         <button type="button" onClick={() => { lsClear("photo"); setProfile((p) => ({ ...p, photoUrl: "" })); }} className="text-xs text-red-400 hover:underline mt-0.5 block">Remove photo</button>
                       )}
@@ -369,9 +423,21 @@ export default function SettingsPage() {
                   <div><label className={labelClass}>Bio</label><textarea name="bio" rows={4} value={profile.bio} onChange={handleProfileChange} className={`${inputClass} resize-none`} /></div>
                   <div><label className={labelClass}>Skills <span className="text-gray-400 font-normal">(comma separated)</span></label><input type="text" name="skills" value={profile.skills} onChange={handleProfileChange} className={inputClass} /></div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div><label className={labelClass}>Website</label><input type="url" name="website" value={profile.website} onChange={handleProfileChange} placeholder="https://" className={inputClass} /></div>
-                    <div><label className={labelClass}>LinkedIn</label><input type="text" name="linkedin" value={profile.linkedin} onChange={handleProfileChange} className={inputClass} /></div>
-                    <div><label className={labelClass}>GitHub</label><input type="text" name="github" value={profile.github} onChange={handleProfileChange} className={inputClass} /></div>
+                    <div>
+                      <label className={labelClass}>Website</label>
+                      <input type="url" name="website" value={profile.website} onChange={handleProfileChange} placeholder="https://" className={inputClass} />
+                      {fieldErrors.website && <p className="text-xs text-red-500 mt-1">{fieldErrors.website}</p>}
+                    </div>
+                    <div>
+                      <label className={labelClass}>LinkedIn</label>
+                      <input type="text" name="linkedin" value={profile.linkedin} onChange={handleProfileChange} className={inputClass} />
+                      {fieldErrors.linkedin && <p className="text-xs text-red-500 mt-1">{fieldErrors.linkedin}</p>}
+                    </div>
+                    <div>
+                      <label className={labelClass}>GitHub</label>
+                      <input type="text" name="github" value={profile.github} onChange={handleProfileChange} className={inputClass} />
+                      {fieldErrors.github && <p className="text-xs text-red-500 mt-1">{fieldErrors.github}</p>}
+                    </div>
                   </div>
                   </div>
                 </div>
@@ -381,8 +447,16 @@ export default function SettingsPage() {
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
                   <h2 className="font-bold text-gray-900 text-lg">Account Details</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div><label className={labelClass}>Email address</label><input type="email" name="email" value={profile.email} onChange={handleProfileChange} className={inputClass} /></div>
-                    <div><label className={labelClass}>Phone number</label><input type="tel" name="phone" value={profile.phone} onChange={handleProfileChange} className={inputClass} /></div>
+                    <div>
+                      <label className={labelClass}>Email address</label>
+                      <input type="email" name="email" value={profile.email} onChange={handleProfileChange} className={inputClass} />
+                      {fieldErrors.email && <p className="text-xs text-red-500 mt-1">{fieldErrors.email}</p>}
+                    </div>
+                    <div>
+                      <label className={labelClass}>Phone number</label>
+                      <input type="tel" name="phone" value={profile.phone} onChange={handleProfileChange} maxLength={10} inputMode="numeric" className={inputClass} />
+                      {fieldErrors.phone && <p className="text-xs text-red-500 mt-1">{fieldErrors.phone}</p>}
+                    </div>
                   </div>
                   <hr className="border-gray-100" />
                   <h3 className="font-semibold text-gray-800">Change Password</h3>
@@ -397,8 +471,9 @@ export default function SettingsPage() {
                       if (!account.currentPassword || !account.newPassword) { setPwdMsg({ ok: false, text: "All fields are required." }); return; }
                       if (account.newPassword !== account.confirmPassword) { setPwdMsg({ ok: false, text: "Passwords do not match." }); return; }
                       setPwdLoading(true); setPwdMsg(null);
-                      const res = await fetch("/api/user/settings/password", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword: account.currentPassword, newPassword: account.newPassword }) }).then((r) => r.json()).catch(() => ({ success: false, message: "Something went wrong." }));
-                      setPwdMsg({ ok: res.success, text: res.message });
+                      const res = await fetch("/api/user/settings/password", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword: account.currentPassword, newPassword: account.newPassword }) }).then((r) => r.json()).catch(() => ({ passwordChanged: false }));
+                      const ok = Boolean(res.passwordChanged || res.success);
+                      setPwdMsg({ ok, text: ok ? "Password updated successfully." : (res.error?.message || res.message || "Failed to update password.") });
                       if (res.success) setAccount({ currentPassword: "", newPassword: "", confirmPassword: "" });
                       setPwdLoading(false);
                     }} className="text-sm font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg transition-colors">{pwdLoading ? "Updating…" : "Update Password"}</button>
@@ -419,15 +494,21 @@ export default function SettingsPage() {
               {activeTab === "notifications" && (
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-2">
                   <h2 className="font-bold text-gray-900 text-lg mb-4">Notification Preferences</h2>
-                  {NOTIFICATION_TOGGLES.map((t) => (
-                    <div key={t.key} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
-                      <div><p className="text-sm font-medium text-gray-800">{t.label}</p><p className="text-xs text-gray-400 mt-0.5">{t.sub}</p></div>
-                      <button type="button" onClick={() => setNotifications((prev) => ({ ...prev, [t.key]: !prev[t.key] }))}
-                        className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${notifications[t.key] ? "bg-green-600" : "bg-gray-200"}`}>
-                        <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${notifications[t.key] ? "translate-x-5" : "translate-x-0"}`} />
-                      </button>
+                  <div className="flex items-center justify-between py-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-800">Notifications</p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        Receive alerts for messages, applications, and proposals
+                      </p>
                     </div>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setNotificationsEnabled((v) => !v)}
+                      className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${notificationsEnabled ? "bg-green-600" : "bg-gray-200"}`}
+                    >
+                      <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${notificationsEnabled ? "translate-x-5" : "translate-x-0"}`} />
+                    </button>
+                  </div>
                 </div>
               )}
 

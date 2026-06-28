@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { EmployerPlan, PaymentMethod, EmployerInvoice } from "@/lib/employer/data";
+import { isValidFoundedYear, isValidPhoneInput, normalizePhoneInput, normalizeFoundedYear, foundedYearToDateInput, dateInputToFoundedYear } from "@/lib/formatBudget";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 type Tab = "company" | "account" | "notifications" | "billing";
 
@@ -76,10 +78,7 @@ export default function SettingsPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   // ── Notifications ─────────────────────────────────────────────────────────
-  const [notifs, setNotifs] = useState({
-    newApplication: true, applicationUpdate: true, messages: true, contractMilestone: true,
-    paymentRelease: true, jobExpiry: false, weeklyReport: true, platformUpdates: false,
-  });
+  const [notifs, setNotifs] = useState({ enabled: true });
 
   // ── Billing ───────────────────────────────────────────────────────────────
   const [billingName, setBillingName] = useState("");
@@ -95,7 +94,7 @@ export default function SettingsPage() {
   function applySettingsPayload(d: Record<string, unknown>) {
     const c = (d.company ?? {}) as Record<string, string>;
     const a = (d.account ?? {}) as Record<string, string>;
-    const n = (d.notifications ?? {}) as Record<string, boolean>;
+    const n = (d.notifications ?? {}) as { enabled?: boolean };
     const b = (d.billing ?? {}) as Record<string, string>;
         setCompanyName(c.name ?? "");
         setWebsite(c.website ?? "");
@@ -103,12 +102,12 @@ export default function SettingsPage() {
         setCompanySize(c.companySize ?? "11–50");
         setDescription(c.description ?? "");
         setLocation(c.location ?? "");
-        setFounded(c.founded ?? "");
-        setLogoUrl(c.logoUrl ?? "");
-        setBannerUrl(c.bannerUrl ?? "");
+        setFounded(normalizeFoundedYear(c.founded ?? ""));
+        setLogoUrl(c.logoUrl ? resolveMediaUrl(c.logoUrl) : "");
+        setBannerUrl(c.bannerUrl ? resolveMediaUrl(c.bannerUrl) : "");
         setEmail(a.email ?? "");
         setPhone(a.phone ?? "");
-        setNotifs((prev) => ({ ...prev, ...n }));
+        setNotifs({ enabled: n.enabled !== false });
         setBillingName(b.billingName ?? "");
         setGstin(b.gstin ?? "");
         setBillingAddress(b.billingAddress ?? "");
@@ -170,8 +169,8 @@ export default function SettingsPage() {
         });
         if (res.ok) {
           const data = await res.json();
-          if (type === "logo") setLogoUrl(data.logoUrl);
-          else setBannerUrl(data.bannerUrl);
+          if (type === "logo") setLogoUrl(data.logoUrl ? resolveMediaUrl(data.logoUrl) : "");
+          if (type === "banner") setBannerUrl(data.bannerUrl ? resolveMediaUrl(data.bannerUrl) : "");
         }
       } finally {
         setUploading(null);
@@ -184,10 +183,22 @@ export default function SettingsPage() {
   async function handleSave() {
     setSaving(true);
     setSaveError("");
+    const normalizedFounded = normalizeFoundedYear(founded);
+    if (!isValidFoundedYear(normalizedFounded)) {
+      setSaveError("Please select a valid founding year.");
+      setSaving(false);
+      return;
+    }
+    if (!isValidPhoneInput(phone)) {
+      setSaveError("Phone must be a 10-digit number.");
+      setSaving(false);
+      return;
+    }
+    const normalizedPhone = normalizePhoneInput(phone);
     const body = {
-      company: { name: companyName, website, industry, companySize, description, location, founded, logoUrl, bannerUrl },
-      account: { email, phone },
-      notifications: notifs,
+      company: { name: companyName, website, industry, companySize, description, location, founded: normalizedFounded, logoUrl, bannerUrl },
+      account: { email, phone: normalizedPhone },
+      notifications: { enabled: notifs.enabled },
       billing: { billingName, gstin, billingAddress, billingCity, billingPin },
     };
     try {
@@ -374,7 +385,16 @@ export default function SettingsPage() {
                       </select>
                     </Field>
                     <Field label="Location"><input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, State" /></Field>
-                    <Field label="Founded Year"><input className={inputCls} value={founded} onChange={(e) => setFounded(e.target.value)} placeholder="e.g. 2019" /></Field>
+                    <Field label="Founded Year" hint="Pick a date — only the year is saved (e.g. 2019).">
+                      <input
+                        className={inputCls}
+                        type="date"
+                        value={foundedYearToDateInput(founded)}
+                        min="1900-01-01"
+                        max={`${new Date().getFullYear()}-12-31`}
+                        onChange={(e) => setFounded(dateInputToFoundedYear(e.target.value))}
+                      />
+                    </Field>
                     <div className="sm:col-span-2">
                       <Field label="Company Description" hint="Shown on your public profile. Min 100 characters recommended.">
                         <textarea className={inputCls + " resize-none"} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
@@ -392,7 +412,7 @@ export default function SettingsPage() {
               <SectionCard title="Contact Information">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Field label="Email Address"><input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-                  <Field label="Phone Number"><input className={inputCls} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+                  <Field label="Phone Number"><input className={inputCls} type="tel" value={phone} onChange={(e) => setPhone(normalizePhoneInput(e.target.value))} placeholder="10-digit mobile number" maxLength={10} /></Field>
                 </div>
               </SectionCard>
 
@@ -449,45 +469,18 @@ export default function SettingsPage() {
           {/* ── NOTIFICATIONS TAB ─────────────────────────────────────────────── */}
           {tab === "notifications" && (
             <div className="space-y-5">
-              <SectionCard title="Recruiting Notifications">
-                <div className="space-y-4">
-                  {([
-                    { key: "newApplication", label: "New Application", desc: "Notify when a freelancer applies to your job" },
-                    { key: "applicationUpdate", label: "Application Status Update", desc: "Notify when an application status changes" },
-                    { key: "messages", label: "New Messages", desc: "Notify when you receive a new message" },
-                    { key: "jobExpiry", label: "Job Expiry Reminders", desc: "Remind when a job post is about to expire" },
-                  ] as const).map(({ key, label, desc }) => (
-                    <div key={key} className="flex items-center justify-between py-2">
-                      <div><p className="text-sm font-semibold text-slate-800">{label}</p><p className="text-xs text-slate-400 mt-0.5">{desc}</p></div>
-                      <Toggle checked={notifs[key]} onChange={() => setNotifs((p) => ({ ...p, [key]: !p[key] }))} />
-                    </div>
-                  ))}
-                </div>
-              </SectionCard>
-              <SectionCard title="Finance Notifications">
-                <div className="space-y-4">
-                  {([
-                    { key: "contractMilestone", label: "Contract Milestones", desc: "Notify when a milestone is marked complete" },
-                    { key: "paymentRelease", label: "Payment Requests", desc: "Notify when a freelancer requests payment release" },
-                  ] as const).map(({ key, label, desc }) => (
-                    <div key={key} className="flex items-center justify-between py-2">
-                      <div><p className="text-sm font-semibold text-slate-800">{label}</p><p className="text-xs text-slate-400 mt-0.5">{desc}</p></div>
-                      <Toggle checked={notifs[key]} onChange={() => setNotifs((p) => ({ ...p, [key]: !p[key] }))} />
-                    </div>
-                  ))}
-                </div>
-              </SectionCard>
-              <SectionCard title="Platform Notifications">
-                <div className="space-y-4">
-                  {([
-                    { key: "weeklyReport", label: "Weekly Hiring Report", desc: "Summary of your hiring activity every Monday" },
-                    { key: "platformUpdates", label: "Platform Updates & Offers", desc: "News about new features, plans, and promotions" },
-                  ] as const).map(({ key, label, desc }) => (
-                    <div key={key} className="flex items-center justify-between py-2">
-                      <div><p className="text-sm font-semibold text-slate-800">{label}</p><p className="text-xs text-slate-400 mt-0.5">{desc}</p></div>
-                      <Toggle checked={notifs[key]} onChange={() => setNotifs((p) => ({ ...p, [key]: !p[key] }))} />
-                    </div>
-                  ))}
+              <SectionCard title="Notifications">
+                <div className="flex items-center justify-between py-2">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Notifications</p>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Receive alerts for messages, applications, and proposals
+                    </p>
+                  </div>
+                  <Toggle
+                    checked={notifs.enabled}
+                    onChange={() => setNotifs((p) => ({ enabled: !p.enabled }))}
+                  />
                 </div>
               </SectionCard>
             </div>

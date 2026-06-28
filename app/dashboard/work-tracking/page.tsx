@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 type JobStatus = "In Progress" | "Under Review" | "Overdue" | "Completed";
 type TrackingType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
@@ -8,7 +9,7 @@ type TrackingType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
 interface Milestone { id: string; title: string; due: string; done: boolean; current: boolean; }
 interface TrackedJob {
   id: string; title: string; clientName: string; clientInitials: string; clientColor: string;
-  budgetType: TrackingType; status: JobStatus; startDate: string; deadline: string; budget: string;
+  budgetType: TrackingType; status: JobStatus; startDate: string; deadline: string | null; budget: string;
   progress: number; hoursLogged: number; hoursTotal: number; daysLeft: number; isOverdue: boolean;
   milestones: Milestone[]; category: string; urgency: "low" | "medium" | "high";
 }
@@ -20,6 +21,45 @@ function Skeleton({ className }: { className: string }) {
 }
 
 function pad(n: number) { return String(n).padStart(2, "0"); }
+function parseDeadlineMs(deadline: string | null | undefined): number | null {
+  if (!deadline) return null;
+  const iso = deadline.includes("T") ? deadline : `${deadline}T23:59:59`;
+  const ms = new Date(iso).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}
+function formatDeadlineDisplay(deadline: string | null): string {
+  if (!deadline) return "No deadline set";
+  const ms = parseDeadlineMs(deadline);
+  if (ms == null) return deadline;
+  return new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+function normalizeTrackedJob(raw: Record<string, unknown>): TrackedJob {
+  const clientName = String(raw.clientName ?? "Client");
+  const initials = clientName.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "CL";
+  const progress = Number(raw.progress ?? raw.progressPercent ?? 0);
+  const isOverdue = Boolean(raw.isOverdue);
+  const status: JobStatus = isOverdue ? "Overdue" : ((raw.status as JobStatus) || "In Progress");
+  return {
+    id: String(raw.id ?? ""),
+    title: String(raw.title ?? "Untitled"),
+    clientName,
+    clientInitials: String(raw.clientInitials ?? initials),
+    clientColor: String(raw.clientColor ?? "from-green-500 to-emerald-600"),
+    budgetType: (raw.budgetType as TrackingType) || "Hourly",
+    status,
+    startDate: String(raw.startDate ?? ""),
+    deadline: raw.deadline != null && raw.deadline !== "" ? String(raw.deadline) : null,
+    budget: String(raw.budget ?? "—"),
+    progress: Number.isFinite(progress) ? progress : 0,
+    hoursLogged: Number(raw.hoursLogged ?? 0),
+    hoursTotal: Number(raw.hoursTotal ?? 0),
+    daysLeft: Number(raw.daysLeft ?? 0),
+    isOverdue,
+    milestones: Array.isArray(raw.milestones) ? (raw.milestones as Milestone[]) : [],
+    category: String(raw.category ?? "General"),
+    urgency: (raw.urgency as TrackedJob["urgency"]) || "medium",
+  };
+}
 function msToCountdown(ms: number) {
   if (ms <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
   const s = Math.floor(ms / 1000);
@@ -79,9 +119,10 @@ function CountdownCard({ job, onExtend }: { job: TrackedJob; onExtend: () => voi
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
 
-  const deadlineMs = new Date(job.deadline + (job.deadline.includes("T") ? "" : "T23:59:59")).getTime();
-  const remaining = deadlineMs - now;
-  const cd = msToCountdown(remaining);
+  const deadlineMs = parseDeadlineMs(job.deadline);
+  const remaining = deadlineMs != null ? deadlineMs - now : 0;
+  const cd = deadlineMs != null ? msToCountdown(remaining) : { days: 0, hours: 0, minutes: 0, seconds: 0, expired: false };
+  const hasDeadline = deadlineMs != null;
   const progressColor = job.status === "Overdue" ? "#ef4444" : job.progress >= 80 ? "#16a34a" : job.progress >= 50 ? "#2563eb" : "#f59e0b";
 
   return (
@@ -101,6 +142,12 @@ function CountdownCard({ job, onExtend }: { job: TrackedJob; onExtend: () => voi
             </div>
           </div>
           <div className="flex items-center gap-3 shrink-0">
+            <Link
+              href={`/dashboard/work-tracking/tracking-sessions/${encodeURIComponent(job.id)}`}
+              className="inline-flex items-center justify-center text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-2 rounded-lg transition-colors whitespace-nowrap"
+            >
+              View Tracking Sessions
+            </Link>
             <CircularProgress pct={job.progress} size={72} stroke={6} color={progressColor} />
             <div className="text-right">
               <p className="text-lg font-extrabold text-gray-900">{job.budget}</p>
@@ -112,11 +159,23 @@ function CountdownCard({ job, onExtend }: { job: TrackedJob; onExtend: () => voi
         <div className={`rounded-2xl p-5 mb-5 ${job.status === "Overdue" ? "bg-red-50 border border-red-100" : "bg-slate-50 border border-slate-100"}`}>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <p className={`text-xs font-bold uppercase tracking-widest ${job.status === "Overdue" ? "text-red-500" : "text-slate-400"}`}>{job.status === "Overdue" ? "⚠️ Overdue by" : "⏳ Time Remaining"}</p>
-              <p className="text-sm font-semibold text-gray-700 mt-0.5">Deadline: <span className="text-gray-900">{job.deadline}</span></p>
+              <p className={`text-xs font-bold uppercase tracking-widest ${job.status === "Overdue" ? "text-red-500" : "text-slate-400"}`}>
+                {hasDeadline ? (job.status === "Overdue" ? "⚠️ Overdue by" : "⏳ Time Remaining") : "📅 Deadline"}
+              </p>
+              <p className="text-sm font-semibold text-gray-700 mt-0.5">
+                {hasDeadline ? (
+                  <>Deadline: <span className="text-gray-900">{formatDeadlineDisplay(job.deadline)}</span></>
+                ) : (
+                  <span className="text-gray-500">No deadline set for this job</span>
+                )}
+              </p>
             </div>
           </div>
-          {cd.expired ? (
+          {!hasDeadline ? (
+            <div className="flex items-center justify-center gap-3 py-3 text-sm text-gray-500">
+              Track your sessions below — the employer has not set a due date yet.
+            </div>
+          ) : cd.expired ? (
             <div className="flex items-center justify-center gap-3 py-3">
               <span className="text-2xl">🚨</span>
               <div><p className="font-extrabold text-red-600 text-lg">Deadline Passed</p><p className="text-xs text-red-400">Contact your client to request an extension</p></div>
@@ -256,7 +315,7 @@ function ExtendModal({ job, onClose }: { job: TrackedJob; onClose: () => void })
               <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"><svg className="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
             </div>
             <div className="p-5 space-y-4">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl"><span className="text-xs text-gray-500">Current Deadline</span><span className="text-sm font-bold text-gray-900">{job.deadline}</span></div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl"><span className="text-xs text-gray-500">Current Deadline</span><span className="text-sm font-bold text-gray-900">{formatDeadlineDisplay(job.deadline)}</span></div>
               <div>
                 <label className="text-sm font-semibold text-gray-900 block mb-2">Extend by</label>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -269,7 +328,7 @@ function ExtendModal({ job, onClose }: { job: TrackedJob; onClose: () => void })
                 <label className="text-sm font-semibold text-gray-900 block mb-2">Reason for extension</label>
                 <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain why you need more time..." rows={3} className="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent placeholder:text-gray-300" />
               </div>
-              <div className="flex items-center justify-between p-3 bg-green-50 border border-green-100 rounded-xl"><span className="text-xs text-green-700 font-medium">New Deadline (if approved)</span><span className="text-sm font-bold text-green-800">+{days} days from {job.deadline}</span></div>
+              <div className="flex items-center justify-between p-3 bg-green-50 border border-green-100 rounded-xl"><span className="text-xs text-green-700 font-medium">New Deadline (if approved)</span><span className="text-sm font-bold text-green-800">+{days} days{job.deadline ? ` from ${formatDeadlineDisplay(job.deadline)}` : ""}</span></div>
               <div className="flex gap-3">
                 <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors">Cancel</button>
                 <button onClick={handleSubmit} disabled={!reason.trim()} className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-green-600 text-white hover:bg-green-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Send Request</button>
@@ -294,7 +353,7 @@ export default function WorkTrackingPage() {
     fetch("/api/user/work-tracking")
       .then((r) => r.json())
       .then((d) => {
-        const j: TrackedJob[] = d.jobs ?? [];
+        const j = (d.jobs ?? []).map((item: Record<string, unknown>) => normalizeTrackedJob(item));
         setJobs(j);
         setNotifications(d.notifications ?? []);
         setStats(d.stats ?? null);
@@ -384,6 +443,13 @@ export default function WorkTrackingPage() {
                       <p className="text-xs text-gray-400 mt-0.5">{job.clientName} · {job.budgetType}</p>
                     </div>
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <Link
+                        href={`/dashboard/work-tracking/tracking-sessions/${encodeURIComponent(job.id)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[10px] font-bold text-green-700 hover:text-green-800 hover:underline"
+                      >
+                        Sessions →
+                      </Link>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${STATUS_STYLE[job.status]}`}>{job.status}</span>
                       <div className="flex items-center gap-2">
                         <div className="w-20 h-1.5 bg-gray-100 rounded-full overflow-hidden">

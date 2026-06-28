@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import Link from 'next/link'
 import type { Freelancer } from '../lib/data'
+import SaveToShortlistButton from './SaveToShortlistButton'
 
 function getBadges(f: Freelancer) {
   const badges: Array<{ label: string; cls: string }> = []
@@ -32,7 +33,13 @@ function StarRating({ rating }: { rating: number }) {
 function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
   const badges = getBadges(freelancer)
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 hover:shadow-xl hover:border-green-200 hover:-translate-y-1.5 transition-all duration-300 group flex flex-col p-5 h-full">
+    <div className="relative bg-white rounded-2xl border border-gray-100 hover:shadow-xl hover:border-green-200 hover:-translate-y-1.5 transition-all duration-300 group flex flex-col h-full cursor-pointer">
+      <Link
+        href={`/freelancers/${freelancer.id}`}
+        className="absolute inset-0 z-0 rounded-2xl"
+        aria-label={`View profile of ${freelancer.name}`}
+      />
+      <div className="relative z-[1] flex flex-col p-5 h-full pointer-events-none">
       {badges.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-4">
           {badges.map((badge) => (
@@ -126,19 +133,15 @@ function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <Link
-          href={`/freelancers/${freelancer.id}`}
-          className="flex-1 text-center text-sm font-semibold text-green-600 border border-green-200 px-4 py-2.5 rounded-xl hover:bg-green-50 transition-colors"
-        >
-          View Profile
-        </Link>
+      <div className="flex gap-2 pointer-events-auto relative z-[2]">
+        <SaveToShortlistButton freelancerId={String(freelancer.id)} redirectPath="/freelancers" />
         <Link
           href={`/freelancers/${freelancer.id}`}
           className="flex-1 text-center text-sm font-semibold bg-green-600 text-white px-4 py-2.5 rounded-xl hover:bg-green-700 transition-colors"
         >
           Hire Now
         </Link>
+      </div>
       </div>
     </div>
   )

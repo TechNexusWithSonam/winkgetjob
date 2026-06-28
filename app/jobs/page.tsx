@@ -6,10 +6,14 @@ import Navbar from "../components/Navbar";
 import JobApplyActions from "../components/JobApplyActions";
 import ListPagination from "../components/ListPagination";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+import { useSeekerSavedJobs } from "@/lib/hooks/useSeekerSavedJobs";
+import { formatSalaryRange } from "@/lib/formatBudget";
+import ProfileAvatar from "../components/ProfileAvatar";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 const PAGE_SIZE = 4;
 
-type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
+type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed" | "Project";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
 type ExperienceLevel = "Entry" | "Mid" | "Senior" | "Expert";
 type SortOption = "latest" | "budget-high" | "budget-low" | "rating";
@@ -21,7 +25,9 @@ interface Job {
   location: string;
   description: string;
   budget: number;
+  budgetMax?: number | null;
   budgetType: JobType;
+  salaryType?: string;
   workMode: WorkMode;
   experience: ExperienceLevel;
   rating: number;
@@ -31,6 +37,7 @@ interface Job {
   duration: string;
   initials: string;
   avatarColor: string;
+  companyLogoUrl?: string | null;
   isVerified?: boolean;
   isFeatured?: boolean;
 }
@@ -49,7 +56,7 @@ const BUDGET_RANGES = [
 ];
 
 const EXPERIENCE_LEVELS: ExperienceLevel[] = ["Entry", "Mid", "Senior", "Expert"];
-const JOB_TYPES: JobType[] = ["Hourly", "Weekly", "Monthly", "Fixed"];
+const JOB_TYPES: JobType[] = ["Hourly", "Weekly", "Monthly", "Fixed", "Project"];
 const WORK_MODES: WorkMode[] = ["Remote", "On-site", "Hybrid"];
 
 const JOB_TYPE_COLORS: Record<JobType, string> = {
@@ -57,6 +64,7 @@ const JOB_TYPE_COLORS: Record<JobType, string> = {
   Weekly: "bg-purple-100 text-purple-700",
   Monthly: "bg-orange-100 text-orange-700",
   Fixed: "bg-gray-100 text-gray-600",
+  Project: "bg-teal-100 text-teal-700",
 };
 const WORK_MODE_COLORS: Record<WorkMode, string> = {
   Remote: "bg-green-100 text-green-700",
@@ -145,7 +153,13 @@ function JobCard({
       )}
       <div className="relative z-[1] p-5 pointer-events-none">
         <div className="flex gap-4">
-          <div className={`w-12 h-12 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm`}>{job.initials}</div>
+          <ProfileAvatar
+            avatarUrl={job.companyLogoUrl}
+            initials={job.initials}
+            avatarColor={job.avatarColor}
+            className="w-12 h-12 rounded-xl shrink-0 shadow-sm"
+            textClassName="text-sm font-bold"
+          />
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-3 mb-1">
               <div className="min-w-0">
@@ -165,7 +179,12 @@ function JobCard({
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-lg font-extrabold text-gray-900">₹{job.budget.toLocaleString()}<span className="text-sm font-normal text-gray-400">/{job.budgetType === "Fixed" ? "project" : job.budgetType.toLowerCase()}</span></p>
+                <p className="text-lg font-extrabold text-gray-900">
+                  {job.budget
+                    ? formatSalaryRange(job.budget, job.budgetMax, job.salaryType, job.budgetType)
+                    : "Not disclosed"}
+                </p>
+                {isSeeker && (
                 <button
                   type="button"
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSave(); }}
@@ -174,6 +193,7 @@ function JobCard({
                 >
                   <svg className="w-4 h-4" fill={saved ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
                 </button>
+                )}
               </div>
             </div>
             <p className="text-sm text-gray-500 leading-relaxed mt-2 line-clamp-2">{job.description}</p>
@@ -250,10 +270,10 @@ export default function JobsPage() {
   const [selectedWorkModes, setSelectedWorkModes] = useState<WorkMode[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("latest");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
-  const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
   const isSeeker = userRole === "seeker";
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
+  const { isSaved, toggleSave } = useSeekerSavedJobs(isSeeker);
 
   useEffect(() => {
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
@@ -290,10 +310,11 @@ export default function JobsPage() {
       .then((res) => {
         if (res.success) {
           setJobs(
-            res.data.map((j: Job & { avatarColor?: string; postedAt?: string }) => ({
+            res.data.map((j: Job & { avatarColor?: string; postedAt?: string; companyLogoUrl?: string | null }) => ({
               ...j,
               id: String(j.id),
               avatarColor: resolveAvatarClass(j.avatarColor || ""),
+              companyLogoUrl: j.companyLogoUrl ? resolveMediaUrl(j.companyLogoUrl) : null,
               postedAt: formatPostedAt(String(j.postedAt || "")),
             })),
           );
@@ -315,9 +336,6 @@ export default function JobsPage() {
   }
   function toggleWorkMode(mode: WorkMode) {
     setSelectedWorkModes((prev) => prev.includes(mode) ? prev.filter((x) => x !== mode) : [...prev, mode]);
-  }
-  function toggleSave(id: string) {
-    setSavedJobs((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   }
   function clearAll() {
     setSelectedBudget(null);
@@ -483,8 +501,8 @@ export default function JobsPage() {
                   <JobCard
                     key={job.id}
                     job={job}
-                    saved={savedJobs.has(job.id)}
-                    onToggleSave={() => toggleSave(job.id)}
+                    saved={isSaved(job.id)}
+                    onToggleSave={() => void toggleSave(job.id)}
                     isSeeker={isSeeker}
                     hasApplied={hasApplied(job.id)}
                     onApplied={markApplied}

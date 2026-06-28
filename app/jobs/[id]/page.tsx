@@ -5,9 +5,15 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import ApplyModal from "../../components/ApplyModal";
+import { formatBudgetRange } from "@/lib/formatBudget";
 import JobApplyActions from "../../components/JobApplyActions";
 import AutoScrollCarousel from "../../components/AutoScrollCarousel";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
+import { useSeekerSavedJobs } from "@/lib/hooks/useSeekerSavedJobs";
+import ProfileAvatar from "../../components/ProfileAvatar";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
+import SeekerEmployerReviewCTA from "../../components/reviews/SeekerEmployerReviewCTA";
+import ReviewList from "../../components/reviews/ReviewList";
 
 type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
@@ -18,6 +24,7 @@ interface EmployerSummary {
   name: string;
   initials: string;
   avatarColor: string;
+  logoUrl?: string | null;
   avgRating: number;
   totalReviews: number;
   totalJobsPosted: number;
@@ -47,6 +54,7 @@ interface Job {
   responsibilities: string[];
   requirements: string[];
   budget: number;
+  budgetMax?: number | null;
   budgetType: JobType;
   workMode: WorkMode;
   experience: ExperienceLevel;
@@ -57,11 +65,21 @@ interface Job {
   duration: string;
   initials: string;
   avatarColor: string;
+  companyLogoUrl?: string | null;
   isVerified?: boolean;
   isFeatured?: boolean;
   applicants: number;
   deadline: string;
   perks: string[];
+}
+
+interface JobReview {
+  id?: string;
+  reviewerName: string;
+  rating: number;
+  feedback: string;
+  jobTitle?: string;
+  date?: string;
 }
 
 interface RelatedJob {
@@ -75,6 +93,7 @@ interface RelatedJob {
   skills: string[];
   initials: string;
   avatarColor: string;
+  companyLogoUrl?: string | null;
   location?: string;
 }
 
@@ -133,6 +152,7 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
     responsibilities: Array.isArray(raw.responsibilities) ? (raw.responsibilities as string[]) : [],
     requirements: Array.isArray(raw.requirements) ? (raw.requirements as string[]) : [],
     budget: Number(raw.budget) || 0,
+    budgetMax: raw.salaryMax != null ? Number(raw.salaryMax) : raw.budgetMax != null ? Number(raw.budgetMax) : null,
     budgetType: (raw.budgetType as JobType) || "Fixed",
     workMode: (raw.workMode as WorkMode) || "Remote",
     experience: (raw.experience as ExperienceLevel) || "Entry",
@@ -143,6 +163,9 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
     duration: String(raw.duration || "Not specified"),
     initials: String(raw.initials || employer.initials || "??"),
     avatarColor: resolveAvatarClass(avatarKey),
+    companyLogoUrl: resolveMediaUrl(
+      (raw.companyLogoUrl as string) || (employer.logoUrl as string) || null,
+    ) || null,
     isVerified: Boolean(raw.isVerified ?? employer.isVerified),
     isFeatured: Boolean(raw.isFeatured),
     applicants: Number(raw.applicants) || 0,
@@ -154,6 +177,7 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
           name: company,
           initials: String(raw.initials || employer.initials || "??"),
           avatarColor: resolveAvatarClass(avatarKey),
+          logoUrl: resolveMediaUrl((employer.logoUrl as string) || (raw.companyLogoUrl as string) || null) || null,
           avgRating: Number(raw.rating ?? employer.avgRating) || 0,
           totalReviews: Number(raw.reviewCount ?? employer.totalReviews) || 0,
           totalJobsPosted: Number(employer.totalJobsPosted) || 0,
@@ -193,6 +217,7 @@ function mapRelatedFromApi(raw: Record<string, unknown>): RelatedJob {
     skills: Array.isArray(raw.skills) ? (raw.skills as string[]) : [],
     initials: String(raw.initials || "??"),
     avatarColor: resolveAvatarClass(String(raw.avatarColor || "blue")),
+    companyLogoUrl: resolveMediaUrl((raw.companyLogoUrl as string) || null) || null,
     location: String(raw.location || ""),
   };
 }
@@ -306,9 +331,13 @@ function RelatedJobCard({
       />
       <div className="relative z-[1] pointer-events-none min-w-0">
         <div className="flex items-start gap-3">
-          <div className={`w-11 h-11 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
-            {job.initials}
-          </div>
+          <ProfileAvatar
+            avatarUrl={job.companyLogoUrl}
+            initials={job.initials}
+            avatarColor={job.avatarColor}
+            className="w-11 h-11 rounded-xl shrink-0"
+            textClassName="text-xs font-bold"
+          />
           <div className="flex-1 min-w-0">
             <h3 className="text-sm font-semibold text-gray-900 group-hover:text-green-700 line-clamp-2 leading-snug">{job.title}</h3>
             <p className="text-xs text-gray-500 mt-0.5 truncate">{job.company}</p>
@@ -356,8 +385,29 @@ export default function JobDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showApply, setShowApply] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
+  const [employerReviews, setEmployerReviews] = useState<JobReview[]>([]);
+  const [reviewVersion, setReviewVersion] = useState(0);
+
+  async function reloadJob() {
+    if (!id) return;
+    const jobRes = await fetch(`/api/v1/jobs/${id}`).then((r) => r.json());
+    if (jobRes.success && jobRes.data) {
+      setJob(mapJobFromApi(jobRes.data));
+      const rawReviews = Array.isArray(jobRes.data.employerReviews) ? jobRes.data.employerReviews : [];
+      setEmployerReviews(
+        rawReviews.map((r: Record<string, unknown>) => ({
+          id: r.id as string | undefined,
+          reviewerName: String(r.reviewerName || "Freelancer"),
+          rating: Number(r.rating) || 0,
+          feedback: String(r.feedback || ""),
+          jobTitle: r.jobTitle ? String(r.jobTitle) : undefined,
+          date: r.date ? String(r.date) : undefined,
+        })),
+      );
+    }
+    setReviewVersion((v) => v + 1);
+  }
 
   useEffect(() => {
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
@@ -383,6 +433,17 @@ export default function JobDetailPage() {
       .then(([jobRes, relatedRes, employerJobsRes, relatedEmployersRes]) => {
         if (jobRes.success && jobRes.data) {
           setJob(mapJobFromApi(jobRes.data));
+          const rawReviews = Array.isArray(jobRes.data.employerReviews) ? jobRes.data.employerReviews : [];
+          setEmployerReviews(
+            rawReviews.map((r: Record<string, unknown>) => ({
+              id: r.id as string | undefined,
+              reviewerName: String(r.reviewerName || "Freelancer"),
+              rating: Number(r.rating) || 0,
+              feedback: String(r.feedback || ""),
+              jobTitle: r.jobTitle ? String(r.jobTitle) : undefined,
+              date: r.date ? String(r.date) : undefined,
+            })),
+          );
         } else {
           setJob(null);
           setError(jobRes.error?.message || "Job not found.");
@@ -411,8 +472,20 @@ export default function JobDetailPage() {
   }, [id]);
 
   const isSeeker = userRole === "seeker";
+  const isEmployer = userRole === "employer";
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
+  const { isSaved, toggleSave } = useSeekerSavedJobs(isSeeker);
   const jobApplied = job ? hasApplied(job.id) : false;
+  const saved = job ? isSaved(job.id) : false;
+
+  async function handleToggleSave() {
+    if (!job) return;
+    if (!isSeeker) {
+      router.push(`/login?role=seeker&redirect=/jobs/${id}`);
+      return;
+    }
+    await toggleSave(job.id);
+  }
 
   async function openApplyModal() {
     if (jobApplied) return;
@@ -492,9 +565,13 @@ export default function JobDetailPage() {
                 </span>
               )}
               <div className="flex items-start gap-3 sm:gap-4">
-                <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm sm:text-base shrink-0`}>
-                  {job.initials}
-                </div>
+                <ProfileAvatar
+                  avatarUrl={job.companyLogoUrl}
+                  initials={job.initials}
+                  avatarColor={job.avatarColor}
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl shrink-0"
+                  textClassName="text-sm sm:text-base font-bold"
+                />
                 <div className="flex-1 min-w-0">
                   <h1 className="text-lg sm:text-xl font-extrabold text-gray-900 leading-snug break-words">{job.title}</h1>
                   <div className="flex items-center gap-x-2.5 gap-y-1 mt-1.5 flex-wrap">
@@ -530,8 +607,7 @@ export default function JobDetailPage() {
                 <div className="min-w-0">
                   <p className="text-[11px] sm:text-xs text-gray-400 mb-0.5 sm:mb-1">Budget</p>
                   <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight break-words">
-                    ₹{job.budget.toLocaleString()}
-                    <span className="text-xs sm:text-sm font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+                    {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
                   </p>
                 </div>
                 <div className="min-w-0">
@@ -617,6 +693,12 @@ export default function JobDetailPage() {
               </div>
             )}
 
+            <ReviewList
+              title="Reviews from Freelancers"
+              reviews={employerReviews}
+              emptyMessage="No reviews for this job yet."
+            />
+
             {employerJobs.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 sm:mb-4">
@@ -683,8 +765,7 @@ export default function JobDetailPage() {
             <div className="hidden lg:block bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="text-center mb-5">
                 <p className="text-2xl font-extrabold text-gray-900">
-                  ₹{job.budget.toLocaleString()}
-                  <span className="text-base font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+                  {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
                 </p>
                 <p className="text-sm text-gray-400 mt-1">Application deadline: {job.deadline}</p>
               </div>
@@ -716,8 +797,10 @@ export default function JobDetailPage() {
                 </div>
               )}
 
+              {isSeeker && (
               <button
-                onClick={() => setSaved((v) => !v)}
+                type="button"
+                onClick={() => void handleToggleSave()}
                 className={`w-full py-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
                   saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-700 hover:bg-gray-50"
                 }`}
@@ -727,6 +810,7 @@ export default function JobDetailPage() {
                 </svg>
                 {saved ? "Saved" : "Save Job"}
               </button>
+              )}
 
               <div className="mt-4 pt-4 border-t border-gray-50 space-y-2.5">
                 {[
@@ -749,9 +833,13 @@ export default function JobDetailPage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h3 className="font-bold text-gray-900 text-sm mb-4">About the Employer</h3>
               <div className="flex items-center gap-3 mb-4">
-                <div className={`w-12 h-12 rounded-xl ${job.avatarColor} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
-                  {job.initials}
-                </div>
+                <ProfileAvatar
+                  avatarUrl={job.employer?.logoUrl ?? job.companyLogoUrl}
+                  initials={job.employer?.initials ?? job.initials}
+                  avatarColor={job.employer?.avatarColor ?? job.avatarColor}
+                  className="w-12 h-12 rounded-xl shrink-0"
+                  textClassName="text-sm font-bold"
+                />
                 <div>
                   <p className="font-semibold text-gray-900 text-sm">{job.company}</p>
                   {job.isVerified && (
@@ -769,6 +857,18 @@ export default function JobDetailPage() {
                 <span className="text-sm font-semibold text-gray-700 ml-1">{job.rating}</span>
                 <span className="text-xs text-gray-400">({job.reviewCount} reviews)</span>
               </div>
+
+              {isSeeker && job.employerId && (
+                <div className="mb-4 pt-3 border-t border-gray-50">
+                  <SeekerEmployerReviewCTA
+                    key={reviewVersion}
+                    employerId={job.employerId}
+                    employerName={job.company}
+                    jobId={job.id}
+                    onReviewSubmitted={() => void reloadJob()}
+                  />
+                </div>
+              )}
 
               {job.employer && (
                 <div className="space-y-2 mb-4 text-xs border-t border-gray-50 pt-3">
@@ -862,12 +962,13 @@ export default function JobDetailPage() {
         <div className="flex-1 min-w-0 pl-1 pr-1">
           <p className="text-[11px] sm:text-xs text-gray-400 truncate">Deadline: {job.deadline}</p>
           <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">
-            <span className="break-all">₹{job.budget.toLocaleString()}</span>
-            <span className="text-xs sm:text-sm font-normal text-gray-400 whitespace-nowrap">/{budgetLabel(job.budgetType)}</span>
+            {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
           </p>
         </div>
+        {isSeeker && (
         <button
-          onClick={() => setSaved((v) => !v)}
+          type="button"
+          onClick={() => void handleToggleSave()}
           aria-label={saved ? "Remove saved job" : "Save job"}
           className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all ${saved ? "border-green-300 bg-green-50 text-green-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
         >
@@ -875,6 +976,7 @@ export default function JobDetailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
         </button>
+        )}
         {isSeeker ? (
           jobApplied ? (
             <button
@@ -905,7 +1007,7 @@ export default function JobDetailPage() {
 
       {isSeeker && showApply && job && !jobApplied && (
         <ApplyModal
-          job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetType: job.budgetType }}
+          job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetMax: job.budgetMax, budgetType: job.budgetType }}
           onClose={() => setShowApply(false)}
           onSuccess={() => markApplied(job.id)}
         />

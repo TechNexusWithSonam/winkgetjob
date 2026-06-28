@@ -43,6 +43,15 @@ const contactInfo = [
   },
 ];
 
+const DEPARTMENT_API: Record<string, string> = {
+  general: "General",
+  support: "Technical Support",
+  billing: "Billing",
+  partnerships: "Partnerships",
+  press: "Press",
+  careers: "Careers",
+};
+
 const departments = [
   { value: "", label: "Select a department…" },
   { value: "general", label: "General Enquiry" },
@@ -52,6 +61,10 @@ const departments = [
   { value: "press", label: "Press & Media" },
   { value: "careers", label: "Careers" },
 ];
+
+function normalizePhone(value: string) {
+  return value.replace(/\D/g, "").slice(0, 10);
+}
 
 type Form = {
   name: string;
@@ -75,22 +88,36 @@ export default function ContactPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "phone" ? normalizePhone(value) : value,
+    }));
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError("");
+    if (form.phone && form.phone.length !== 10) {
+      setError("Phone must be a 10-digit number.");
+      setLoading(false);
+      return;
+    }
+    const department = DEPARTMENT_API[form.department];
+    if (!department) {
+      setError("Please select a department.");
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch("/api/v1/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, department, phone: form.phone || undefined }),
       });
       const data = await res.json();
       if (data.success) {
-        setTicketId(data.ticketId ?? "");
+        setTicketId(data.data?.ticketId ?? "");
         setSubmitted(true);
       } else {
         setError(data.error?.message || "Failed to send message. Please try again.");
@@ -226,7 +253,8 @@ export default function ContactPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone <span className="text-gray-400 font-normal">(optional)</span></label>
                     <input
                       type="tel" name="phone" value={form.phone}
-                      onChange={handleChange} placeholder="+91 98765 43210"
+                      onChange={handleChange} placeholder="10-digit mobile number"
+                      maxLength={10} inputMode="numeric"
                       className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
                     />
                   </div>

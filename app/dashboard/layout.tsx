@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useMessagesUnreadBadge } from "@/lib/messages/useMessagesUnreadBadge";
+import NotificationBell from "@/app/components/NotificationBell";
 import WorkTrackingBar from "@/app/components/WorkTrackingBar";
+import ProfileAvatar from "@/app/components/ProfileAvatar";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 interface NavBadges { myJobs: number; applications: number; proposals: number; reviews: number; workTracking: number; messages: number; }
 
@@ -19,6 +23,7 @@ const NAVIGATION: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", exact: true, iconD: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
   { label: "My Jobs", href: "/dashboard/jobs", badgeKey: "myJobs", iconD: "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" },
   { label: "Applications", href: "/dashboard/applications", badgeKey: "applications", iconD: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" },
+  { label: "Saved Jobs", href: "/dashboard/saved-jobs", iconD: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" },
   { label: "Proposals", href: "/dashboard/proposals", badgeKey: "proposals", iconD: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
   { label: "Earnings", href: "/dashboard/earnings", iconD: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
   { label: "Wallet", href: "/dashboard/wallet", iconD: "M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" },
@@ -55,11 +60,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, applications: 0, proposals: 0, reviews: 0, workTracking: 0, messages: 0 });
   const [userName, setUserName] = useState("Rahul Sharma");
   const [userTitle, setUserTitle] = useState("React Developer");
-  const [userPhoto, setUserPhoto] = useState("");
+  const [userPhoto, setUserPhoto] = useState<string | null>(null);
+  const [avatarClass, setAvatarClass] = useState("bg-gradient-to-br from-green-500 to-emerald-600");
 
   function lsGetPhoto() {
     try { return localStorage.getItem("wgj_photoUrl") ?? ""; } catch { return ""; }
   }
+
+  const setMessagesBadge = useCallback((count: number) => {
+    setBadges((prev) => ({ ...prev, messages: count }));
+  }, []);
+  useMessagesUnreadBadge("seeker", setMessagesBadge);
 
   useEffect(() => {
     fetch("/api/user/dashboard")
@@ -67,24 +78,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       .then((d) => { if (d.navBadges) setBadges(d.navBadges); })
       .catch(() => {});
 
-    // Load name, title, and photo — fall back to localStorage for photo
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
       .then((r) => r.ok ? r.json() : null)
       .then((d) => {
         if (d?.user?.fullName) setUserName(d.user.fullName);
-        if (d?.user?.avatarUrl) { setUserPhoto(d.user.avatarUrl); return; }
-        // avatarUrl not in session — try settings endpoint
+        if (d?.user?.avatarUrl) {
+          setUserPhoto(d.user.avatarUrl);
+          if (d.user.avatarClass) setAvatarClass(d.user.avatarClass);
+          return;
+        }
         return fetch("/api/user/settings")
           .then((r) => r.json())
           .then((s) => {
             if (s.profile?.fullName) setUserName(s.profile.fullName);
             if (s.profile?.title) setUserTitle(s.profile.title);
-            setUserPhoto(s.profile?.photoUrl || lsGetPhoto());
+            const photo = s.profile?.photoUrl || lsGetPhoto();
+            setUserPhoto(photo ? resolveMediaUrl(photo) : null);
           })
-          .catch(() => { setUserPhoto(lsGetPhoto()); });
+          .catch(() => {
+            const photo = lsGetPhoto();
+            setUserPhoto(photo ? resolveMediaUrl(photo) : null);
+          });
       })
-      .catch(() => { setUserPhoto(lsGetPhoto()); });
-  }, []);
+      .catch(() => {
+        const photo = lsGetPhoto();
+        setUserPhoto(photo ? resolveMediaUrl(photo) : null);
+      });
+  }, [pathname]);
 
   const initials = userName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
 
@@ -116,7 +136,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </span>
                 <span className="flex-1">{item.label}</span>
                 {badge !== undefined && badge > 0 && (
-                  <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${active ? "bg-green-600 text-white" : "bg-gray-100 text-gray-500"}`}>
+                  <span className={`text-xs font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center ${
+                    item.badgeKey === "messages"
+                      ? "bg-green-500 text-white"
+                      : active ? "bg-green-600 text-white" : "bg-gray-100 text-gray-500"
+                  }`}>
                     {badge}
                   </span>
                 )}
@@ -128,11 +152,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="px-3 pb-4 pt-3 border-t border-gray-100 shrink-0">
           <Link href="/dashboard/profile" onClick={() => setSidebarOpen(false)}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${pathname === "/dashboard/profile" ? "bg-green-50" : "hover:bg-gray-50"}`}>
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm overflow-hidden">
-              {userPhoto
-                ? <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
-                : initials}
-            </div>
+            <ProfileAvatar
+              avatarUrl={userPhoto}
+              initials={initials}
+              avatarColor={avatarClass}
+              className="w-9 h-9 rounded-full shadow-sm shrink-0"
+              textClassName="text-sm font-bold"
+            />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
               <p className="text-xs text-gray-400 truncate">{userTitle.split(" ").slice(0, 3).join(" ")}</p>
@@ -169,14 +195,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </button>
-            <button className="relative p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-              </svg>
-              {(badges.messages + badges.reviews + badges.workTracking) > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
-              )}
-            </button>
+            <NotificationBell portal="seeker" />
             <button
               onClick={handleLogout}
               title="Logout"
@@ -186,11 +205,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </button>
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow-sm overflow-hidden">
-              {userPhoto
-                ? <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
-                : initials}
-            </div>
+            <ProfileAvatar
+              avatarUrl={userPhoto}
+              initials={initials}
+              avatarColor={avatarClass}
+              className="w-8 h-8 rounded-full shadow-sm shrink-0"
+              textClassName="text-xs font-bold"
+            />
           </div>
         </header>
 

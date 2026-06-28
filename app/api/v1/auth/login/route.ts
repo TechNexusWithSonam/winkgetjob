@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
 const SECURE = process.env.NODE_ENV === "production";
@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
       role: "seeker" | "employer";
       fullName: string;
       email: string;
+      companyName?: string;
       avatarUrl?: string | null;
     },
   ) {
@@ -74,7 +75,8 @@ export async function POST(req: NextRequest) {
         fullName: opts.fullName,
         email: opts.email,
         role: opts.role,
-        avatarUrl: opts.avatarUrl ?? null,
+        ...(opts.companyName ? { companyName: opts.companyName } : {}),
+        ...(opts.avatarUrl ? { avatarUrl: opts.avatarUrl } : {}),
       }),
       cookieOpts,
     );
@@ -86,7 +88,10 @@ export async function POST(req: NextRequest) {
     const refreshToken = (backendData.refreshToken ?? backendData.refresh_token ?? "") as string;
     const user = (backendData.user ?? backendData.employer ?? {}) as Record<string, unknown>;
     const userId = (user.userId ?? user.id ?? "unknown") as string;
-    const fullName = String(user.name ?? user.fullName ?? "User");
+    const fullName =
+      role === "employer"
+        ? String(user.companyName ?? user.name ?? "User")
+        : String(user.name ?? user.fullName ?? "User");
     const userEmail = String(user.email ?? email);
     const response = NextResponse.json({ success: true, data: { user, expiresIn: 3600 } });
     setAuthCookies(response, {
@@ -96,7 +101,8 @@ export async function POST(req: NextRequest) {
       role,
       fullName,
       email: userEmail,
-      avatarUrl: (user.avatarUrl ?? user.logoUrl ?? null) as string | null,
+      companyName: role === "employer" ? String(user.companyName ?? "") : undefined,
+      avatarUrl: (user.avatarUrl as string | null | undefined) ?? (user.logoUrl as string | null | undefined) ?? null,
     });
     return response;
   }

@@ -67,7 +67,8 @@ export default function TrackingSessionDetailModal({
 
   const loadSession = useCallback(() => {
     setLoading(true);
-    const url = detailApiUrl ?? `/api/employer/work-tracking/sessions/${encodeURIComponent(sessionId)}`;
+    const url = detailApiUrl
+      ?? `/api/employer/work-tracking/sessions/${encodeURIComponent(sessionId)}`;
     return fetch(url, {
       credentials: "include",
       cache: "no-store",
