@@ -243,7 +243,7 @@ export async function GET() {
           accessToken = refreshed.access;
           ({ res, data } = await fetchProfile(accessToken));
           if (res.ok) {
-            const user = userFromEmployerProfile(data, userId, role);
+            const user = userFromEmployerProfile(data, userId, "employer");
             const response = withProfileCookie(user);
             response.cookies.set("employer-token", refreshed.access, COOKIE_OPTS);
             if (refreshed.refresh) {
