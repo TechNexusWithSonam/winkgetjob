@@ -487,6 +487,42 @@ export default function JobDetailPage() {
     await toggleSave(job.id);
   }
 
+  const [copyLabel, setCopyLabel] = useState("Copy Link");
+
+  function shareJob(platform?: "WhatsApp" | "LinkedIn" | "Copy Link") {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    const text = job ? `Check out this job: ${job.title} at ${job.company}` : "Check out this job";
+
+    if (!platform && typeof navigator !== "undefined" && navigator.share) {
+      navigator.share({ title: job?.title || "Job Opening", text, url }).catch(() => {});
+      return;
+    }
+
+    if (platform === "WhatsApp") {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, "_blank", "noopener,noreferrer");
+    } else if (platform === "LinkedIn") {
+      window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, "_blank", "noopener,noreferrer");
+    } else {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+          setCopyLabel("Copied!");
+          setTimeout(() => setCopyLabel("Copy Link"), 2000);
+        });
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        setCopyLabel("Copied!");
+        setTimeout(() => setCopyLabel("Copy Link"), 2000);
+      }
+    }
+  }
+
   async function openApplyModal() {
     if (jobApplied) return;
     if (!isSeeker) return;
@@ -946,9 +982,13 @@ export default function JobDetailPage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
               <h3 className="font-bold text-gray-900 text-sm mb-3">Share This Job</h3>
               <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-row">
-                {["WhatsApp", "LinkedIn", "Copy Link"].map((s) => (
-                  <button key={s} className="flex-1 py-2.5 sm:py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-                    {s}
+                {(["WhatsApp", "LinkedIn", "Copy Link"] as const).map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => shareJob(s)}
+                    className="flex-1 py-2.5 sm:py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                  >
+                    {s === "Copy Link" ? copyLabel : s}
                   </button>
                 ))}
               </div>
@@ -977,6 +1017,15 @@ export default function JobDetailPage() {
           </svg>
         </button>
         )}
+        <button
+          onClick={() => shareJob()}
+          aria-label="Share job"
+          className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 flex items-center justify-center shrink-0 transition-all"
+        >
+          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+        </button>
         {isSeeker ? (
           jobApplied ? (
             <button
