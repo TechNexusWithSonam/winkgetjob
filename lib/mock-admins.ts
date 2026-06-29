@@ -146,9 +146,14 @@ export const MOCK_ADMINS: MockAdmin[] = [
   },
 ];
 
-// In-memory overrides — persists within a server instance
+// Persist across Next.js hot-reloads using global scope
+const _g = global as typeof global & {
+  _mockAdminList?: MockAdmin[];
+};
+if (!_g._mockAdminList) _g._mockAdminList = [...MOCK_ADMINS];
+export const mockAdminList: MockAdmin[] = _g._mockAdminList;
+
 export const mockAdminStatusOverrides = new Map<string, AdminStatus>();
-export const mockAdminList = [...MOCK_ADMINS];
 
 export function updateAdmin(
   id: string,
