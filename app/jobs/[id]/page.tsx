@@ -51,6 +51,9 @@ interface Job {
   title: string;
   company: string;
   location: string;
+  area: string;
+  department: string;
+  jobRole: string;
   description: string;
   fullDescription: string;
   responsibilities: string[];
@@ -59,8 +62,16 @@ interface Job {
   budget: number;
   budgetMax?: number | null;
   budgetType: JobType;
-  workMode: WorkMode;
-  experience: ExperienceLevel;
+  salaryType: string;
+  workMode: WorkMode | string;
+  jobType: string;
+  employmentType: string;
+  shift: string;
+  education: string;
+  gender: string;
+  jobVacancy: number;
+  vacanciesFilled: number;
+  experience: string;
   rating: number;
   reviewCount: number;
   skills: string[];
@@ -74,7 +85,7 @@ interface Job {
   applicants: number;
   deadline: string;
   perks: string[];
-  faqs: FAQItem[];
+  faqs: { q: string; a: string }[];
 }
 
 interface JobReview {
@@ -141,20 +152,29 @@ function formatDeadline(value: string | null | undefined) {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 }
 
-function isHtml(str: string) {
-  return str.trimStart().startsWith("<");
+function DetailRow({ label, value }: { label: string; value?: string | number | null }) {
+  if (value == null || value === "") return null;
+  return (
+    <div className="py-2.5 border-b border-gray-50 last:border-0">
+      <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">{label}</p>
+      <p className="text-sm text-gray-800 whitespace-pre-wrap">{value}</p>
+    </div>
+  );
+}
+
+function budgetSuffix(job: { salaryType?: string; budgetType?: JobType | string }) {
+  const st = (job.salaryType || "").toLowerCase();
+  if (st.includes("project")) return "project";
+  if (st.includes("hourly")) return "hr";
+  if (st.includes("monthly")) return "mo";
+  if (st.includes("annual")) return "yr";
+  return budgetLabel(job.budgetType || "Fixed");
 }
 
 function mapJobFromApi(raw: Record<string, unknown>): Job {
   const employer = (raw.employer || {}) as Record<string, unknown>;
   const company = (raw.company as string) || (employer.name as string) || "";
   const avatarKey = (raw.avatarColor as string) || (employer.avatarColor as string) || "blue";
-
-  const rawResp = raw.responsibilities;
-  const respHtml = typeof rawResp === "string" && isHtml(rawResp) ? rawResp : null;
-  const respArr = Array.isArray(rawResp) ? (rawResp as string[]) : [];
-
-  const descStr = String(raw.fullDescription || raw.description || "");
 
   const rawFaqs = Array.isArray(raw.faqs) ? (raw.faqs as Record<string, unknown>[]) : [];
 
@@ -163,18 +183,29 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
     employerId: (employer.id as string) || (raw.companyId as string),
     title: String(raw.title || ""),
     company,
-    location: (raw.location as string) || (employer.location as string) || "Remote",
-    description: descStr,
-    fullDescription: descStr,
-    responsibilities: respArr,
-    responsibilitiesHtml: respHtml,
+    location: (raw.location as string) || (raw.area as string) || (employer.location as string) || "Remote",
+    area: String(raw.area || raw.location || ""),
+    department: String(raw.department || raw.category || ""),
+    jobRole: String(raw.jobRole || ""),
+    description: String(raw.description || ""),
+    fullDescription: String(raw.description || raw.fullDescription || ""),
+    responsibilities: Array.isArray(raw.responsibilities) ? (raw.responsibilities as string[]) : [],
+    responsibilitiesHtml: null,
     requirements: Array.isArray(raw.requirements) ? (raw.requirements as string[]) : [],
     faqs: rawFaqs.map((f) => ({ q: String(f.q || f.question || ""), a: String(f.a || f.answer || "") })).filter((f) => f.q),
     budget: Number(raw.budget) || 0,
     budgetMax: raw.salaryMax != null ? Number(raw.salaryMax) : raw.budgetMax != null ? Number(raw.budgetMax) : null,
     budgetType: (raw.budgetType as JobType) || "Fixed",
-    workMode: (raw.workMode as WorkMode) || "Remote",
-    experience: (raw.experience as ExperienceLevel) || "Entry",
+    salaryType: String(raw.salaryType || raw.budgetType || ""),
+    workMode: String(raw.workMode || raw.jobType || "Remote"),
+    jobType: String(raw.jobType || raw.workMode || ""),
+    employmentType: String(raw.employmentType || ""),
+    shift: String(raw.shift || ""),
+    education: String(raw.education || ""),
+    gender: String(raw.gender || ""),
+    jobVacancy: Number(raw.jobVacancy) || 1,
+    vacanciesFilled: Number(raw.vacanciesFilled) || 0,
+    experience: String(raw.experience || ""),
     rating: Number(raw.rating ?? employer.avgRating) || 0,
     reviewCount: Number(raw.reviewCount ?? employer.totalReviews) || 0,
     skills: Array.isArray(raw.skills) ? (raw.skills as string[]) : [],
@@ -190,6 +221,7 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
     applicants: Number(raw.applicants) || 0,
     deadline: formatDeadline(raw.deadline as string | null),
     perks: Array.isArray(raw.perks) ? (raw.perks as string[]) : [],
+    faqs: Array.isArray(raw.faqs) ? (raw.faqs as { q: string; a: string }[]) : [],
     employer: employer.id
       ? {
           id: String(employer.id),
@@ -364,7 +396,7 @@ function RelatedJobCard({
         </div>
         <p className="text-sm font-extrabold text-gray-900 mt-3">
           ₹{job.budget.toLocaleString()}
-          <span className="text-xs font-normal text-gray-400">/{budgetLabel(job.budgetType)}</span>
+          <span className="text-xs font-normal text-gray-400">/{budgetSuffix(job)}</span>
         </p>
         <div className="flex items-center gap-2 mt-2 flex-wrap">
           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${JOB_TYPE_COLORS[job.budgetType] || "bg-gray-100 text-gray-600"}`}>{job.budgetType}</span>
@@ -496,6 +528,13 @@ export default function JobDetailPage() {
   const { isSaved, toggleSave } = useSeekerSavedJobs(isSeeker);
   const jobApplied = job ? hasApplied(job.id) : false;
   const saved = job ? isSaved(job.id) : false;
+  const aboutText = job ? (job.description || job.fullDescription) : "";
+  const extraResponsibilities = job
+    ? job.responsibilities.filter((r) => r.trim() && r.trim() !== aboutText.trim())
+    : [];
+  const salaryMaxDisplay = job?.budgetMax != null && job.budgetMax > 0
+    ? `₹${Number(job.budgetMax).toLocaleString("en-IN")}`
+    : null;
 
   async function handleToggleSave() {
     if (!job) return;
@@ -648,9 +687,22 @@ export default function JobDetailPage() {
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 mt-3 flex-wrap">
-                <span className={`text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full ${JOB_TYPE_COLORS[job.budgetType]}`}>{job.budgetType}</span>
-                <span className={`text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full ${WORK_MODE_COLORS[job.workMode]}`}>{job.workMode}</span>
-                <span className="text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-gray-600">{job.experience}</span>
+                {(job.salaryType || job.budgetType) && (
+                  <span className={`text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full ${JOB_TYPE_COLORS[job.budgetType] || "bg-gray-100 text-gray-600"}`}>
+                    {job.salaryType || job.budgetType}
+                  </span>
+                )}
+                {job.jobType && (
+                  <span className={`text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full ${WORK_MODE_COLORS[job.jobType] || WORK_MODE_COLORS[job.workMode] || "bg-gray-100 text-gray-600"}`}>
+                    {job.jobType}
+                  </span>
+                )}
+                {job.employmentType && (
+                  <span className="text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-indigo-100 text-indigo-700">{job.employmentType}</span>
+                )}
+                {job.experience && (
+                  <span className="text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-gray-600">{job.experience}</span>
+                )}
               </div>
               <div className="flex items-center gap-1 mt-2">
                 <StarRating rating={job.rating} />
@@ -662,7 +714,7 @@ export default function JobDetailPage() {
                 <div className="min-w-0">
                   <p className="text-[11px] sm:text-xs text-gray-400 mb-0.5 sm:mb-1">Budget</p>
                   <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight break-words">
-                    {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
+                    {formatBudgetRange(job.budget, job.budgetMax, `/${budgetSuffix(job)}`)}
                   </p>
                 </div>
                 <div className="min-w-0">
@@ -680,38 +732,47 @@ export default function JobDetailPage() {
               </div>
             </div>
 
-            {/* Description — only shown when it's plain text not covered by responsibilitiesHtml */}
-            {job.fullDescription && !job.responsibilitiesHtml && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
-                <h2 className="font-bold text-gray-900 text-base mb-4">About This Job</h2>
-                {isHtml(job.fullDescription) ? (
-                  <div
-                    className="tiptap text-gray-600 text-sm leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_h3]:font-bold [&_h3]:text-gray-800 [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:mb-1.5 break-words [overflow-wrap:anywhere]"
-                    dangerouslySetInnerHTML={{ __html: job.fullDescription }}
-                  />
-                ) : (
-                  <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{job.fullDescription}</p>
-                )}
-              </div>
-            )}
-
-            {/* Responsibilities — HTML (from rich text editor) */}
-            {job.responsibilitiesHtml && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
-                <h2 className="font-bold text-gray-900 text-base mb-4">Responsibilities</h2>
-                <div
-                  className="tiptap text-gray-600 text-sm leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1.5 [&_h3]:font-bold [&_h3]:text-gray-800 [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:mb-1.5 break-words [overflow-wrap:anywhere]"
-                  dangerouslySetInnerHTML={{ __html: job.responsibilitiesHtml }}
+            {/* Job posting details — all fields from post-job form */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
+              <h2 className="font-bold text-gray-900 text-base mb-4">Job Posting Details</h2>
+              <div className="grid sm:grid-cols-2 gap-x-8">
+                <DetailRow label="Job Title" value={job.title} />
+                <DetailRow label="Department" value={job.department} />
+                <DetailRow label="Job Role" value={job.jobRole} />
+                <DetailRow label="Area / Location" value={job.area || job.location} />
+                <DetailRow
+                  label="Salary / Budget"
+                  value={formatBudgetRange(job.budget, job.budgetMax, `/${budgetSuffix(job)}`)}
                 />
+                <DetailRow label="Salary Type" value={job.salaryType} />
+                {salaryMaxDisplay && <DetailRow label="Salary Max" value={salaryMaxDisplay} />}
+                <DetailRow label="Job Type" value={job.jobType} />
+                <DetailRow label="Employment Type" value={job.employmentType} />
+                <DetailRow label="Work Shift" value={job.shift} />
+                <DetailRow label="Experience Required" value={job.experience} />
+                <DetailRow label="Education" value={job.education} />
+                <DetailRow label="Gender Preference" value={job.gender} />
+                <DetailRow label="Project Duration" value={job.duration} />
+                <DetailRow label="Vacancies" value={`${job.vacanciesFilled} / ${job.jobVacancy} filled`} />
+                <DetailRow label="Posted" value={job.postedAt} />
+                <DetailRow label="Application Deadline" value={job.deadline} />
+                <DetailRow label="Applicants" value={`${job.applicants} applied`} />
               </div>
+            </div>
+
+            {/* Description */}
+            {aboutText && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
+              <h2 className="font-bold text-gray-900 text-base mb-4">Responsibilities</h2>
+              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{aboutText}</p>
+            </div>
             )}
 
-            {/* Responsibilities — plain array (legacy / API-side format) */}
-            {!job.responsibilitiesHtml && job.responsibilities.length > 0 && (
+            {extraResponsibilities.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-                <h2 className="font-bold text-gray-900 text-base mb-4">Responsibilities</h2>
+                <h2 className="font-bold text-gray-900 text-base mb-4">Additional Responsibilities</h2>
                 <ul className="space-y-2.5">
-                  {job.responsibilities.map((r, i) => (
+                  {extraResponsibilities.map((r, i) => (
                     <li key={i} className="flex items-start gap-3 text-sm text-gray-600 min-w-0">
                       <svg className="w-4 h-4 text-green-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
@@ -752,6 +813,20 @@ export default function JobDetailPage() {
               </div>
               <p className="text-[11px] text-gray-400 mt-2 sm:hidden">Swipe to see all skills →</p>
             </div>
+
+            {job.faqs.length > 0 && (
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
+                <h2 className="font-bold text-gray-900 text-base mb-4">Frequently Asked Questions</h2>
+                <div className="space-y-3">
+                  {job.faqs.map((faq, i) => (
+                    <div key={i} className="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                      <p className="text-sm font-semibold text-gray-900">{faq.q}</p>
+                      {faq.a?.trim() && <p className="text-sm text-gray-600 mt-2 leading-relaxed">{faq.a}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {job.perks.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
@@ -863,7 +938,7 @@ export default function JobDetailPage() {
             <div className="hidden lg:block bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="text-center mb-5">
                 <p className="text-2xl font-extrabold text-gray-900">
-                  {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
+                  {formatBudgetRange(job.budget, job.budgetMax, `/${budgetSuffix(job)}`)}
                 </p>
                 <p className="text-sm text-gray-400 mt-1">Application deadline: {job.deadline}</p>
               </div>
@@ -912,11 +987,16 @@ export default function JobDetailPage() {
 
               <div className="mt-4 pt-4 border-t border-gray-50 space-y-2.5">
                 {[
-                  { icon: "📍", label: "Location", value: job.location },
+                  { icon: "📍", label: "Location", value: job.area || job.location },
+                  { icon: "🏢", label: "Department", value: job.department },
+                  { icon: "💼", label: "Job Role", value: job.jobRole },
                   { icon: "⏱", label: "Duration", value: job.duration },
-                  { icon: "👥", label: "Applicants", value: `${job.applicants} applied` },
+                  { icon: "🕐", label: "Shift", value: job.shift },
+                  { icon: "🎓", label: "Education", value: job.education !== "Any" ? job.education : "" },
+                  { icon: "👥", label: "Vacancies", value: `${job.vacanciesFilled} / ${job.jobVacancy} filled` },
+                  { icon: "📋", label: "Applicants", value: `${job.applicants} applied` },
                   { icon: "📅", label: "Deadline", value: job.deadline },
-                ].map((item) => (
+                ].filter((item) => item.value).map((item) => (
                   <div key={item.label} className="flex items-center justify-between text-sm">
                     <span className="text-gray-400 flex items-center gap-1.5">
                       <span>{item.icon}</span> {item.label}
@@ -1064,7 +1144,7 @@ export default function JobDetailPage() {
         <div className="flex-1 min-w-0 pl-1 pr-1">
           <p className="text-[11px] sm:text-xs text-gray-400 truncate">Deadline: {job.deadline}</p>
           <p className="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">
-            {formatBudgetRange(job.budget, job.budgetMax, `/${budgetLabel(job.budgetType)}`)}
+            {formatBudgetRange(job.budget, job.budgetMax, `/${budgetSuffix(job)}`)}
           </p>
         </div>
         {isSeeker && (

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 type JobStatus = "Active" | "Paused" | "Closed";
 
@@ -32,6 +33,7 @@ function Skeleton({ className }: { className: string }) {
 }
 
 export default function MyJobsPage() {
+  const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [filter, setFilter] = useState<"All" | JobStatus>("All");
   const [search, setSearch] = useState("");
@@ -101,7 +103,11 @@ export default function MyJobsPage() {
           const openingStatus: "Active" | "Closed" = job.status === "Closed" ? "Closed" : "Active";
           return (
           <div key={job.id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:border-slate-300 transition-colors">
-            <div className="p-5">
+            <button
+              type="button"
+              onClick={() => router.push(`/employer/jobs/${job.id}`)}
+              className="w-full text-left p-5 hover:bg-slate-50/50 transition-colors cursor-pointer"
+            >
               <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start gap-3 flex-wrap mb-2">
@@ -135,24 +141,21 @@ export default function MyJobsPage() {
                   {filled > 0 && <div className="text-center sm:text-right"><p className="text-lg font-bold text-green-700">{filled}</p><p className="text-xs text-slate-400">Hired</p></div>}
                 </div>
               </div>
-            </div>
+            </button>
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 text-xs text-slate-400">
                 <span>Posted {job.postedAt}</span>
                 <span className="text-slate-200">·</span>
                 <span>Deadline: {job.deadline}</span>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <Link href={`/employer/jobs/${job.id}`} className="text-xs font-semibold text-slate-700 border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-colors">
-                  View Detail
-                </Link>
+              <div className="flex items-center gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
                 <Link href={`/employer/applications?jobId=${job.id}`} className="text-xs font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
                   View Applications ({job.applications ?? 0})
                 </Link>
                 {openingStatus === "Active" ? (
                   <button
                     type="button"
-                    onClick={() => setOpeningStatus(job.id, job.status, "Closed")}
+                    onClick={(e) => { e.stopPropagation(); void setOpeningStatus(job.id, job.status, "Closed"); }}
                     className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors"
                   >
                     Close Opening
@@ -160,13 +163,17 @@ export default function MyJobsPage() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setOpeningStatus(job.id, job.status, "Active")}
+                    onClick={(e) => { e.stopPropagation(); void setOpeningStatus(job.id, job.status, "Active"); }}
                     className="text-xs font-semibold text-green-700 border border-green-200 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors"
                   >
                     Reopen
                   </button>
                 )}
-                <Link href={`/employer/jobs/${job.id}/edit`} className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                <Link
+                  href={`/employer/jobs/${job.id}/edit`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5"
+                >
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                   Edit
                 </Link>

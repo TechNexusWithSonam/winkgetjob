@@ -4,24 +4,13 @@ import { useState, useEffect, useRef } from "react";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { normalizePhoneInput, isValidPhoneInput } from "@/lib/formatBudget";
 
-type Tab = "profile" | "account" | "notifications" | "privacy" | "billing";
+type Tab = "profile" | "account" | "notifications" | "billing";
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "profile", label: "Profile", icon: "👤" },
   { id: "account", label: "Account", icon: "⚙️" },
   { id: "notifications", label: "Notifications", icon: "🔔" },
-  { id: "privacy", label: "Privacy", icon: "🔒" },
   { id: "billing", label: "Billing", icon: "💳" },
-];
-
-type Toggle = { label: string; sub: string; key: string };
-
-const PRIVACY_TOGGLES: Toggle[] = [
-  { label: "Profile visibility", sub: "Make your profile visible to employers", key: "profileVisible" },
-  { label: "Show online status", sub: "Let employers see when you're online", key: "onlineStatus" },
-  { label: "Show earnings badge", sub: "Display your total earnings on your profile", key: "earningsBadge" },
-  { label: "Two-factor authentication", sub: "Add an extra layer of security to your account", key: "twoFactor" },
-  { label: "Login activity alerts", sub: "Get notified of new logins to your account", key: "loginAlerts" },
 ];
 
 function isValidEmail(email: string) {
@@ -65,10 +54,6 @@ export default function SettingsPage() {
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-
-  const [privacy, setPrivacy] = useState<Record<string, boolean>>({
-    profileVisible: true, onlineStatus: true, earningsBadge: false, twoFactor: false, loginAlerts: true,
-  });
 
   const [account, setAccount] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -138,7 +123,6 @@ export default function SettingsPage() {
           const n = d.notifications as { enabled?: boolean };
           setNotificationsEnabled(n.enabled !== false);
         }
-        if (d.privacy) setPrivacy((prev) => ({ ...prev, ...d.privacy }));
       })
       .catch(() => {
         setProfile((prev) => ({
@@ -284,7 +268,6 @@ export default function SettingsPage() {
       phone: profile.phone,
     };
     if (activeTab === "notifications") { endpoint = "/api/user/settings/notifications"; body = { enabled: notificationsEnabled }; }
-    if (activeTab === "privacy") { endpoint = "/api/user/settings/privacy"; body = privacy; }
     if (activeTab === "account") {
       endpoint = "/api/user/account";
       body = { email: profile.email, phone: profile.phone };
@@ -509,21 +492,6 @@ export default function SettingsPage() {
                       <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${notificationsEnabled ? "translate-x-5" : "translate-x-0"}`} />
                     </button>
                   </div>
-                </div>
-              )}
-
-              {activeTab === "privacy" && (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-2">
-                  <h2 className="font-bold text-gray-900 text-lg mb-4">Privacy & Security</h2>
-                  {PRIVACY_TOGGLES.map((t) => (
-                    <div key={t.key} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
-                      <div><p className="text-sm font-medium text-gray-800">{t.label}</p><p className="text-xs text-gray-400 mt-0.5">{t.sub}</p></div>
-                      <button type="button" onClick={() => setPrivacy((prev) => ({ ...prev, [t.key]: !prev[t.key] }))}
-                        className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${privacy[t.key] ? "bg-green-600" : "bg-gray-200"}`}>
-                        <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${privacy[t.key] ? "translate-x-5" : "translate-x-0"}`} />
-                      </button>
-                    </div>
-                  ))}
                 </div>
               )}
 
