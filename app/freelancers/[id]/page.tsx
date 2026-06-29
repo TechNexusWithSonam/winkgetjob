@@ -364,7 +364,7 @@ export default function FreelancerProfilePage() {
               {/* Content */}
               <div className="px-5 sm:px-6 pb-6">
                 {/* Avatar + name row — avatar overlaps banner via negative margin */}
-                <div className="flex items-end gap-4 -mt-10 sm:-mt-12 mb-4">
+                <div className="flex items-start gap-4 -mt-10 sm:-mt-12 mb-4">
                   <div className="shrink-0 ring-4 ring-white rounded-2xl shadow-xl overflow-hidden">
                     <ProfileAvatar
                       avatarUrl={freelancer.avatarUrl}
@@ -374,7 +374,8 @@ export default function FreelancerProfilePage() {
                       textClassName="text-xl sm:text-2xl font-bold"
                     />
                   </div>
-                  <div className="flex-1 min-w-0 flex items-start justify-between gap-3 pb-1">
+                  {/* pt-10/pt-12 matches the -mt-10/-mt-12 so name starts at the banner's bottom edge */}
+                  <div className="flex-1 min-w-0 pt-10 sm:pt-12 flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
                       <p className="text-gray-500 text-sm sm:text-base mt-0.5">{freelancer.role}</p>
