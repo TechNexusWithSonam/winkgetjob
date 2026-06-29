@@ -341,7 +341,7 @@ export default function FreelancerProfilePage() {
             {/* Profile Header */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
               {/* Cover / Banner */}
-              <div className={`relative h-36 sm:h-48 ${freelancer.coverUrl ? "bg-gray-300" : freelancer.avatarColor}`}>
+              <div className={`relative h-36 sm:h-44 ${freelancer.coverUrl ? "bg-gray-300" : freelancer.avatarColor}`}>
                 {freelancer.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -358,34 +358,35 @@ export default function FreelancerProfilePage() {
                     }}
                   />
                 )}
-                {/* Bottom fade — deepens when a photo is shown so the avatar ring pops */}
                 <div className={`absolute inset-0 bg-gradient-to-b from-transparent ${freelancer.coverUrl ? "to-black/50" : "to-black/20"}`} />
-                {/* Avatar — pinned to banner bottom-left, slides half-way out */}
-                <div className="absolute bottom-0 left-5 sm:left-6 translate-y-1/2 z-10">
-                  <ProfileAvatar
-                    avatarUrl={freelancer.avatarUrl}
-                    initials={freelancer.initials}
-                    avatarColor={freelancer.avatarColor}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl ring-4 ring-white shadow-xl"
-                    textClassName="text-xl sm:text-2xl font-bold"
-                  />
-                </div>
               </div>
 
-              {/* Content — pt clears exactly the half of avatar that hangs below the banner */}
-              <div className="px-5 sm:px-6 pb-6 pt-12 sm:pt-14">
-                <div className="flex items-start justify-between gap-3 mb-1">
-                  <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
-                    <p className="text-gray-500 text-sm sm:text-base mt-0.5">{freelancer.role}</p>
+              {/* Content */}
+              <div className="px-5 sm:px-6 pb-6">
+                {/* Avatar + name row — avatar overlaps banner via negative margin */}
+                <div className="flex items-end gap-4 -mt-10 sm:-mt-12 mb-4">
+                  <div className="shrink-0 ring-4 ring-white rounded-2xl shadow-xl overflow-hidden">
+                    <ProfileAvatar
+                      avatarUrl={freelancer.avatarUrl}
+                      initials={freelancer.initials}
+                      avatarColor={freelancer.avatarColor}
+                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl"
+                      textClassName="text-xl sm:text-2xl font-bold"
+                    />
                   </div>
-                  <span className={`shrink-0 mt-1 text-xs font-semibold px-3 py-1.5 rounded-full ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                    {freelancer.available ? "Available" : "Currently Busy"}
-                  </span>
+                  <div className="flex-1 min-w-0 flex items-start justify-between gap-3 pb-1">
+                    <div className="min-w-0">
+                      <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight">{freelancer.name}</h1>
+                      <p className="text-gray-500 text-sm sm:text-base mt-0.5">{freelancer.role}</p>
+                    </div>
+                    <span className={`shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full ${freelancer.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                      {freelancer.available ? "Available" : "Currently Busy"}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Rating + location */}
-                <div className="flex items-center gap-3 sm:gap-4 mt-3 flex-wrap">
+                <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
                   <div className="flex items-center gap-1.5">
                     <StarRating rating={freelancer.rating} size="md" />
                     <span className="font-bold text-gray-900">{freelancer.rating}</span>
