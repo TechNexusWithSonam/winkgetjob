@@ -204,6 +204,32 @@ function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md
   );
 }
 
+function renderBio(bio: string) {
+  const paragraphs = bio.split(/\n{2,}/);
+  return (
+    <div className="space-y-3 text-gray-600 text-sm leading-relaxed">
+      {paragraphs.map((para, pi) => {
+        const lines = para.split("\n");
+        const bullets = lines.filter((l) => l.trimStart().startsWith("• ") || l.trimStart().startsWith("- "));
+        const isAllBullets = bullets.length > 0 && bullets.length === lines.filter((l) => l.trim()).length;
+        if (isAllBullets) {
+          return (
+            <ul key={pi} className="list-none space-y-1">
+              {bullets.map((b, bi) => (
+                <li key={bi} className="flex items-start gap-2">
+                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" />
+                  <span>{b.replace(/^[\s•\-]+/, "")}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        return <p key={pi}>{para}</p>;
+      })}
+    </div>
+  );
+}
+
 export default function FreelancerProfilePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -364,7 +390,7 @@ export default function FreelancerProfilePage() {
               {/* Content */}
               <div className="px-5 sm:px-6 pb-6">
                 {/* Avatar + name row — avatar overlaps banner via negative margin */}
-                <div className="flex items-start gap-4 -mt-10 sm:-mt-12 mb-4">
+                <div className="flex items-start gap-4 -mt-10 sm:-mt-12 mb-4 relative z-10">
                   <div className="shrink-0 ring-4 ring-white rounded-2xl shadow-xl overflow-hidden">
                     <ProfileAvatar
                       avatarUrl={freelancer.avatarUrl}
@@ -420,7 +446,7 @@ export default function FreelancerProfilePage() {
             {/* About */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">About</h2>
-              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line">{freelancer.bio}</p>
+              {renderBio(freelancer.bio)}
             </div>
 
             {/* Skills */}

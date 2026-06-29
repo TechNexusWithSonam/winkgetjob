@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import RichTextEditor from "./RichTextEditor";
 
 type JobType = "Office" | "Field" | "Hybrid";
 type EmploymentType = "Full Time" | "Part Time" | "Contract" | "Internship";
@@ -291,7 +292,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
     { label: "Salary set", done: !!salaryMin },
     { label: "Job vacancy set", done: !!jobVacancy && parseInt(jobVacancy, 10) >= 1 },
     { label: "Job role defined", done: jobRole.length > 0 },
-    { label: "Responsibilities (50+ chars)", done: responsibilities.length >= 50 },
+    { label: "Responsibilities (50+ chars)", done: responsibilities.replace(/<[^>]*>/g, "").length >= 50 },
     { label: "Skills added", done: skills.length > 0 },
   ];
   const pct = Math.round((checks.filter((c) => c.done).length / checks.length) * 100);
@@ -681,17 +682,14 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
               <h2 className="font-bold text-slate-800 text-sm">Responsibilities</h2>
             </div>
             <div className="px-6 py-5">
-              <textarea
+              <RichTextEditor
                 value={responsibilities}
-                onChange={(e) => setResponsibilities(e.target.value)}
-                placeholder={"• Develop and maintain React-based web applications\n• Collaborate with designers to implement UI/UX\n• Write clean, scalable, and documented code\n• Participate in code reviews and agile ceremonies"}
-                rows={8}
-                className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 resize-none transition-all leading-relaxed"
-                required
+                onChange={setResponsibilities}
+                placeholder="• Develop and maintain React-based web applications&#10;• Collaborate with designers to implement UI/UX&#10;• Write clean, scalable, and documented code&#10;• Participate in code reviews and agile ceremonies"
               />
               <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
-                <span>Use bullet points (•) for better readability</span>
-                <span>{responsibilities.length} chars</span>
+                <span>Use the toolbar to format text with bold, lists, and headings</span>
+                <span>{responsibilities.replace(/<[^>]*>/g, "").length} chars</span>
               </p>
             </div>
           </div>

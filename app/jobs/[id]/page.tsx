@@ -42,6 +42,8 @@ interface EmployerSummary {
   about?: string;
 }
 
+interface FAQItem { q: string; a: string; }
+
 interface Job {
   id: string;
   employerId?: string;
@@ -52,6 +54,7 @@ interface Job {
   description: string;
   fullDescription: string;
   responsibilities: string[];
+  responsibilitiesHtml: string | null;
   requirements: string[];
   budget: number;
   budgetMax?: number | null;
@@ -71,6 +74,7 @@ interface Job {
   applicants: number;
   deadline: string;
   perks: string[];
+  faqs: FAQItem[];
 }
 
 interface JobReview {
@@ -137,20 +141,35 @@ function formatDeadline(value: string | null | undefined) {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 }
 
+function isHtml(str: string) {
+  return str.trimStart().startsWith("<");
+}
+
 function mapJobFromApi(raw: Record<string, unknown>): Job {
   const employer = (raw.employer || {}) as Record<string, unknown>;
   const company = (raw.company as string) || (employer.name as string) || "";
   const avatarKey = (raw.avatarColor as string) || (employer.avatarColor as string) || "blue";
+
+  const rawResp = raw.responsibilities;
+  const respHtml = typeof rawResp === "string" && isHtml(rawResp) ? rawResp : null;
+  const respArr = Array.isArray(rawResp) ? (rawResp as string[]) : [];
+
+  const descStr = String(raw.fullDescription || raw.description || "");
+
+  const rawFaqs = Array.isArray(raw.faqs) ? (raw.faqs as Record<string, unknown>[]) : [];
+
   return {
     id: String(raw.id),
     employerId: (employer.id as string) || (raw.companyId as string),
     title: String(raw.title || ""),
     company,
     location: (raw.location as string) || (employer.location as string) || "Remote",
-    description: String(raw.description || ""),
-    fullDescription: String(raw.fullDescription || raw.description || ""),
-    responsibilities: Array.isArray(raw.responsibilities) ? (raw.responsibilities as string[]) : [],
+    description: descStr,
+    fullDescription: descStr,
+    responsibilities: respArr,
+    responsibilitiesHtml: respHtml,
     requirements: Array.isArray(raw.requirements) ? (raw.requirements as string[]) : [],
+    faqs: rawFaqs.map((f) => ({ q: String(f.q || f.question || ""), a: String(f.a || f.answer || "") })).filter((f) => f.q),
     budget: Number(raw.budget) || 0,
     budgetMax: raw.salaryMax != null ? Number(raw.salaryMax) : raw.budgetMax != null ? Number(raw.budgetMax) : null,
     budgetType: (raw.budgetType as JobType) || "Fixed",
@@ -661,13 +680,34 @@ export default function JobDetailPage() {
               </div>
             </div>
 
-            {/* Description */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
-              <h2 className="font-bold text-gray-900 text-base mb-4">About This Job</h2>
-              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{job.fullDescription}</p>
-            </div>
+            {/* Description — only shown when it's plain text not covered by responsibilitiesHtml */}
+            {job.fullDescription && !job.responsibilitiesHtml && (
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
+                <h2 className="font-bold text-gray-900 text-base mb-4">About This Job</h2>
+                {isHtml(job.fullDescription) ? (
+                  <div
+                    className="tiptap text-gray-600 text-sm leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_h3]:font-bold [&_h3]:text-gray-800 [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:mb-1.5 break-words [overflow-wrap:anywhere]"
+                    dangerouslySetInnerHTML={{ __html: job.fullDescription }}
+                  />
+                ) : (
+                  <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{job.fullDescription}</p>
+                )}
+              </div>
+            )}
 
-            {job.responsibilities.length > 0 && (
+            {/* Responsibilities — HTML (from rich text editor) */}
+            {job.responsibilitiesHtml && (
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
+                <h2 className="font-bold text-gray-900 text-base mb-4">Responsibilities</h2>
+                <div
+                  className="tiptap text-gray-600 text-sm leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1.5 [&_h3]:font-bold [&_h3]:text-gray-800 [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:mb-1.5 break-words [overflow-wrap:anywhere]"
+                  dangerouslySetInnerHTML={{ __html: job.responsibilitiesHtml }}
+                />
+              </div>
+            )}
+
+            {/* Responsibilities — plain array (legacy / API-side format) */}
+            {!job.responsibilitiesHtml && job.responsibilities.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
                 <h2 className="font-bold text-gray-900 text-base mb-4">Responsibilities</h2>
                 <ul className="space-y-2.5">
@@ -724,6 +764,28 @@ export default function JobDetailPage() {
                       </svg>
                       <span className="text-sm text-gray-700 font-medium">{perk}</span>
                     </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* FAQ */}
+            {job.faqs.length > 0 && (
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
+                <h2 className="font-bold text-gray-900 text-base mb-4">Frequently Asked Questions</h2>
+                <div className="space-y-3">
+                  {job.faqs.map((faq, i) => (
+                    <details key={i} className="group border border-gray-100 rounded-xl overflow-hidden">
+                      <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer bg-gray-50/70 hover:bg-gray-100/60 transition-colors list-none">
+                        <span className="text-sm font-semibold text-gray-800 flex-1">{faq.q}</span>
+                        <svg className="w-4 h-4 text-gray-400 shrink-0 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </summary>
+                      <div className="px-4 py-3 border-t border-gray-100">
+                        <p className="text-sm text-gray-600 leading-relaxed">{faq.a}</p>
+                      </div>
+                    </details>
                   ))}
                 </div>
               </div>
