@@ -221,7 +221,6 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
     applicants: Number(raw.applicants) || 0,
     deadline: formatDeadline(raw.deadline as string | null),
     perks: Array.isArray(raw.perks) ? (raw.perks as string[]) : [],
-    faqs: Array.isArray(raw.faqs) ? (raw.faqs as { q: string; a: string }[]) : [],
     employer: employer.id
       ? {
           id: String(employer.id),
