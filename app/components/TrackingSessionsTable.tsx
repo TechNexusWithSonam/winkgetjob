@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatElapsed } from "@/lib/workTracking/format";
 import TrackingSessionActionModal from "@/app/employer/components/TrackingSessionActionModal";
 import TrackingSessionDetailModal, {
@@ -55,11 +55,25 @@ export interface TrackingSessionsTableProps {
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 
+const GRID_COLS_WITH_NAME_SELECT =
+  "grid grid-cols-[2.25rem_2.5rem_minmax(5rem,1fr)_minmax(4.5rem,0.85fr)_minmax(4.5rem,0.9fr)_minmax(5rem,0.95fr)_minmax(4.5rem,0.85fr)_minmax(8rem,1.1fr)_minmax(7rem,1.2fr)] gap-2";
+
+const GRID_COLS_NO_NAME_SELECT =
+  "grid grid-cols-[2.25rem_2.5rem_minmax(4.5rem,0.85fr)_minmax(4.5rem,0.9fr)_minmax(5rem,0.95fr)_minmax(4.5rem,0.85fr)_minmax(8rem,1.1fr)_minmax(7rem,1.2fr)] gap-2";
+
 const GRID_COLS_WITH_NAME =
   "grid grid-cols-[2.5rem_minmax(5rem,1fr)_minmax(4.5rem,0.85fr)_minmax(4.5rem,0.9fr)_minmax(5rem,0.95fr)_minmax(4.5rem,0.85fr)_minmax(8rem,1.1fr)_minmax(7rem,1.2fr)] gap-2";
 
 const GRID_COLS_NO_NAME =
   "grid grid-cols-[2.5rem_minmax(4.5rem,0.85fr)_minmax(4.5rem,0.9fr)_minmax(5rem,0.95fr)_minmax(4.5rem,0.85fr)_minmax(8rem,1.1fr)_minmax(7rem,1.2fr)] gap-2";
+
+function sessionEligibleForAction(session: TrackingSessionRow, action: "approve" | "reject") {
+  if (session.status !== "stopped") return false;
+  if (action === "approve") {
+    return session.approvalStatus === "pending" || session.approvalStatus === "rejected";
+  }
+  return session.approvalStatus === "pending" || session.approvalStatus === "approved";
+}
 
 export default function TrackingSessionsTable({
   jobId,
@@ -91,8 +105,17 @@ export default function TrackingSessionsTable({
 
   const [sessionDetail, setSessionDetail] = useState<{ sessionId: string; freelancerName: string } | null>(null);
   const [actionSession, setActionSession] = useState<SessionActionTarget | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
-  const gridCols = showUserNameColumn ? GRID_COLS_WITH_NAME : GRID_COLS_NO_NAME;
+  const gridCols = allowApproveReject
+    ? (showUserNameColumn ? GRID_COLS_WITH_NAME_SELECT : GRID_COLS_NO_NAME_SELECT)
+    : (showUserNameColumn ? GRID_COLS_WITH_NAME : GRID_COLS_NO_NAME);
+  const tableMinWidth = allowApproveReject
+    ? (showUserNameColumn ? "min-w-[900px]" : "min-w-[780px]")
+    : (showUserNameColumn ? "min-w-[880px]" : "min-w-[760px]");
   const filterCols = showFreelancerFilter ? "lg:grid-cols-4" : "lg:grid-cols-3";
 
   const loadSessions = useCallback(async () => {
@@ -127,6 +150,81 @@ export default function TrackingSessionsTable({
   useEffect(() => {
     loadSessions();
   }, [loadSessions]);
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setBulkMessage(null);
+  }, [page, pageSize, applied]);
+
+  const pageSessionIds = sessions.map((s) => s.sessionId);
+  const allPageSelected = pageSessionIds.length > 0 && pageSessionIds.every((id) => selectedIds.has(id));
+  const somePageSelected = pageSessionIds.some((id) => selectedIds.has(id)) && !allPageSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = somePageSelected;
+    }
+  }, [somePageSelected, sessions]);
+
+  function toggleSelectAllOnPage() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allPageSelected) {
+        pageSessionIds.forEach((id) => next.delete(id));
+      } else {
+        pageSessionIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectOne(sessionId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(sessionId)) next.delete(sessionId);
+      else next.add(sessionId);
+      return next;
+    });
+  }
+
+  async function runBulkAction(action: "approve" | "reject") {
+    const selected = sessions.filter((s) => selectedIds.has(s.sessionId));
+    const eligible = selected.filter((s) => sessionEligibleForAction(s, action));
+    if (eligible.length === 0) {
+      setBulkMessage(`No selected sessions can be ${action === "approve" ? "approved" : "rejected"}.`);
+      return;
+    }
+    const pastTense = action === "approve" ? "approved" : "rejected";
+    if (!window.confirm(`${action === "approve" ? "Approve" : "Reject"} ${eligible.length} session(s)?`)) {
+      return;
+    }
+
+    setBulkLoading(true);
+    setBulkMessage(null);
+    try {
+      const results = await Promise.allSettled(
+        eligible.map((s) =>
+          fetch(`/api/employer/work-tracking/sessions/${encodeURIComponent(s.sessionId)}/${action}`, {
+            method: "PATCH",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          }),
+        ),
+      );
+      const succeeded = results.filter((r) => r.status === "fulfilled" && r.value.ok).length;
+      const failed = eligible.length - succeeded;
+      setBulkMessage(
+        failed === 0
+          ? `${succeeded} session(s) ${pastTense}.`
+          : `${succeeded} ${pastTense}, ${failed} failed.`,
+      );
+      setSelectedIds(new Set());
+      handleActionComplete();
+    } finally {
+      setBulkLoading(false);
+    }
+  }
 
   function applyFilters() {
     setApplied({ freelancerId, fromDate, toDate, approvalFilter });
@@ -221,9 +319,60 @@ export default function TrackingSessionsTable({
         </div>
       </div>
 
+      {allowApproveReject && selectedIds.size > 0 && (
+        <div className="px-5 py-3 border-b border-green-100 bg-green-50/60 flex flex-wrap items-center gap-3">
+          <span className="text-sm font-semibold text-slate-700">
+            {selectedIds.size} selected
+          </span>
+          <button
+            type="button"
+            disabled={bulkLoading}
+            onClick={() => runBulkAction("approve")}
+            className="text-xs font-bold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg disabled:opacity-50"
+          >
+            {bulkLoading ? "Processing…" : "Approve All"}
+          </button>
+          <button
+            type="button"
+            disabled={bulkLoading}
+            onClick={() => runBulkAction("reject")}
+            className="text-xs font-bold text-red-600 border border-red-200 bg-white hover:bg-red-50 px-4 py-2 rounded-lg disabled:opacity-50"
+          >
+            Reject All
+          </button>
+          <button
+            type="button"
+            disabled={bulkLoading}
+            onClick={() => {
+              setSelectedIds(new Set());
+              setBulkMessage(null);
+            }}
+            className="text-xs font-semibold text-slate-600 hover:text-slate-800"
+          >
+            Clear selection
+          </button>
+          {bulkMessage && (
+            <span className="text-xs text-slate-600">{bulkMessage}</span>
+          )}
+        </div>
+      )}
+
       <div className="px-5 py-4 overflow-x-auto">
-        <div className={showUserNameColumn ? "min-w-[880px]" : "min-w-[760px]"}>
+        <div className={tableMinWidth}>
           <div className={`${gridCols} px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wide border-b border-slate-200`}>
+            {allowApproveReject && (
+              <span className="flex flex-col items-center gap-1 leading-none">
+                <span>#</span>
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  checked={allPageSelected}
+                  onChange={toggleSelectAllOnPage}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-green-600 focus:ring-green-500/30"
+                  aria-label="Select all on this page"
+                />
+              </span>
+            )}
             <span>S.no</span>
             {showUserNameColumn && <span>User Name</span>}
             <span>Session Time</span>
@@ -246,6 +395,17 @@ export default function TrackingSessionsTable({
             <div className="space-y-1.5 mt-1.5">
               {sessions.map((s, idx) => (
                 <div key={s.sessionId} className={`${gridCols} items-center text-sm bg-slate-50 rounded-lg px-3 py-2`}>
+                  {allowApproveReject && (
+                    <span className="flex items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(s.sessionId)}
+                        onChange={() => toggleSelectOne(s.sessionId)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-green-600 focus:ring-green-500/30"
+                        aria-label={`Select session ${(page - 1) * pageSize + idx + 1}`}
+                      />
+                    </span>
+                  )}
                   <span className="text-xs font-semibold text-slate-500 tabular-nums">
                     {(page - 1) * pageSize + idx + 1}
                   </span>

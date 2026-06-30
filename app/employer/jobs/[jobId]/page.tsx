@@ -3,32 +3,24 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { formatElapsed } from "@/lib/workTracking/format";
-import JobTrackingSessionsTable from "@/app/employer/components/JobTrackingSessionsTable";
+import ProfileAvatar from "@/app/components/ProfileAvatar";
 
-interface Session {
-  sessionId: string;
-  status: string;
-  approvalStatus: string;
-  elapsedSeconds: number;
-  hours: number;
-  startedAt: string;
-  stoppedAt?: string;
-  screenshotCount: number;
-}
-
-interface FreelancerTracking {
+interface JobApplication {
+  id: string;
   seekerId: string;
   name: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   role: string;
-  contractJobId: string | null;
-  approvedHours: number;
-  pendingHours: number;
-  activeSession: Session | null;
-  sessions: Session[];
-  progressPercent: number;
+  status: string;
+  statusDisplay: string;
+  coverLetter: string;
+  proposedRate: number | null;
+  proposedRateDisplay: string;
+  availability: string;
+  submittedAt: string;
+  skills: string[];
 }
 
 interface JobDetailData {
@@ -41,8 +33,32 @@ interface JobDetailData {
     type: string;
     status: string;
     skills: string[];
-    totalHoursRequired: number | null;
-    progressPercent: number;
+    experience?: string;
+    workMode?: string;
+    jobRole?: string;
+    department?: string;
+    area?: string;
+    location?: string;
+    employmentType?: string;
+    shift?: string;
+    education?: string;
+    gender?: string;
+    jobType?: string;
+    salaryType?: string;
+    budgetAmount?: number;
+    budgetMax?: number | null;
+    duration?: string;
+    responsibilities?: string[];
+    requirements?: string[];
+    jobVacancy?: number;
+    vacanciesFilled?: number;
+    applications?: number;
+    hires?: number;
+    postedAt?: string;
+    deadline?: string;
+    deadlineIso?: string;
+    faqs?: { q: string; a: string }[];
+    perks?: string[];
   };
   acceptedApplicants: Array<{
     id: string;
@@ -51,39 +67,30 @@ interface JobDetailData {
     role: string;
     contractJobId: string | null;
   }>;
-  freelancers: FreelancerTracking[];
-  summary: {
-    totalHoursRequired: number | null;
-    totalApprovedHours: number;
-    totalPendingHours: number;
-    progressPercent: number;
-    pendingSessionsCount: number;
-  };
-  tracking?: {
-    sessionCount: number;
-    screenshotCount: number;
-    contractJobIds: string[];
-    hasActiveSession: boolean;
+  applications: JobApplication[];
+  links?: {
+    publicJobUrl: string;
+    workTrackingSessionsUrl?: string | null;
   };
 }
+
+const STATUS_STYLE: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-700",
+  shortlisted: "bg-blue-100 text-blue-700",
+  accepted: "bg-green-100 text-green-700",
+  rejected: "bg-slate-100 text-slate-500",
+};
 
 function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
 }
 
-function ProgressBar({ pct, label }: { pct: number; label?: string }) {
-  const color = pct >= 100 ? "bg-green-500" : pct >= 50 ? "bg-blue-500" : "bg-amber-400";
+function DetailRow({ label, value }: { label: string; value?: string | number | null }) {
+  if (value == null || value === "") return null;
   return (
-    <div>
-      {label && (
-        <div className="flex justify-between text-xs text-slate-500 mb-1.5">
-          <span>{label}</span>
-          <span className="font-bold text-slate-700">{pct}%</span>
-        </div>
-      )}
-      <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${Math.min(100, pct)}%` }} />
-      </div>
+    <div className="py-2.5 border-b border-slate-50 last:border-0">
+      <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-0.5">{label}</p>
+      <p className="text-sm text-slate-800 whitespace-pre-wrap">{value}</p>
     </div>
   );
 }
@@ -92,70 +99,23 @@ export default function EmployerJobDetailPage() {
   const { jobId } = useParams<{ jobId: string }>();
   const [data, setData] = useState<JobDetailData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [hoursInput, setHoursInput] = useState("");
-  const [savingHours, setSavingHours] = useState(false);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
 
   const loadDetail = useCallback(async () => {
     if (!jobId) return;
     const res = await fetch(`/api/employer/jobs/${jobId}/detail`, { credentials: "include", cache: "no-store" });
-    if (!res.ok) {
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.job) {
       setData(null);
       return;
     }
-    const json = await res.json();
-    setData(json);
-    setHoursInput(json.job?.totalHoursRequired != null ? String(json.job.totalHoursRequired) : "");
+    const { success: _s, ...detail } = json;
+    setData(detail as JobDetailData);
   }, [jobId]);
 
   useEffect(() => {
     setLoading(true);
     loadDetail().finally(() => setLoading(false));
   }, [loadDetail]);
-
-  async function saveHoursRequired() {
-    const totalHoursRequired = Number(hoursInput);
-    if (Number.isNaN(totalHoursRequired) || totalHoursRequired < 0) {
-      setMessage("Enter a valid number of hours (0 or more).");
-      return;
-    }
-    setSavingHours(true);
-    setMessage(null);
-    try {
-      const res = await fetch(`/api/employer/jobs/${jobId}/hours-required`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ totalHoursRequired }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setMessage(json.message || "Could not save hours.");
-        return;
-      }
-      setMessage("Total hours updated.");
-      await loadDetail();
-    } finally {
-      setSavingHours(false);
-    }
-  }
-
-  async function approveAll() {
-    setActionLoading("all");
-    setMessage(null);
-    try {
-      const res = await fetch(`/api/employer/jobs/${jobId}/approve-all-tracking`, {
-        method: "POST",
-        credentials: "include",
-      });
-      const json = await res.json();
-      await loadDetail();
-      setMessage(`Approved ${json.approvedCount ?? 0} session(s).`);
-    } finally {
-      setActionLoading(null);
-    }
-  }
 
   if (loading) {
     return (
@@ -176,7 +136,10 @@ export default function EmployerJobDetailPage() {
     );
   }
 
-  const { job, acceptedApplicants, freelancers, summary, tracking } = data;
+  const { job, applications = [], links } = data;
+  const publicUrl = links?.publicJobUrl || `/jobs/${job.id}`;
+  const progressUrl =
+    links?.workTrackingSessionsUrl || `/employer/work-tracking/tracking-sessions/${encodeURIComponent(job.id)}`;
 
   return (
     <div className="space-y-6 max-w-[1100px]">
@@ -189,169 +152,179 @@ export default function EmployerJobDetailPage() {
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">{job.title}</h1>
-            <p className="text-sm text-slate-500 mt-1">{job.category} · {job.budget} · {job.type}</p>
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <h1 className="text-2xl font-extrabold text-slate-900">{job.title}</h1>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">{job.status}</span>
+            </div>
+            <p className="text-sm text-slate-500">{job.category} · {job.budget} · {job.type}</p>
           </div>
-          <Link
-            href={`/employer/jobs/${jobId}/edit`}
-            className="text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 px-4 py-2 rounded-lg shrink-0"
-          >
-            Edit Job
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href={progressUrl}
+              className="text-sm font-semibold text-blue-600 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-lg"
+            >
+              View Progress
+            </Link>
+            <Link
+              href={publicUrl}
+              target="_blank"
+              className="text-sm font-semibold text-blue-600 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-lg"
+            >
+              View Public Job
+            </Link>
+            <Link
+              href={`/employer/jobs/${jobId}/edit`}
+              className="text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 px-4 py-2 rounded-lg"
+            >
+              Edit Job
+            </Link>
+          </div>
         </div>
       </div>
 
-      {message && (
-        <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-2">{message}</p>
-      )}
-
-      {tracking && (
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">
-            {tracking.sessionCount} tracking session{tracking.sessionCount === 1 ? "" : "s"}
-          </span>
-          <span className="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">
-            {tracking.screenshotCount} screenshot{tracking.screenshotCount === 1 ? "" : "s"}
-          </span>
-          {tracking.hasActiveSession && (
-            <span className="bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-              Live tracking now
-            </span>
-          )}
-          {tracking.contractJobIds.length > 0 && (
-            <span className="text-slate-400 font-mono">
-              Contracts: {tracking.contractJobIds.join(", ")}
-            </span>
-          )}
-        </div>
-      )}
-
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid lg:grid-cols-2 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h2 className="font-bold text-slate-900 mb-3">Job Details</h2>
-          <p className="text-sm text-slate-600 leading-relaxed mb-4">{job.description}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {(job.skills ?? []).map((s) => (
-              <span key={s} className="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">{s}</span>
-            ))}
-          </div>
+          <h2 className="font-bold text-slate-900 mb-4">Job Posting Details</h2>
+          <DetailRow label="Job Title" value={job.title} />
+          <DetailRow label="Department / Category" value={job.department || job.category} />
+          <DetailRow label="Job Role" value={job.jobRole} />
+          <DetailRow label="Location / Area" value={job.area || job.location} />
+          <DetailRow label="Salary / Budget" value={job.budget} />
+          <DetailRow label="Salary Type" value={job.salaryType} />
+          {job.budgetMax != null && job.budgetMax > 0 && (
+            <DetailRow label="Salary Max" value={`₹${Number(job.budgetMax).toLocaleString("en-IN")}`} />
+          )}
+          <DetailRow label="Job Type" value={job.jobType} />
+          <DetailRow label="Work Mode" value={job.workMode} />
+          <DetailRow label="Employment Type" value={job.employmentType} />
+          <DetailRow label="Shift" value={job.shift} />
+          <DetailRow label="Experience Required" value={job.experience} />
+          <DetailRow label="Education" value={job.education} />
+          <DetailRow label="Gender Preference" value={job.gender} />
+          <DetailRow label="Duration" value={job.duration} />
+          <DetailRow label="Vacancies" value={`${job.vacanciesFilled ?? 0} / ${job.jobVacancy ?? 1} filled`} />
+          <DetailRow label="Posted" value={job.postedAt} />
+          <DetailRow label="Deadline" value={job.deadline} />
+          <DetailRow label="Applications" value={job.applications ?? applications.length} />
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <h2 className="font-bold text-slate-900">Hours & Progress</h2>
+          <h2 className="font-bold text-slate-900">Responsibilities & Requirements</h2>
           <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1.5">Total hours required for this job</label>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                min={0}
-                step={0.5}
-                value={hoursInput}
-                onChange={(e) => setHoursInput(e.target.value)}
-                placeholder="e.g. 30"
-                className="flex-1 text-sm border border-slate-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-green-500/30"
-              />
-              <button
-                type="button"
-                disabled={savingHours}
-                onClick={saveHoursRequired}
-                className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
-              >
-                {savingHours ? "Saving…" : "Save"}
-              </button>
-            </div>
-            <p className="text-xs text-slate-400 mt-2">
-              Progress = approved tracked hours ÷ total hours. Only employer-approved time counts as work done.
-            </p>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1">Description</p>
+            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">{job.description}</p>
           </div>
-          <ProgressBar
-            pct={summary.progressPercent}
-            label={`${summary.totalApprovedHours}h approved of ${summary.totalHoursRequired ?? "—"}h`}
-          />
-          {summary.pendingSessionsCount > 0 && (
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              <p className="text-xs text-amber-700">
-                {summary.pendingSessionsCount} session(s) · {summary.totalPendingHours}h pending approval
-              </p>
-              <button
-                type="button"
-                disabled={actionLoading === "all"}
-                onClick={approveAll}
-                className="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg disabled:opacity-50"
-              >
-                Approve All
-              </button>
+          {(job.responsibilities?.length ?? 0) > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-2">Responsibilities</p>
+              <ul className="space-y-1.5">
+                {job.responsibilities!.map((r, i) => (
+                  <li key={i} className="text-sm text-slate-600 flex gap-2">
+                    <span className="text-green-500 shrink-0">✓</span>
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {(job.requirements?.length ?? 0) > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-2">Requirements</p>
+              <ul className="space-y-1.5">
+                {job.requirements!.map((r, i) => (
+                  <li key={i} className="text-sm text-slate-600 flex gap-2">
+                    <span className="text-slate-400 shrink-0">•</span>
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-2">Skills</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(job.skills ?? []).map((s) => (
+                <span key={s} className="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">{s}</span>
+              ))}
+            </div>
+          </div>
+          {(job.faqs?.filter((f) => f.q?.trim()).length ?? 0) > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-2">FAQs</p>
+              <div className="space-y-2">
+                {job.faqs!.filter((f) => f.q?.trim()).map((f, i) => (
+                  <div key={i} className="text-sm bg-slate-50 rounded-lg p-3">
+                    <p className="font-semibold text-slate-800">{f.q}</p>
+                    {f.a && <p className="text-slate-600 mt-1">{f.a}</p>}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100">
-          <h2 className="font-bold text-slate-900">Accepted Applicants</h2>
-          <p className="text-xs text-slate-400 mt-0.5">{acceptedApplicants.length} hired</p>
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold text-slate-900">All Applications</h2>
+            <p className="text-xs text-slate-400 mt-0.5">{applications.length} total</p>
+          </div>
+          <Link
+            href={`/employer/applications?jobId=${job.id}`}
+            className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+          >
+            Manage applications →
+          </Link>
         </div>
-        {acceptedApplicants.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-slate-400 text-center">No accepted applicants yet.</p>
+        {applications.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-slate-400 text-center">No applications yet.</p>
         ) : (
           <div className="divide-y divide-slate-50">
-            {acceptedApplicants.map((a) => (
-              <div key={a.id} className="px-5 py-3 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-800 text-white flex items-center justify-center text-xs font-bold">
-                  {a.initials}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">{a.name}</p>
-                  <p className="text-xs text-slate-400">{a.role}{a.contractJobId ? ` · ${a.contractJobId}` : ""}</p>
+            {applications.map((app) => (
+              <div key={app.id} className="px-5 py-4">
+                <div className="flex items-start gap-3">
+                  <ProfileAvatar
+                    avatarUrl={app.avatarUrl}
+                    initials={app.initials}
+                    avatarColor={app.avatarColor}
+                    className="w-10 h-10 rounded-xl shrink-0"
+                    textClassName="text-xs font-bold"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{app.name}</p>
+                        <p className="text-xs text-slate-400">{app.role}</p>
+                      </div>
+                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLE[app.status] || STATUS_STYLE.pending}`}>
+                        {app.statusDisplay}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-3 mt-2 text-xs text-slate-500">
+                      <span>Proposed: {app.proposedRateDisplay}</span>
+                      {app.availability && <span>Available: {app.availability}</span>}
+                      <span>
+                        Applied: {new Date(app.submittedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                    </div>
+                    {app.coverLetter && (
+                      <p className="text-sm text-slate-600 mt-2 leading-relaxed line-clamp-3">{app.coverLetter}</p>
+                    )}
+                    {app.skills.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {app.skills.map((s) => (
+                          <span key={s} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded">{s}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         )}
       </div>
-
-      {freelancers.length === 0 && (tracking?.sessionCount ?? 0) === 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-sm text-amber-800">
-          No seeker tracking yet. Accept an applicant first, then ask them to use <strong>Track Progress</strong> on their job contract.
-        </div>
-      )}
-
-      {freelancers.map((f) => (
-        <div key={f.seekerId} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl ${f.avatarColor} text-white flex items-center justify-center text-sm font-bold`}>
-                {f.initials}
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">{f.name}</p>
-                <p className="text-xs text-slate-400">{f.role}</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              {f.activeSession && (
-                <span className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono font-bold">
-                  <span className={`w-1.5 h-1.5 rounded-full ${f.activeSession.status === "running" ? "bg-green-500 animate-pulse" : "bg-amber-400"}`} />
-                  {formatElapsed(f.activeSession.elapsedSeconds)} {f.activeSession.status}
-                </span>
-              )}
-              <span className="text-slate-500">{f.approvedHours}h approved</span>
-              <span className="text-amber-600">{f.pendingHours}h pending</span>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <ProgressBar pct={f.progressPercent} label="Freelancer progress (approved hours)" />
-          </div>
-
-          {!f.contractJobId && (
-            <p className="px-5 pb-4 text-xs text-amber-700">No active contract linked — accept this applicant to enable tracking.</p>
-          )}
-        </div>
-      ))}
-
-      <JobTrackingSessionsTable jobId={jobId} onSessionsChange={loadDetail} />
     </div>
   );
 }

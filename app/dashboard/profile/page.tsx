@@ -124,6 +124,7 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
   const [rate, setRate] = useState(parseRate(profile.hourlyRate));
   const [availability, setAvailability] = useState<Avail>((profile.availability || "full-time") as Avail);
   const [bio, setBio] = useState(profile.bio);
+  const bioRef = useRef<HTMLTextAreaElement>(null);
   const [skillInput, setSkillInput] = useState("");
   const [skills, setSkills] = useState([...profile.skills]);
   const [languages, setLanguages] = useState(profile.languages.join(", "));
@@ -136,6 +137,24 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
     setSkillInput("");
   }
   function removeSkill(s: string) { setSkills((prev) => prev.filter((x) => x !== s)); }
+
+  function insertBullet() {
+    const el = bioRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? bio.length;
+    const end = el.selectionEnd ?? start;
+    const before = bio.slice(0, start);
+    const after = bio.slice(end);
+    const needsNewline = before.length > 0 && !before.endsWith("\n");
+    const insertion = (needsNewline ? "\n" : "") + "• ";
+    const next = before + insertion + after;
+    setBio(next);
+    const cursor = start + insertion.length;
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(cursor, cursor);
+    });
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -224,8 +243,32 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
 
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5">Professional Bio</label>
-            <textarea rows={4} value={bio} onChange={(e) => setBio(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none leading-relaxed" />
+            <div className="rounded-xl border border-gray-200 focus-within:ring-2 focus-within:ring-green-500 focus-within:border-transparent overflow-hidden">
+              {/* Formatting toolbar */}
+              <div className="flex items-center gap-1 px-2 py-1.5 bg-gray-50 border-b border-gray-200">
+                <button
+                  type="button"
+                  onClick={insertBullet}
+                  title="Insert bullet point"
+                  className="flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-200 px-2 py-1 rounded transition-colors"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    <circle cx="1.5" cy="6" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="1.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="1.5" cy="18" r="1.5" fill="currentColor" stroke="none" />
+                  </svg>
+                  Bullet list
+                </button>
+              </div>
+              <textarea
+                ref={bioRef}
+                rows={5}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                className="w-full px-4 py-3 bg-gray-50 text-sm focus:outline-none resize-none leading-relaxed"
+              />
+            </div>
             <p className="text-xs text-gray-400 mt-1">{bio.length}/800 characters</p>
           </div>
 

@@ -2,11 +2,13 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 type Tab = "pending" | "accepted" | "rejected";
 
 interface Application {
   id: string;
+  jobId: string;
   jobTitle: string;
   clientName: string;
   clientInitials: string;
@@ -33,6 +35,7 @@ function Skeleton({ className }: { className: string }) {
 const TAB_LABELS: Record<Tab, string> = { pending: "Pending", accepted: "Accepted", rejected: "Not Selected" };
 
 export default function ApplicationsPage() {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("pending");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -99,8 +102,21 @@ export default function ApplicationsPage() {
         <div className="space-y-4">
           {applications.map((a) => {
             const expanded = expandedId === a.id;
+            const jobUrl = a.jobId ? `/jobs/${a.jobId}` : null;
             return (
-              <div key={a.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div
+                key={a.id}
+                role={jobUrl ? "link" : undefined}
+                tabIndex={jobUrl ? 0 : undefined}
+                onClick={jobUrl ? () => router.push(jobUrl) : undefined}
+                onKeyDown={jobUrl ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.push(jobUrl);
+                  }
+                } : undefined}
+                className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden ${jobUrl ? "cursor-pointer hover:border-green-200 hover:shadow-md transition-all" : ""}`}
+              >
                 <div className="p-5">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="flex items-start gap-4 flex-1 min-w-0">
@@ -122,10 +138,22 @@ export default function ApplicationsPage() {
                         </div>
                       </div>
                     </div>
-                    <button onClick={() => setExpandedId(expanded ? null : a.id)}
-                      className="text-xs font-semibold text-gray-500 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg shrink-0">
-                      {expanded ? "Hide" : "View"} Cover Letter
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setExpandedId(expanded ? null : a.id);
+                      }}
+                        className="text-xs font-semibold text-gray-500 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg"
+                    >
+                        {expanded ? "Hide" : "View"} Letter
+                      </button>
+                      <Link href={`/dashboard/applications/${a.id}`}
+                        className="text-xs font-semibold text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors">
+                        Details →
+                      </Link>
+                    </div>
                   </div>
                   {expanded && (
                     <div className="mt-4 pt-4 border-t border-gray-100">

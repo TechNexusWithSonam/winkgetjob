@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
+import { EmployerShortlistProvider } from "@/lib/hooks/useEmployerShortlist";
 import { useMessagesUnreadBadge } from "@/lib/messages/useMessagesUnreadBadge";
 import NotificationBell from "@/app/components/NotificationBell";
 import ProfileAvatar from "@/app/components/ProfileAvatar";
@@ -14,6 +15,15 @@ interface NavBadges {
   messages: number;
   reviews: number;
   shortlist: number;
+}
+
+interface Notif {
+  id: string;
+  title: string;
+  body: string;
+  type: "info" | "success" | "warning" | "application";
+  isRead: boolean;
+  time: string;
 }
 
 type NavItem = {
@@ -151,6 +161,7 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
   }, [pathname]);
 
   return (
+    <EmployerShortlistProvider>
     <div className="flex min-h-screen bg-slate-50 font-sans">
       {open && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setOpen(false)} />}
 
@@ -243,11 +254,12 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
               {pathname !== "/employer" && (
                 <>
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  <span className="capitalize text-slate-800 font-semibold">{pathname.split("/").pop()?.replace("-", " ")}</span>
+                  <span className="capitalize text-slate-800 font-semibold">{pathname.split("/").pop()?.replace(/-/g, " ")}</span>
                 </>
               )}
             </div>
           </div>
+
           <div className="flex items-center gap-2">
             <Link href="/employer/post-job" className="hidden sm:flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
@@ -297,5 +309,6 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
         </footer>
       </div>
     </div>
+    </EmployerShortlistProvider>
   );
 }

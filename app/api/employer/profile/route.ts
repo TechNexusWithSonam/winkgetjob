@@ -1,4 +1,21 @@
 import { NextRequest } from "next/server";
-import { proxyEmployer } from "@/lib/proxy";
-export const GET = (req: NextRequest) => proxyEmployer(req, "/api/employer/profile/me");
-export const PUT = (req: NextRequest) => proxyEmployer(req, "/api/employer/profile/me");
+import { employerProfile, employerSettings } from "@/lib/employer/data";
+
+export async function GET() {
+  return Response.json({
+    ...employerProfile,
+    logoUrl: employerSettings.company.logoUrl,
+    bannerUrl: employerSettings.company.bannerUrl,
+  });
+}
+
+export async function PUT(request: NextRequest) {
+  const body = await request.json() as Partial<typeof employerProfile>;
+  if (body.company) Object.assign(employerProfile.company, body.company);
+  if (body.services) employerProfile.services = body.services;
+  return Response.json({
+    ...employerProfile,
+    logoUrl: employerSettings.company.logoUrl,
+    bannerUrl: employerSettings.company.bannerUrl,
+  });
+}

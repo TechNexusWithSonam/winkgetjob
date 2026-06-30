@@ -146,7 +146,13 @@ export default function SettingsPage() {
     ])
       .then(([p, pm, inv]) => {
         setPlan(p?.data ?? p);
-        setPaymentMethods(Array.isArray(pm) ? pm : pm?.data ?? []);
+        const rawMethods = (Array.isArray(pm) ? pm : pm?.data ?? []) as (PaymentMethod & { detail: unknown })[];
+        setPaymentMethods(rawMethods.map((m) => ({
+          ...m,
+          detail: typeof m.detail === "object" && m.detail !== null
+            ? Object.values(m.detail as Record<string, string>).filter(Boolean).join(" · ")
+            : String(m.detail ?? ""),
+        })));
         setInvoices(Array.isArray(inv) ? inv : inv?.data ?? []);
       })
       .catch(() => {})

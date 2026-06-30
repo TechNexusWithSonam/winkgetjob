@@ -58,9 +58,22 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 1247,
     created_at: "2023-06-01T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Super Admin"],
+    password: "Admin@123",
   },
   {
     id: "a2",
+    name: "Priya Singh",
+    email: "priya.admin@winkgetjob.com",
+    role: "Admin",
+    status: "Active",
+    last_login: new Date(Date.now() - 1 * 3600 * 1000).toISOString(),
+    actions_count: 921,
+    created_at: "2023-08-10T00:00:00Z",
+    permissions: ROLE_PERMISSIONS["Admin"],
+    password: "Admin@123",
+  },
+  {
+    id: "a3",
     name: "Raj Kumar",
     email: "raj.kumar@winkgetjob.com",
     role: "Admin",
@@ -69,9 +82,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 834,
     created_at: "2023-09-15T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Admin"],
+    password: "Admin@123",
   },
   {
-    id: "a3",
+    id: "a4",
     name: "Divya Menon",
     email: "divya.menon@winkgetjob.com",
     role: "Moderator",
@@ -80,9 +94,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 512,
     created_at: "2024-01-10T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Moderator"],
+    password: "Admin@123",
   },
   {
-    id: "a4",
+    id: "a5",
     name: "Arjun Mehta",
     email: "arjun.mehta@winkgetjob.com",
     role: "Finance",
@@ -91,9 +106,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 389,
     created_at: "2024-02-20T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Finance"],
+    password: "Admin@123",
   },
   {
-    id: "a5",
+    id: "a6",
     name: "Preethi Nair",
     email: "preethi.nair@winkgetjob.com",
     role: "Moderator",
@@ -102,9 +118,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 271,
     created_at: "2024-04-05T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Moderator"],
+    password: "Admin@123",
   },
   {
-    id: "a6",
+    id: "a7",
     name: "Vikram Chauhan",
     email: "vikram.chauhan@winkgetjob.com",
     role: "Admin",
@@ -113,9 +130,10 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 156,
     created_at: "2024-03-18T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Admin"],
+    password: "Admin@123",
   },
   {
-    id: "a7",
+    id: "a8",
     name: "Kavya Reddy",
     email: "kavya.reddy@winkgetjob.com",
     role: "Finance",
@@ -124,12 +142,18 @@ export const MOCK_ADMINS: MockAdmin[] = [
     actions_count: 0,
     created_at: "2024-06-01T00:00:00Z",
     permissions: ROLE_PERMISSIONS["Finance"],
+    password: "Admin@123",
   },
 ];
 
-// In-memory overrides — persists within a server instance
+// Persist across Next.js hot-reloads using global scope
+const _g = global as typeof global & {
+  _mockAdminList?: MockAdmin[];
+};
+if (!_g._mockAdminList) _g._mockAdminList = [...MOCK_ADMINS];
+export const mockAdminList: MockAdmin[] = _g._mockAdminList;
+
 export const mockAdminStatusOverrides = new Map<string, AdminStatus>();
-export const mockAdminList = [...MOCK_ADMINS];
 
 export function updateAdmin(
   id: string,

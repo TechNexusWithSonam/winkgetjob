@@ -32,13 +32,13 @@ export interface SessionActionTarget {
   status: string;
 }
 
-interface TrackingSessionDetailModalProps {
+export interface TrackingSessionDetailModalProps {
   sessionId: string;
   freelancerName: string;
-  onClose: () => void;
-  onRequestAction?: (session: SessionActionTarget) => void;
   detailApiUrl?: string;
   readOnly?: boolean;
+  onClose: () => void;
+  onRequestAction?: (session: SessionActionTarget) => void;
 }
 
 function formatWhen(iso: string) {
@@ -55,10 +55,10 @@ function formatWhen(iso: string) {
 export default function TrackingSessionDetailModal({
   sessionId,
   freelancerName,
-  onClose,
-  onRequestAction,
   detailApiUrl,
   readOnly = false,
+  onClose,
+  onRequestAction,
 }: TrackingSessionDetailModalProps) {
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [screenshots, setScreenshots] = useState<Screenshot[]>([]);

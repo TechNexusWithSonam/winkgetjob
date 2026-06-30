@@ -138,7 +138,7 @@ export default function ReviewFormEmployer({ target, onClose, onSuccess }: Revie
                   className="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-green-500"
                 />
                 <p className={`text-xs mt-1 text-right ${feedback.length < 20 ? "text-gray-300" : "text-green-600"}`}>
-                  {feedback.length} / 20 min
+                  {feedback.length} / 20 mins
                 </p>
               </div>
               {error && <p className="text-sm text-red-600">{error}</p>}

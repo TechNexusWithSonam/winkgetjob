@@ -17,6 +17,7 @@ const navLinks = [
   { href: "/about", label: "About Us" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
+  { href: "/vendor/register", label: "Become a Partner" },
 ];
 
 function ProfileDropdown({

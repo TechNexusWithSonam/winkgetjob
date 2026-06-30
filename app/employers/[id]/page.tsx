@@ -19,6 +19,36 @@ interface EmployerReview {
   date: string;
 }
 
+interface KeyPerson {
+  personId?: string;
+  name: string;
+  role: string;
+  linkedinUrl?: string | null;
+}
+
+interface Achievement {
+  achievementId?: string;
+  title: string;
+  org: string;
+  year: string;
+  icon?: string;
+}
+
+interface HiringDepartment {
+  deptId?: string;
+  dept: string;
+  roles: string[];
+  count: number;
+  isActive: boolean;
+}
+
+interface SocialLinks {
+  linkedin?: string | null;
+  twitter?: string | null;
+  instagram?: string | null;
+  youtube?: string | null;
+}
+
 interface EmployerJob {
   id: string;
   title: string;
@@ -61,6 +91,8 @@ interface Employer {
   subCategory: string;
   companyType: string;
   companySize: string;
+  founded: string;
+  followers: number;
   totalJobs: number;
   activeJobs: number;
   avgRating: number;
@@ -68,9 +100,30 @@ interface Employer {
   hireRate: number;
   isVerified?: boolean;
   about: string;
+  services: string[];
   skills: string[];
+  socialLinks: SocialLinks;
+  keyPersons: KeyPerson[];
+  achievements: Achievement[];
+  hiringDepartments: HiringDepartment[];
   reviews: EmployerReview[];
 }
+
+const ACHIEVEMENT_STYLES = [
+  { color: "from-amber-50 to-yellow-50 border-amber-200", badge: "bg-amber-100 text-amber-700", icon: "🏆" },
+  { color: "from-blue-50 to-indigo-50 border-blue-200", badge: "bg-blue-100 text-blue-700", icon: "🌟" },
+  { color: "from-green-50 to-emerald-50 border-green-200", badge: "bg-green-100 text-green-700", icon: "🛡️" },
+  { color: "from-purple-50 to-violet-50 border-purple-200", badge: "bg-purple-100 text-purple-700", icon: "🎯" },
+];
+
+const DEPT_ICONS = ["💻", "🎨", "📣", "📊", "💰", "🔧", "📱", "🛒"];
+
+const SOCIAL_PLATFORMS = [
+  { key: "linkedin" as const, name: "LinkedIn", label: "in", bg: "bg-blue-700", hover: "hover:bg-blue-800" },
+  { key: "twitter" as const, name: "Twitter / X", label: "𝕏", bg: "bg-slate-900", hover: "hover:bg-black" },
+  { key: "instagram" as const, name: "Instagram", label: "▣", bg: "bg-gradient-to-br from-purple-500 to-pink-500", hover: "hover:opacity-90" },
+  { key: "youtube" as const, name: "YouTube", label: "▶", bg: "bg-red-600", hover: "hover:bg-red-700" },
+];
 
 const AVATAR_BG: Record<string, string> = {
   blue: "bg-blue-500", green: "bg-green-500", purple: "bg-purple-500", orange: "bg-orange-500",
@@ -87,6 +140,71 @@ function formatMemberSince(value: string) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+}
+
+function personInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase() || "?";
+}
+
+function avatarGradient(name: string) {
+  const gradients = [
+    "from-indigo-500 to-blue-600",
+    "from-purple-500 to-violet-600",
+    "from-teal-500 to-cyan-600",
+    "from-rose-500 to-pink-600",
+    "from-amber-500 to-orange-600",
+    "from-green-500 to-emerald-600",
+  ];
+  const code = name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+  return gradients[code % gradients.length];
+}
+
+function DetailRow({ label, value }: { label: string; value?: string | number | null }) {
+  if (value == null || value === "") return null;
+  return (
+    <div className="py-2.5 border-b border-gray-50 last:border-0">
+      <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">{label}</p>
+      <p className="text-sm text-gray-800 whitespace-pre-wrap">{value}</p>
+    </div>
+  );
+}
+
+function mapEmployerFromApi(d: Record<string, unknown>): Employer {
+  return {
+    id: String(d.id),
+    name: String(d.name || ""),
+    initials: String(d.initials || "??"),
+    avatarColor: resolveAvatarClass(String(d.avatarColor || "blue")),
+    avatarUrl: d.avatarUrl ? resolveMediaUrl(String(d.avatarUrl)) : null,
+    bannerUrl: d.bannerUrl ? resolveMediaUrl(String(d.bannerUrl)) : null,
+    tagline: String(d.tagline || (d.about ? String(d.about).slice(0, 120) + (String(d.about).length > 120 ? "…" : "") : "")),
+    location: String(d.location || ""),
+    memberSince: formatMemberSince(String(d.memberSince || "")),
+    website: d.website ? String(d.website) : undefined,
+    industry: String(d.industry || d.category || ""),
+    category: String(d.category || ""),
+    subCategory: String(d.subCategory || ""),
+    companyType: String(d.companyType || ""),
+    companySize: String(d.companySize || ""),
+    founded: String(d.founded || ""),
+    followers: Number(d.followers) || 0,
+    totalJobs: Number(d.totalJobs) || 0,
+    activeJobs: Number(d.activeJobs) || 0,
+    avgRating: Number(d.avgRating) || 0,
+    totalReviews: Number(d.reviewCount) || 0,
+    hireRate: Number(d.hireRate) || 0,
+    isVerified: Boolean(d.isVerified),
+    about: String(d.about || d.description || ""),
+    services: Array.isArray(d.services) ? (d.services as string[]) : [],
+    skills: Array.isArray(d.skills) ? (d.skills as string[]) : Array.isArray(d.services) ? (d.services as string[]) : [],
+    socialLinks: (d.socialLinks && typeof d.socialLinks === "object" ? d.socialLinks : {}) as SocialLinks,
+    keyPersons: Array.isArray(d.keyPersons) ? (d.keyPersons as KeyPerson[]) : [],
+    achievements: Array.isArray(d.achievements) ? (d.achievements as Achievement[]) : [],
+    hiringDepartments: Array.isArray(d.hiringDepartments) ? (d.hiringDepartments as HiringDepartment[]) : [],
+    reviews: Array.isArray(d.reviews) ? (d.reviews as EmployerReview[]) : [],
+  };
 }
 
 function budgetLabel(type: string) {
@@ -233,33 +351,7 @@ export default function PublicEmployerProfilePage() {
     if (!id) return;
     const empRes = await fetch(`/api/v1/employers/${id}`).then((r) => r.json());
     if (empRes.success && empRes.data) {
-      const d = empRes.data;
-      setEmployer({
-        id: String(d.id),
-        name: d.name,
-        initials: d.initials,
-        avatarColor: resolveAvatarClass(d.avatarColor),
-        avatarUrl: d.avatarUrl || null,
-        bannerUrl: d.bannerUrl ? resolveMediaUrl(d.bannerUrl) : null,
-        tagline: d.tagline || d.about?.slice(0, 120) || "",
-        location: d.location || "",
-        memberSince: formatMemberSince(d.memberSince),
-        website: d.website,
-        industry: d.industry || "",
-        category: d.category || "",
-        subCategory: d.subCategory || "",
-        companyType: d.companyType || "",
-        companySize: d.companySize || "",
-        totalJobs: d.totalJobs || 0,
-        activeJobs: d.activeJobs || 0,
-        avgRating: d.avgRating || 0,
-        totalReviews: d.reviewCount || 0,
-        hireRate: d.hireRate || 0,
-        isVerified: d.isVerified,
-        about: d.about || d.description || "",
-        skills: d.skills || d.services || [],
-        reviews: d.reviews || [],
-      });
+      setEmployer(mapEmployerFromApi(empRes.data as Record<string, unknown>));
     }
     setReviewVersion((v) => v + 1);
   }
@@ -284,33 +376,7 @@ export default function PublicEmployerProfilePage() {
     ])
       .then(([empRes, jobsRes, relatedRes]) => {
         if (empRes.success && empRes.data) {
-          const d = empRes.data;
-          setEmployer({
-            id: String(d.id),
-            name: d.name,
-            initials: d.initials,
-            avatarColor: resolveAvatarClass(d.avatarColor),
-            avatarUrl: d.avatarUrl || null,
-            bannerUrl: d.bannerUrl ? resolveMediaUrl(d.bannerUrl) : null,
-            tagline: d.tagline || d.about?.slice(0, 120) || "",
-            location: d.location || "",
-            memberSince: formatMemberSince(d.memberSince),
-            website: d.website,
-            industry: d.industry || "",
-            category: d.category || "",
-            subCategory: d.subCategory || "",
-            companyType: d.companyType || "",
-            companySize: d.companySize || "",
-            totalJobs: d.totalJobs || 0,
-            activeJobs: d.activeJobs || 0,
-            avgRating: d.avgRating || 0,
-            totalReviews: d.reviewCount || 0,
-            hireRate: d.hireRate || 0,
-            isVerified: d.isVerified,
-            about: d.about || d.description || "",
-            skills: d.skills || d.services || [],
-            reviews: d.reviews || [],
-          });
+          setEmployer(mapEmployerFromApi(empRes.data as Record<string, unknown>));
         } else {
           setEmployer(null);
           setError(empRes.error?.message || "Employer not found.");
@@ -364,6 +430,10 @@ export default function PublicEmployerProfilePage() {
   const ratingColor = ratingTone(employer.avgRating, employer.totalReviews);
   const showWebsite = isValidWebsite(employer.website || "");
   const onBanner = !!employer.bannerUrl;
+  const socialPlatforms = SOCIAL_PLATFORMS.filter((s) => {
+    const url = employer.socialLinks[s.key];
+    return typeof url === "string" && url.trim().length > 0;
+  });
   const titleCls = onBanner ? "text-white" : "text-gray-900";
   const subCls = onBanner ? "text-white/85" : "text-gray-500";
   const metaCls = onBanner ? "text-white/75" : "text-gray-500";
@@ -434,6 +504,28 @@ export default function PublicEmployerProfilePage() {
                 )}
               </div>
               {employer.tagline && <p className={`text-sm mt-0.5 ${subCls}`}>{employer.tagline}</p>}
+              <div className={`flex flex-wrap items-center gap-2 mt-3 text-xs ${metaCls}`}>
+                {[employer.category, employer.subCategory].filter(Boolean).length > 0 && (
+                  <span className={`px-2.5 py-1 rounded-full ${onBanner ? "bg-white/15 text-white" : "bg-gray-100 text-gray-600"}`}>
+                    {[employer.category, employer.subCategory].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+                {employer.companyType && (
+                  <span className={`px-2.5 py-1 rounded-full ${onBanner ? "bg-white/15 text-white" : "bg-indigo-50 text-indigo-700"}`}>
+                    {employer.companyType}
+                  </span>
+                )}
+                {employer.companySize && (
+                  <span className={`px-2.5 py-1 rounded-full ${onBanner ? "bg-white/15 text-white" : "bg-gray-100 text-gray-600"}`}>
+                    {employer.companySize} employees
+                  </span>
+                )}
+                {employer.founded && (
+                  <span className={`px-2.5 py-1 rounded-full ${onBanner ? "bg-white/15 text-white" : "bg-gray-100 text-gray-600"}`}>
+                    Founded {employer.founded}
+                  </span>
+                )}
+              </div>
               <div className={`flex flex-wrap items-center gap-3 mt-3 text-xs ${metaCls}`}>
                 {employer.location && (
                   <span className="flex items-center gap-1">
@@ -483,12 +575,16 @@ export default function PublicEmployerProfilePage() {
                       <dd className="font-medium text-gray-800 text-right">{employer.industry}</dd>
                     </div>
                   )}
-                  {(employer.category || employer.subCategory) && (
+                  {employer.category && (
                     <div className="flex justify-between gap-3">
-                      <dt className="text-gray-500 shrink-0">Sector</dt>
-                      <dd className="font-medium text-gray-800 text-right">
-                        {[employer.category, employer.subCategory].filter(Boolean).join(" · ")}
-                      </dd>
+                      <dt className="text-gray-500 shrink-0">Category</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.category}</dd>
+                    </div>
+                  )}
+                  {employer.subCategory && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Sub-category</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.subCategory}</dd>
                     </div>
                   )}
                   {employer.companyType && (
@@ -501,6 +597,26 @@ export default function PublicEmployerProfilePage() {
                     <div className="flex justify-between gap-3">
                       <dt className="text-gray-500 shrink-0">Size</dt>
                       <dd className="font-medium text-gray-800 text-right">{employer.companySize}</dd>
+                    </div>
+                  )}
+                  {employer.founded && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Founded</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.founded}</dd>
+                    </div>
+                  )}
+                  {employer.followers > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Followers</dt>
+                      <dd className="font-medium text-gray-800 text-right">{employer.followers.toLocaleString()}</dd>
+                    </div>
+                  )}
+                  {showWebsite && employer.website && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500 shrink-0">Website</dt>
+                      <dd className="font-medium text-gray-800 text-right truncate">
+                        {employer.website.replace(/^https?:\/\//, "")}
+                      </dd>
                     </div>
                   )}
                   {employer.location && (
@@ -556,18 +672,156 @@ export default function PublicEmployerProfilePage() {
 
         <div className="space-y-6">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <h2 className="font-bold text-gray-900 mb-3">About</h2>
+            <h2 className="font-bold text-gray-900 mb-4">Company Profile Details</h2>
+            <div className="grid sm:grid-cols-2 gap-x-8">
+              <DetailRow label="Company Name" value={employer.name} />
+              <DetailRow label="Industry" value={employer.industry} />
+              <DetailRow label="Category" value={employer.category} />
+              <DetailRow label="Sub-category" value={employer.subCategory} />
+              <DetailRow label="Company Type" value={employer.companyType} />
+              <DetailRow label="Company Size" value={employer.companySize ? `${employer.companySize} employees` : ""} />
+              <DetailRow label="Founded" value={employer.founded} />
+              <DetailRow label="Head Office" value={employer.location} />
+              <DetailRow label="Website" value={showWebsite ? employer.website?.replace(/^https?:\/\//, "") : ""} />
+              <DetailRow label="Member Since" value={employer.memberSince} />
+              <DetailRow label="Followers" value={employer.followers > 0 ? employer.followers.toLocaleString() : ""} />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <h2 className="font-bold text-gray-900 mb-3">About the Company</h2>
             <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{employer.about || "No description available."}</p>
-            {employer.skills.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
-                {employer.skills.map((skill) => (
-                  <span key={skill} className="bg-green-50 text-green-700 border border-green-200 text-xs font-medium px-2.5 py-1 rounded-lg">
-                    {skill}
+          </div>
+
+          {employer.services.length > 0 && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <h2 className="font-bold text-gray-900 mb-3">Services</h2>
+              <div className="flex flex-wrap gap-2">
+                {employer.services.map((service) => (
+                  <span key={service} className="bg-gray-50 text-gray-700 border border-gray-200 text-xs font-medium px-3 py-1.5 rounded-full">
+                    {service}
                   </span>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
+
+          {socialPlatforms.length > 0 && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <h2 className="font-bold text-gray-900 mb-3">Social Media</h2>
+              <div className="flex flex-wrap gap-3">
+                {socialPlatforms.map((s) => {
+                  const url = employer.socialLinks[s.key] || "";
+                  const href = url.startsWith("http") ? url : `https://${url}`;
+                  return (
+                    <a
+                      key={s.key}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex items-center gap-2 ${s.bg} ${s.hover} text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-opacity`}
+                    >
+                      <span className="text-sm">{s.label}</span>
+                      <span>{s.name}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {employer.keyPersons.length > 0 && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-gray-100">
+                <h2 className="font-bold text-gray-900">Key Persons</h2>
+                <p className="text-xs text-gray-400 mt-0.5">Leadership & management team</p>
+              </div>
+              <div className="px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {employer.keyPersons.map((p) => (
+                  <div key={p.personId || p.name} className="flex flex-col items-center text-center gap-2 p-3 rounded-xl bg-gray-50/60">
+                    <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${avatarGradient(p.name)} flex items-center justify-center text-white font-extrabold text-base shadow`}>
+                      {personInitials(p.name)}
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-gray-800">{p.name}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{p.role}</p>
+                    </div>
+                    {p.linkedinUrl && (
+                      <a
+                        href={p.linkedinUrl.startsWith("http") ? p.linkedinUrl : `https://${p.linkedinUrl}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100 hover:bg-blue-100"
+                      >
+                        LinkedIn
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {employer.achievements.length > 0 && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-gray-100">
+                <h2 className="font-bold text-gray-900">Achievements</h2>
+                <p className="text-xs text-gray-400 mt-0.5">Awards, certifications & milestones</p>
+              </div>
+              <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {employer.achievements.map((a, i) => {
+                  const style = ACHIEVEMENT_STYLES[i % ACHIEVEMENT_STYLES.length];
+                  return (
+                    <div key={a.achievementId || `${a.title}-${i}`} className={`flex items-start gap-4 p-4 rounded-xl border bg-gradient-to-br ${style.color}`}>
+                      <div className="text-3xl shrink-0">{a.icon || style.icon}</div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-gray-800">{a.title}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">{a.org}</p>
+                        <span className={`inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${style.badge}`}>
+                          {a.year}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {employer.hiringDepartments.length > 0 && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-gray-100">
+                <h2 className="font-bold text-gray-900">Hiring by Department</h2>
+                <p className="text-xs text-gray-400 mt-0.5">Departments currently recruiting freelancers</p>
+              </div>
+              <div className="divide-y divide-gray-50">
+                {employer.hiringDepartments.map((d, i) => (
+                  <div key={d.deptId || d.dept} className="flex items-start gap-4 px-6 py-4">
+                    <span className="text-2xl shrink-0 mt-0.5">{DEPT_ICONS[i % DEPT_ICONS.length]}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                        <p className="text-sm font-bold text-gray-800">{d.dept}</p>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${d.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                          {d.isActive ? "Actively Hiring" : "Paused"}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(d.roles || []).map((r) => (
+                          <span key={r} className="text-xs bg-white border border-gray-200 text-gray-600 px-2.5 py-0.5 rounded-full">
+                            {r}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-lg font-extrabold text-gray-900">{d.count ?? d.roles?.length ?? 0}</p>
+                      <p className="text-[10px] text-gray-400">open role{(d.count ?? 0) !== 1 ? "s" : ""}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
