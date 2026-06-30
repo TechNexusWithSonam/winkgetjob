@@ -242,8 +242,8 @@ export async function GET() {
         if (refreshed) {
           accessToken = refreshed.access;
           ({ res, data } = await fetchProfile(accessToken));
-          if (res.ok) {
-            const user = userFromEmployerProfile(data, userId, "employer");
+          if (res.ok) 
+            const user = userFromEmployerProfile(data, userId, role as "employer");
             const response = withProfileCookie(user);
             response.cookies.set("employer-token", refreshed.access, COOKIE_OPTS);
             if (refreshed.refresh) {
@@ -264,8 +264,7 @@ export async function GET() {
 
     if (res.ok) {
       if (isEmployer) {
-        return withProfileCookie(userFromEmployerProfile(data, userId, "employer"));
-      }
+        return withProfileCookie(userFromEmployerProfile(data, userId, role as "employer"))
       const profile = data.data ?? data;
       const company = profile.company as { logoUrl?: string | null } | undefined;
       const companyName = profile.companyName as string | undefined;
