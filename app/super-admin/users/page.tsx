@@ -46,7 +46,11 @@ const statusColor: Record<UserStatus, string> = {
 
 type FilterType = "All" | UserType;
 type FilterStatus = "All" | UserStatus;
-type ModalState = { type: "view"; user: PlatformUser } | null;
+type ModalState =
+  | { type: "view"; user: PlatformUser }
+  | { type: "delete"; user: PlatformUser }
+  | { type: "clear-all" }
+  | null;
 
 function fmtAmount(inr: number) {
   if (inr >= 100000) return `₹${(inr / 100000).toFixed(2)}L`;
@@ -99,6 +103,7 @@ export default function UsersPage() {
   const [modal, setModal] = useState<ModalState>(null);
   const [statusUpdating, setStatusUpdating] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -188,6 +193,32 @@ export default function UsersPage() {
     }
   }
 
+  async function deleteUser(user: PlatformUser) {
+    setDeleting(true);
+    try {
+      await fetch(`/api/super-admin/users/${user.id}`, { method: "DELETE" });
+      setUsers((prev) => prev.filter((u) => u.id !== user.id));
+      setTotal((prev) => Math.max(0, prev - 1));
+      setModal(null);
+      loadData();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function clearAllUsers() {
+    setDeleting(true);
+    try {
+      await fetch("/api/super-admin/users", { method: "DELETE" });
+      setUsers([]);
+      setTotal(0);
+      setModal(null);
+      loadData();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const hasFilters = filterType !== "All" || filterStatus !== "All" || debouncedSearch.length > 0;
 
   const statCards = [
@@ -209,17 +240,29 @@ export default function UsersPage() {
           <h1 className="text-2xl font-extrabold text-slate-800">All Users</h1>
           <p className="text-sm text-slate-400 mt-0.5">Manage job seekers and employers across the platform</p>
         </div>
-        <button
-          type="button"
-          onClick={exportCsv}
-          disabled={exporting}
-          className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors shadow-sm"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          {exporting ? "Exporting…" : "Export CSV"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={exporting}
+            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors shadow-sm"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            {exporting ? "Exporting…" : "Export CSV"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setModal({ type: "clear-all" })}
+            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors shadow-sm"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Clear All Data
+          </button>
+        </div>
       </div>
 
       <div>
@@ -462,7 +505,75 @@ export default function UsersPage() {
                   ))}
                 </select>
               </div>
-              <button onClick={() => setModal(null)} className="w-full mt-4 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Close</button>
+              <div className="flex gap-2 mt-4">
+                <button onClick={() => setModal(null)} className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Close</button>
+                <button
+                  onClick={() => setModal({ type: "delete", user: modal.user })}
+                  className="flex items-center gap-1.5 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Delete User
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete single user confirmation */}
+      {modal?.type === "delete" && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setModal(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
+                <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-800 mb-1">Delete User?</h3>
+              <p className="text-sm text-slate-500 mb-1">
+                <span className="font-semibold text-slate-700">{modal.user.name}</span>
+              </p>
+              <p className="text-xs text-slate-400 mb-6">This will permanently remove the user and all their data. This action cannot be undone.</p>
+              <div className="flex gap-3">
+                <button onClick={() => setModal(null)} className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancel</button>
+                <button
+                  onClick={() => deleteUser(modal.user)}
+                  disabled={deleting}
+                  className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white rounded-xl text-sm font-semibold transition-colors"
+                >
+                  {deleting ? "Deleting…" : "Yes, Delete"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clear all users confirmation */}
+      {modal?.type === "clear-all" && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setModal(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
+                <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-800 mb-1">Clear All User Data?</h3>
+              <p className="text-sm text-slate-500 mb-6">This will permanently delete <span className="font-bold text-red-600">all {total} users</span> from the platform. This action cannot be undone.</p>
+              <div className="flex gap-3">
+                <button onClick={() => setModal(null)} className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancel</button>
+                <button
+                  onClick={clearAllUsers}
+                  disabled={deleting}
+                  className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white rounded-xl text-sm font-semibold transition-colors"
+                >
+                  {deleting ? "Clearing…" : "Yes, Clear All"}
+                </button>
+              </div>
             </div>
           </div>
         </div>

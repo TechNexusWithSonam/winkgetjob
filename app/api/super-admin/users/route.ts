@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { proxySA } from "@/lib/proxy";
-import { getMockUsersWithStatus, filterMockUsers } from "@/lib/mock-users";
+import { getMockUsersWithStatus, filterMockUsers, clearAllMockUsers } from "@/lib/mock-users";
 
 export async function GET(req: NextRequest) {
   const backendRes = await proxySA(req, "/api/super-admin/users");
@@ -29,4 +29,12 @@ export async function GET(req: NextRequest) {
   };
 
   return NextResponse.json({ data, stats, total, pages, page, limit });
+}
+
+export async function DELETE(req: NextRequest) {
+  const backendRes = await proxySA(req, "/api/super-admin/users", "DELETE");
+  if (backendRes.status === 200 || backendRes.status === 204) return backendRes;
+
+  clearAllMockUsers();
+  return NextResponse.json({ success: true, message: "All users cleared" });
 }

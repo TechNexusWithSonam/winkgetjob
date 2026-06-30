@@ -44,14 +44,32 @@ export const MOCK_USERS: MockUser[] = [
   { id: "u30", name: "Tarun Saxena",      email: "tarun.s@gmail.com",          type: "Job Seeker", status: "Pending",   location: "Agra, UP",        jobs_or_hires: 0,  total_earnings_inr: 0,       joined_at: "2026-06-19T00:00:00Z", last_active_at: "2026-06-19T06:00:00Z" },
 ];
 
+// Persist across Next.js hot-reloads using global scope
+const _g = global as typeof global & { _mockUserList?: MockUser[] };
+if (!_g._mockUserList) _g._mockUserList = [...MOCK_USERS];
+export const mockUserList: MockUser[] = _g._mockUserList;
+
 // In-memory status overrides — persists across requests within a server instance
 export const mockUserStatusOverrides = new Map<string, MockUser["status"]>();
 
 export function getMockUsersWithStatus() {
-  return MOCK_USERS.map((u) => ({
+  return mockUserList.map((u) => ({
     ...u,
     status: mockUserStatusOverrides.get(u.id) ?? u.status,
   }));
+}
+
+export function deleteMockUser(id: string): boolean {
+  const idx = mockUserList.findIndex((u) => u.id === id);
+  if (idx === -1) return false;
+  mockUserList.splice(idx, 1);
+  mockUserStatusOverrides.delete(id);
+  return true;
+}
+
+export function clearAllMockUsers(): void {
+  mockUserList.splice(0, mockUserList.length);
+  mockUserStatusOverrides.clear();
 }
 
 export function filterMockUsers(
