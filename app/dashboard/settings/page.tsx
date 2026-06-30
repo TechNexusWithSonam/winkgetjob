@@ -132,7 +132,6 @@ export default function SettingsPage() {
           bannerUrl: lsProfile.bannerUrl || lsGet("banner"),
         }));
         setNotificationsEnabled((lsNotifs as { enabled?: boolean }).enabled !== false);
-        setPrivacy((prev) => ({ ...prev, ...lsPriv }));
       })
       .finally(() => setLoading(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
