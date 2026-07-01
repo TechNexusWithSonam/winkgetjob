@@ -304,7 +304,7 @@ function FreelancersContent() {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, locationFilter]);
+  }, [selectedCategories, selectedRate, selectedExperience, availableOnly, sortBy, urlSearch, urlName, locationFilter]);
 
   function updateQueryParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());

@@ -431,9 +431,9 @@ export default function ProfilePage() {
           <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerChange} />
         </div>
 
-        <div className="px-6 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-10 mb-5">
-            <div className="relative">
+        <div className="px-6 pb-6 pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4 mb-5">
+            <div className="relative -mt-12 shrink-0 self-start">
               <button
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}

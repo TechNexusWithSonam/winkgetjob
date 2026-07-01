@@ -80,25 +80,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     fetch("/api/v1/auth/me", { credentials: "include", cache: "no-store" })
       .then((r) => r.ok ? r.json() : null)
-      .then((d) => {
+      .then(async (d) => {
         if (d?.user?.fullName) setUserName(d.user.fullName);
         if (d?.user?.avatarUrl) {
           setUserPhoto(d.user.avatarUrl);
           if (d.user.avatarClass) setAvatarClass(d.user.avatarClass);
-          return;
         }
-        return fetch("/api/user/settings")
-          .then((r) => r.json())
-          .then((s) => {
+        try {
+          const settingsRes = await fetch("/api/user/settings");
+          if (settingsRes.ok) {
+            const s = await settingsRes.json();
             if (s.profile?.fullName) setUserName(s.profile.fullName);
             if (s.profile?.title) setUserTitle(s.profile.title);
-            const photo = s.profile?.photoUrl || lsGetPhoto();
-            setUserPhoto(photo ? resolveMediaUrl(photo) : null);
-          })
-          .catch(() => {
+            if (!d?.user?.avatarUrl) {
+              const photo = s.profile?.photoUrl || lsGetPhoto();
+              setUserPhoto(photo ? resolveMediaUrl(photo) : null);
+            }
+          }
+        } catch {
+          if (!d?.user?.avatarUrl) {
             const photo = lsGetPhoto();
             setUserPhoto(photo ? resolveMediaUrl(photo) : null);
-          });
+          }
+        }
       })
       .catch(() => {
         const photo = lsGetPhoto();
@@ -109,20 +113,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const initials = userName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div id="work-tracking-capture-root" className="flex min-h-screen bg-gray-50 font-sans">
+    <div id="work-tracking-capture-root" className="flex h-screen overflow-hidden bg-gray-50 font-sans">
       {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white flex flex-col border-r border-gray-100 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:shadow-none shadow-xl ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 h-screen bg-white flex flex-col border-r border-gray-100 transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 lg:shrink-0 lg:z-auto shadow-xl lg:shadow-none ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="h-16 flex items-center px-5 border-b border-gray-100 shrink-0">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center shrink-0">
               <span className="text-white font-extrabold text-sm">W</span>
             </div>
-            <span className="text-lg font-extrabold text-gray-900">Wink<span className="text-green-600">GetJob</span></span>
+            <div>
+              <span className="text-base font-extrabold text-gray-900">Wink<span className="text-green-600">GetJob</span></span>
+              <span className="block text-[10px] text-gray-400 font-medium leading-none -mt-0.5 tracking-wide uppercase">Job Seeker Portal</span>
+            </div>
           </Link>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto min-h-0">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider px-3 mb-3">Main Menu</p>
           {NAVIGATION.map((item) => {
             const active = isActive(pathname, item.href, item.exact);
@@ -147,48 +154,50 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </Link>
             );
           })}
-        </nav>
 
-        <div className="px-3 pb-4 pt-3 border-t border-gray-100 shrink-0">
-          <Link href="/dashboard/profile" onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${pathname === "/dashboard/profile" ? "bg-green-50" : "hover:bg-gray-50"}`}>
-            <ProfileAvatar
-              avatarUrl={userPhoto}
-              initials={initials}
-              avatarColor={avatarClass}
-              className="w-9 h-9 rounded-full shadow-sm shrink-0"
-              textClassName="text-sm font-bold"
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
-              <p className="text-xs text-gray-400 truncate">{userTitle.split(" ").slice(0, 3).join(" ")}</p>
-            </div>
-            <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </Link>
-        </div>
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <Link href="/dashboard/profile" onClick={() => setSidebarOpen(false)}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${pathname === "/dashboard/profile" ? "bg-green-50" : "hover:bg-gray-50"}`}>
+              <ProfileAvatar
+                avatarUrl={userPhoto}
+                initials={initials}
+                avatarColor={avatarClass}
+                className="w-9 h-9 rounded-full shadow-sm shrink-0"
+                textClassName="text-sm font-bold"
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
+                <p className="text-xs text-gray-400 truncate">{userTitle.split(" ").slice(0, 3).join(" ")}</p>
+              </div>
+              <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
+          </div>
+        </nav>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shrink-0">
-          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 min-w-0 overflow-hidden">
-            <span className="shrink-0">Dashboard</span>
-            {pathname !== "/dashboard" && (
-              <>
-                <svg className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-                <span className="font-medium text-gray-800 capitalize truncate">{pathname.split("/").pop()?.replace("-", " ")}</span>
-              </>
-            )}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-4 sm:px-6 shrink-0 z-30">
+          <div className="flex items-center gap-4 min-w-0">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors shrink-0">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div className="hidden sm:flex items-center gap-1.5 text-sm text-gray-400 min-w-0 overflow-hidden">
+              <span className="text-gray-600 font-medium shrink-0">Job Seeker</span>
+              {pathname !== "/dashboard" && (
+                <>
+                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                  <span className="capitalize text-gray-800 font-semibold truncate">{pathname.split("/").pop()?.replace(/-/g, " ")}</span>
+                </>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <WorkTrackingBar variant="dashboard" />
             <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -205,19 +214,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </button>
-            <ProfileAvatar
-              avatarUrl={userPhoto}
-              initials={initials}
-              avatarColor={avatarClass}
-              className="w-8 h-8 rounded-full shadow-sm shrink-0"
-              textClassName="text-xs font-bold"
-            />
+            <Link
+              href="/dashboard/profile"
+              className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-gray-50 transition-colors min-w-0"
+              title={userName || "Your profile"}
+            >
+              <ProfileAvatar
+                avatarUrl={userPhoto}
+                initials={initials}
+                avatarColor={avatarClass}
+                className="w-9 h-9 rounded-xl shadow-sm shrink-0"
+                textClassName="text-sm font-bold"
+              />
+              <div className="hidden sm:block min-w-0 text-left max-w-[160px] lg:max-w-[220px]">
+                <p className="text-sm font-semibold text-gray-800 truncate leading-tight">
+                  {userName || "Your Profile"}
+                </p>
+                <p className="text-xs text-gray-400 truncate leading-tight">
+                  {userTitle || "Job Seeker"}
+                </p>
+              </div>
+            </Link>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">{children}</main>
+        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8">{children}</main>
 
-        <footer className="border-t border-gray-100 bg-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <footer className="border-t border-gray-100 bg-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
           <p className="text-xs text-gray-400">© 2026 WinkGetJob Technologies Pvt. Ltd.</p>
           <div className="flex items-center gap-5">
             <Link href="/privacy-policy" className="text-xs text-gray-400 hover:text-green-600 transition-colors">Privacy Policy</Link>

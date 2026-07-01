@@ -162,10 +162,10 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
 
   return (
     <EmployerShortlistProvider>
-    <div className="flex min-h-screen bg-slate-50 font-sans">
+    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans">
       {open && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setOpen(false)} />}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 flex flex-col transition-transform duration-300 lg:static lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 h-screen bg-slate-900 flex flex-col transition-transform duration-300 lg:relative lg:translate-x-0 lg:shrink-0 lg:z-auto ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="h-16 flex items-center px-5 border-b border-slate-800 shrink-0">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-green-500 flex items-center justify-center shrink-0">
@@ -178,7 +178,7 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
           </Link>
         </div>
 
-        <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
+        <nav className="flex-1 px-3 py-4 overflow-y-auto min-h-0 space-y-5">
           {NAV_GROUPS.map((group) => (
             <div key={group.heading}>
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-1.5">{group.heading}</p>
@@ -243,8 +243,8 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shrink-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 shrink-0 z-30">
           <div className="flex items-center gap-4">
             <button onClick={() => setOpen(true)} className="lg:hidden p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -297,9 +297,9 @@ export default function EmployerLayout({ children }: { children: React.ReactNode
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">{children}</main>
+        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8">{children}</main>
 
-        <footer className="border-t border-gray-100 bg-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <footer className="border-t border-gray-100 bg-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
           <p className="text-xs text-gray-400">© 2026 WinkGetJob Technologies Pvt. Ltd.</p>
           <div className="flex items-center gap-5">
             <Link href="/privacy-policy" className="text-xs text-gray-400 hover:text-slate-700 transition-colors">Privacy Policy</Link>

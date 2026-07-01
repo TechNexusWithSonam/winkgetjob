@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { normalizePhoneInput } from "@/lib/formatBudget";
 
 type Role = "seeker" | "employer";
 type Step = 1 | 2;
@@ -44,7 +45,9 @@ export default function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checkingStep1, setCheckingStep1] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; phone?: string }>({});
 
   const [seeker, setSeeker] = useState<SeekerForm>({
     fullName: "", email: "", phone: "", password: "", confirm: "", skills: "", bio: "",
@@ -56,17 +59,60 @@ export default function RegisterPage() {
 
   function handleSeekerChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = e.target;
-    setSeeker((prev) => ({ ...prev, [name]: value }));
+    const nextValue = name === "phone" ? normalizePhoneInput(value) : value;
+    setSeeker((prev) => ({ ...prev, [name]: nextValue }));
+    if (name === "email" || name === "phone") {
+      setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
   }
 
   function handleEmployerChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = e.target;
-    setEmployer((prev) => ({ ...prev, [name]: value }));
+    const nextValue = name === "phone" ? normalizePhoneInput(value) : value;
+    setEmployer((prev) => ({ ...prev, [name]: nextValue }));
+    if (name === "email" || name === "phone") {
+      setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
   }
 
-  function handleNext(e: React.SyntheticEvent<HTMLFormElement>) {
+  async function handleNext(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
-    setStep(2);
+    setFieldErrors({});
+    setError("");
+    setCheckingStep1(true);
+    try {
+      const email = role === "seeker" ? seeker.email : employer.email;
+      const phone = role === "seeker" ? seeker.phone : employer.phone;
+      const res = await fetch("/api/v1/auth/check-availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, phone }),
+      });
+      let data: {
+        success?: boolean;
+        data?: { available?: boolean; emailError?: string | null; phoneError?: string | null };
+      } | null = null;
+      try { data = await res.json(); } catch { /* non-JSON */ }
+
+      const emailError = data?.data?.emailError || undefined;
+      const phoneError = data?.data?.phoneError || undefined;
+
+      if (emailError || phoneError) {
+        setFieldErrors({ email: emailError, phone: phoneError });
+        return;
+      }
+
+      if (!data?.success || !data?.data?.available) {
+        setError("Unable to verify email and phone. Please try again.");
+        return;
+      }
+
+      setStep(2);
+    } catch {
+      setError("Network error — please check your connection and try again.");
+    } finally {
+      setCheckingStep1(false);
+    }
   }
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -220,7 +266,7 @@ export default function RegisterPage() {
                     {(["seeker", "employer"] as Role[]).map((r) => (
                       <button
                         key={r}
-                        onClick={() => setRole(r)}
+                        onClick={() => { setRole(r); setFieldErrors({}); setError(""); }}
                         className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
                           role === r
                             ? "bg-white text-green-600 shadow-sm"
@@ -242,11 +288,13 @@ export default function RegisterPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Email address <span className="text-red-500">*</span></label>
-                      <input type="email" name="email" required value={seeker.email} onChange={handleSeekerChange} placeholder="name@example.com" className={inputCls} />
+                      <input type="email" name="email" required value={seeker.email} onChange={handleSeekerChange} placeholder="name@example.com" className={`${inputCls} ${fieldErrors.email ? "border-red-300 focus:ring-red-400" : ""}`} />
+                      {fieldErrors.email && <p className="text-xs text-red-500 mt-1">{fieldErrors.email}</p>}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone number <span className="text-red-500">*</span></label>
-                      <input type="tel" name="phone" required value={seeker.phone} onChange={handleSeekerChange} placeholder="+91 00000 00000" className={inputCls} />
+                      <input type="tel" name="phone" required value={seeker.phone} onChange={handleSeekerChange} placeholder="10-digit mobile number" maxLength={10} className={`${inputCls} ${fieldErrors.phone ? "border-red-300 focus:ring-red-400" : ""}`} />
+                      {fieldErrors.phone && <p className="text-xs text-red-500 mt-1">{fieldErrors.phone}</p>}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Password <span className="text-red-500">*</span></label>
@@ -282,9 +330,18 @@ export default function RegisterPage() {
                         <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
                       )}
                     </div>
-                    <button type="submit" className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition shadow-sm shadow-green-200">
-                      Continue →
+                    {error && (
+                      <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>
+                    )}
+                    <button type="submit" disabled={checkingStep1} className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition shadow-sm shadow-green-200 disabled:opacity-60 disabled:cursor-not-allowed">
+                      {checkingStep1 ? "Checking…" : "Continue →"}
                     </button>
+                    <p className="text-center text-sm text-gray-500">
+                      Already have an account?{" "}
+                      <Link href="/login" className="text-green-600 font-semibold hover:underline">
+                        Login instead
+                      </Link>
+                    </p>
                   </form>
                 )}
 
@@ -339,11 +396,13 @@ export default function RegisterPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Work email <span className="text-red-500">*</span></label>
-                      <input type="email" name="email" required value={employer.email} onChange={handleEmployerChange} placeholder="you@company.com" className={inputCls} />
+                      <input type="email" name="email" required value={employer.email} onChange={handleEmployerChange} placeholder="you@company.com" className={`${inputCls} ${fieldErrors.email ? "border-red-300 focus:ring-red-400" : ""}`} />
+                      {fieldErrors.email && <p className="text-xs text-red-500 mt-1">{fieldErrors.email}</p>}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone number</label>
-                      <input type="tel" name="phone" value={employer.phone} onChange={handleEmployerChange} placeholder="+91 98765 43210" className={inputCls} />
+                      <input type="tel" name="phone" value={employer.phone} onChange={handleEmployerChange} placeholder="10-digit mobile number" maxLength={10} className={`${inputCls} ${fieldErrors.phone ? "border-red-300 focus:ring-red-400" : ""}`} />
+                      {fieldErrors.phone && <p className="text-xs text-red-500 mt-1">{fieldErrors.phone}</p>}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Password <span className="text-red-500">*</span></label>
@@ -379,9 +438,18 @@ export default function RegisterPage() {
                         <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
                       )}
                     </div>
-                    <button type="submit" className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition shadow-sm shadow-green-200">
-                      Continue →
+                    {error && (
+                      <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>
+                    )}
+                    <button type="submit" disabled={checkingStep1} className="w-full py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition shadow-sm shadow-green-200 disabled:opacity-60 disabled:cursor-not-allowed">
+                      {checkingStep1 ? "Checking…" : "Continue →"}
                     </button>
+                    <p className="text-center text-sm text-gray-500">
+                      Already have an account?{" "}
+                      <Link href="/login" className="text-green-600 font-semibold hover:underline">
+                        Login instead
+                      </Link>
+                    </p>
                   </form>
                 )}
 
