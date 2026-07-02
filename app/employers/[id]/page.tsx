@@ -690,7 +690,7 @@ export default function PublicEmployerProfilePage() {
 
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="font-bold text-gray-900 mb-3">About the Company</h2>
-            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{employer.about || "No description available."}</p>
+            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{employer.about || "No description available..."}</p>
           </div>
 
           {employer.services.length > 0 && (
