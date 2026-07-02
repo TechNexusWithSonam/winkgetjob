@@ -14,6 +14,11 @@ import ProfileAvatar from "../../components/ProfileAvatar";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import SeekerEmployerReviewCTA from "../../components/reviews/SeekerEmployerReviewCTA";
 import ReviewList from "../../components/reviews/ReviewList";
+import RichTextView from "../../components/RichTextView";
+
+function looksLikeHtml(value: string) {
+  return /<[a-z][\s\S]*>/i.test(value);
+}
 
 type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
@@ -763,7 +768,11 @@ export default function JobDetailPage() {
             {aboutText && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
               <h2 className="font-bold text-gray-900 text-base mb-4">Responsibilities</h2>
-              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{aboutText}</p>
+              {looksLikeHtml(aboutText) ? (
+                <RichTextView html={aboutText} />
+              ) : (
+                <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{aboutText}</p>
+              )}
             </div>
             )}
 

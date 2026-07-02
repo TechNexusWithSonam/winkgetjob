@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import { FreelancerCard } from "../components/FreelancerCarousel";
+import { getTopRatedFreelancers } from "../lib/data";
 
 const CATEGORIES = [
   { slug: "web-development", name: "Web Development", icon: "💻", count: "12,400+", color: "bg-blue-50 text-blue-600 border-blue-100", hoverBorder: "hover:border-blue-300", skills: ["React", "Next.js", "Node.js", "PHP"] },
@@ -15,13 +17,6 @@ const CATEGORIES = [
   { slug: "seo-sem", name: "SEO & SEM", icon: "🔍", count: "5,200+", color: "bg-yellow-50 text-yellow-600 border-yellow-100", hoverBorder: "hover:border-yellow-300", skills: ["Google Analytics", "SEMrush", "Ahrefs"] },
 ];
 
-const FEATURED_FREELANCERS = [
-  { id: 1, name: "Ayesha Siddiqui", role: "Senior React Developer", initials: "AS", avatarColor: "bg-gradient-to-br from-purple-400 to-purple-600", rating: 5.0, reviews: 128, rate: 2500, category: "Web Development", skills: ["React", "Next.js", "TypeScript"], available: true, location: "Mumbai" },
-  { id: 2, name: "Rahul Mehta", role: "UI/UX Designer", initials: "RM", avatarColor: "bg-gradient-to-br from-blue-400 to-blue-600", rating: 4.9, reviews: 94, rate: 1800, category: "UI/UX Design", skills: ["Figma", "Adobe XD", "Prototyping"], available: true, location: "Bangalore" },
-  { id: 3, name: "Priya Sharma", role: "Full Stack Developer", initials: "PS", avatarColor: "bg-gradient-to-br from-emerald-400 to-emerald-600", rating: 4.8, reviews: 76, rate: 2200, category: "Web Development", skills: ["Node.js", "React", "MongoDB"], available: false, location: "Delhi" },
-  { id: 4, name: "Vikram Nair", role: "Data Scientist", initials: "VN", avatarColor: "bg-gradient-to-br from-cyan-500 to-cyan-700", rating: 4.9, reviews: 61, rate: 3000, category: "Data Science", skills: ["Python", "TensorFlow", "SQL"], available: true, location: "Hyderabad" },
-];
-
 const HOW_IT_WORKS = [
   { step: "01", icon: "🔍", title: "Browse by Category", desc: "Explore thousands of verified freelancers across 50+ skill categories." },
   { step: "02", icon: "👤", title: "View Profiles", desc: "Check portfolios, ratings, reviews, and rates to find the perfect match." },
@@ -29,21 +24,10 @@ const HOW_IT_WORKS = [
   { step: "04", icon: "🔒", title: "Fund Escrow & Start", desc: "Secure your payment in escrow and kick off the project with confidence." },
 ];
 
-function StarRating({ rating }: { rating: number }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} className={`w-3.5 h-3.5 ${i <= Math.floor(rating) ? "text-yellow-400" : "text-gray-200"}`} fill="currentColor" viewBox="0 0 20 20">
-          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
 export default function HireTalentPage() {
   const [query, setQuery] = useState("");
   const router = useRouter();
+  const topRatedFreelancers = getTopRatedFreelancers(4);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -178,47 +162,15 @@ export default function HireTalentPage() {
             </Link>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {FEATURED_FREELANCERS.map((f) => (
-              <Link
-                key={f.id}
-                href={`/freelancers/${f.id}`}
-                className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 group"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className={`w-12 h-12 rounded-xl ${f.avatarColor} flex items-center justify-center text-white font-bold text-sm`}>
-                    {f.initials}
-                  </div>
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${f.available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                    {f.available ? "Available" : "Busy"}
-                  </span>
-                </div>
-
-                <h3 className="font-bold text-gray-900 text-sm group-hover:text-green-700 transition-colors">{f.name}</h3>
-                <p className="text-xs text-gray-500 mb-3">{f.role}</p>
-
-                <div className="flex items-center gap-1.5 mb-3">
-                  <StarRating rating={f.rating} />
-                  <span className="text-xs font-semibold text-gray-700">{f.rating}</span>
-                  <span className="text-xs text-gray-400">({f.reviews})</span>
-                </div>
-
-                <div className="flex flex-wrap gap-1 mb-4">
-                  {f.skills.slice(0, 2).map((s) => (
-                    <span key={s} className="text-xs bg-gray-50 text-gray-600 border border-gray-100 px-2 py-0.5 rounded-md">{s}</span>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-gray-50">
-                  <div>
-                    <span className="text-sm font-extrabold text-gray-900">₹{f.rate.toLocaleString()}</span>
-                    <span className="text-xs text-gray-400">/hr</span>
-                  </div>
-                  <span className="text-xs text-green-600 font-semibold group-hover:underline">View Profile →</span>
-                </div>
-              </Link>
-            ))}
-          </div>
+          {topRatedFreelancers.length === 0 ? (
+            <p className="text-center text-gray-400 text-sm py-10">No freelancers to display at this time.</p>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {topRatedFreelancers.map((f) => (
+                <FreelancerCard key={f.id} freelancer={f} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

@@ -4,6 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import ProfileAvatar from "@/app/components/ProfileAvatar";
+import RichTextView from "@/app/components/RichTextView";
+
+function looksLikeHtml(value: string) {
+  return /<[a-z][\s\S]*>/i.test(value);
+}
 
 interface JobApplication {
   id: string;
@@ -212,7 +217,11 @@ export default function EmployerJobDetailPage() {
           <h2 className="font-bold text-slate-900">Responsibilities & Requirements</h2>
           <div>
             <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1">Description</p>
-            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">{job.description}</p>
+            {looksLikeHtml(job.description) ? (
+              <RichTextView html={job.description} />
+            ) : (
+              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">{job.description}</p>
+            )}
           </div>
           {(job.responsibilities?.length ?? 0) > 0 && (
             <div>

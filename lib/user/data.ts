@@ -140,17 +140,6 @@ export interface UserConversation {
   messages: ChatMessage[];
 }
 
-export interface UserSettings {
-  profile: {
-    fullName: string; email: string; phone: string; title: string; bio: string;
-    skills: string; hourlyRate: string; location: string; website: string;
-    linkedin: string; github: string; availability: string; experience: string;
-    photoUrl: string; bannerUrl: string;
-  };
-  notifications: Record<string, boolean>;
-  privacy: Record<string, boolean>;
-}
-
 // ── Jobs ──────────────────────────────────────────────────────────────────────
 export const userJobs: UserJob[] = [
   { id: "1", title: "Build a React E-Commerce Dashboard", clientId: "c1", clientName: "TechVentures Pvt. Ltd.", clientInitials: "TV", clientBg: "bg-blue-100 text-blue-700", category: "Web Development", budget: "₹45,000", budgetType: "Fixed", deadline: "May 18, 2026", daysLeft: 16, progress: 65, status: "active", milestoneDone: 2, milestoneTotal: 4, tagLabel: "In Progress", canLeaveReview: false },
@@ -304,49 +293,3 @@ export const userConversations: UserConversation[] = [
   },
 ];
 
-// ── Settings ──────────────────────────────────────────────────────────────────
-export const userSettings: UserSettings = {
-  profile: {
-    fullName: "Rahul Sharma", email: "rahul.sharma@email.com", phone: "+91 98765 43210",
-    title: "Full-Stack React & Node.js Developer",
-    bio: "5+ years building scalable web apps for startups and enterprises. Passionate about clean code, great UX, and fast delivery.",
-    skills: "React, Next.js, Node.js, TypeScript, MongoDB, PostgreSQL",
-    hourlyRate: "1200", location: "Bengaluru, Karnataka",
-    website: "https://rahulsharma.dev", linkedin: "linkedin.com/in/rahulsharma",
-    github: "github.com/rahulsharma", availability: "full-time", experience: "5-7",
-    photoUrl: "", bannerUrl: "",
-  },
-  notifications: {
-    jobAlerts: true, proposalUpdates: true, payments: true, messages: true,
-    reminders: true, platform: false, marketing: false,
-  },
-  privacy: {
-    profileVisible: true, onlineStatus: true, earningsBadge: false, twoFactor: false, loginAlerts: true,
-  },
-};
-
-// ── Profile ───────────────────────────────────────────────────────────────────
-export const userProfile = {
-  id: "u1", name: "Rahul Sharma", initials: "RS", title: "Full-Stack React & Node.js Developer",
-  location: "Bengaluru, Karnataka", memberSince: "Jan 2023", responseTime: "within 2 hours",
-  rating: 4.9, totalReviews: 47, hourlyRate: "₹1,200/hr", availability: "full-time", isTopRated: true,
-  bio: "5+ years building scalable web apps for startups and enterprises. Passionate about clean code, great UX, and fast delivery.",
-  skills: ["React", "Next.js", "Node.js", "TypeScript", "Python", "MongoDB", "PostgreSQL", "AWS", "Docker", "GraphQL"],
-  stats: { jobsDone: 42, repeatClients: 28, onTimeRate: 96, avgRating: 4.9, jobSuccessRate: 95, onTimeDelivery: 96, clientSatisfaction: 98, budgetAdherence: 88 },
-  portfolio: [
-    { id: "1", title: "E-commerce Platform", description: "Full-stack MERN app with payment gateway integration and admin panel.", thumbnailUrl: null },
-    { id: "2", title: "SaaS Analytics Dashboard", description: "React + D3.js dashboard with real-time data visualization for 50k+ users.", thumbnailUrl: null },
-    { id: "3", title: "Fintech Mobile App", description: "React Native app with biometric auth, UPI payments, and portfolio tracking.", thumbnailUrl: null },
-    { id: "4", title: "AI Content Platform", description: "Next.js + Python backend with OpenAI integration for content generation.", thumbnailUrl: null },
-  ],
-  earningsSummary: { totalEarned: 124500, thisMonth: 18000, availableBalance: 12400, inEscrow: 45000 },
-  languages: ["English (Fluent)", "Hindi (Native)", "Kannada (Basic)"],
-  certifications: [
-    { name: "AWS Certified Solutions Architect", issuer: "Amazon Web Services", year: "2024" },
-    { name: "Meta React Developer Certificate", issuer: "Meta / Coursera", year: "2023" },
-    { name: "Google Professional Cloud Developer", issuer: "Google Cloud", year: "2022" },
-  ],
-  education: [
-    { degree: "B.Tech Computer Science", institution: "NITK Surathkal", year: "2020" },
-  ],
-};

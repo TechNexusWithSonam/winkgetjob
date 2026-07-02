@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
+import { initialsFromName, avatarColorForName } from "@/lib/messages/utils";
 import ProfileAvatar from "@/app/components/ProfileAvatar";
 
 // ── Interfaces ─────────────────────────────────────────────────────────────────
@@ -15,9 +16,9 @@ interface ProfileStats {
 interface PortfolioItem { id: string; title: string; description: string; thumbnailUrl: string | null; }
 
 interface Profile {
-  id: string; name: string; initials: string; title: string; location: string;
+  id: string; name: string; title: string; location: string;
   memberSince: string; responseTime: string; rating: number; totalReviews: number;
-  hourlyRate: string; availability: string; isTopRated: boolean; bio: string;
+  hourlyRate: number; availability: string; isTopRated: boolean; bio: string;
   skills: string[]; stats: ProfileStats;
   portfolio: PortfolioItem[];
   earningsSummary: { totalEarned: number; thisMonth: number; availableBalance: number; inEscrow: number; };
@@ -60,11 +61,6 @@ function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-slate-100 rounded-xl ${className}`} />;
 }
 
-function parseRate(s: string): string {
-  const m = s.match(/[\d,]+/);
-  return m ? m[0].replace(/,/g, "") : "";
-}
-
 function formatRate(n: string): string {
   const num = parseInt(n, 10);
   return isNaN(num) ? "" : `₹${num.toLocaleString("en-IN")}/hr`;
@@ -74,7 +70,8 @@ function fmt(n: number): string { return `₹${n.toLocaleString("en-IN")}`; }
 
 function availabilityLabel(a: string): string {
   if (a === "full-time") return "Available for work";
-  if (a === "limited") return "Limited Availability";
+  if (a === "part-time") return "Part-time Availability";
+  if (a === "weekends") return "Weekends Only";
   return "Not Available";
 }
 
@@ -115,13 +112,13 @@ function SuccessRing({ value, label, color }: { value: number; label: string; co
 
 // ── Edit Profile Modal ────────────────────────────────────────────────────────
 
-type Avail = "full-time" | "limited" | "not-available";
+type Avail = "full-time" | "part-time" | "weekends" | "not-available";
 
-function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onClose: () => void; onSave: (p: Profile) => void }) {
+function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onClose: () => void; onSave: (p: Partial<Profile>) => void }) {
   const [name, setName] = useState(profile.name);
   const [title, setTitle] = useState(profile.title);
   const [location, setLocation] = useState(profile.location);
-  const [rate, setRate] = useState(parseRate(profile.hourlyRate));
+  const [rate, setRate] = useState(String(profile.hourlyRate ?? ""));
   const [availability, setAvailability] = useState<Avail>((profile.availability || "full-time") as Avail);
   const [bio, setBio] = useState(profile.bio);
   const bioRef = useRef<HTMLTextAreaElement>(null);
@@ -160,7 +157,7 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
     setSaving(true);
     const updates = {
       name, title, location,
-      hourlyRate: formatRate(rate),
+      hourlyRate: Math.max(0, Number(rate) || 0),
       availability, bio, skills,
       languages: languages.split(",").map((l) => l.trim()).filter(Boolean),
     };
@@ -182,7 +179,8 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
 
   const AVAILABILITY_OPTIONS = [
     { value: "full-time" as Avail, label: "Available", color: "border-green-500 bg-green-50 text-green-700" },
-    { value: "limited" as Avail, label: "Limited Availability", color: "border-yellow-500 bg-yellow-50 text-yellow-700" },
+    { value: "part-time" as Avail, label: "Part-time", color: "border-yellow-500 bg-yellow-50 text-yellow-700" },
+    { value: "weekends" as Avail, label: "Weekends Only", color: "border-blue-500 bg-blue-50 text-blue-700" },
     { value: "not-available" as Avail, label: "Not Available", color: "border-gray-400 bg-gray-50 text-gray-600" },
   ];
 
@@ -331,19 +329,62 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [bannerUploading, setBannerUploading] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  const handleBannerChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) setBannerPreview(URL.createObjectURL(file));
     e.target.value = "";
+    if (!file) return;
+    setUploadError("");
+    const localPreview = URL.createObjectURL(file);
+    setBannerPreview(localPreview);
+    setBannerUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("banner", file);
+      const res = await fetch("/api/user/settings/banner", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.bannerUrl) {
+        setBannerPreview(resolveMediaUrl(data.bannerUrl));
+        setProfile((prev) => (prev ? { ...prev, bannerUrl: data.bannerUrl } : prev));
+      } else {
+        setUploadError(data?.error?.message || "Failed to upload cover photo.");
+      }
+    } catch {
+      setUploadError("Failed to upload cover photo.");
+    } finally {
+      setBannerUploading(false);
+    }
   }, []);
 
-  const handleAvatarChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) setAvatarPreview(URL.createObjectURL(file));
     e.target.value = "";
+    if (!file) return;
+    setUploadError("");
+    const localPreview = URL.createObjectURL(file);
+    setAvatarPreview(localPreview);
+    setAvatarUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("photo", file);
+      const res = await fetch("/api/user/settings/photo", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.avatarUrl) {
+        setAvatarPreview(resolveMediaUrl(data.avatarUrl));
+        setProfile((prev) => (prev ? { ...prev, avatarUrl: data.avatarUrl } : prev));
+      } else {
+        setUploadError(data?.error?.message || "Failed to upload profile photo.");
+      }
+    } catch {
+      setUploadError("Failed to upload profile photo.");
+    } finally {
+      setAvatarUploading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -358,7 +399,20 @@ export default function ProfilePage() {
         setProfile(prof);
         if (prof.avatarUrl) setAvatarPreview(resolveMediaUrl(prof.avatarUrl));
         if (prof.bannerUrl) setBannerPreview(resolveMediaUrl(prof.bannerUrl));
-        setReviews(rev.data ?? []);
+        setReviews(
+          (rev.data ?? []).map((r: Review & { reviewerName?: string }) => {
+            const reviewerName = r.reviewer || r.reviewerName || "Employer";
+            return {
+              ...r,
+              reviewer: reviewerName,
+              reviewerInitials: r.reviewerInitials || initialsFromName(reviewerName),
+              reviewerColor: r.reviewerColor || avatarColorForName(reviewerName),
+              date: r.date
+                ? new Date(r.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+                : "",
+            };
+          }),
+        );
         setReviewSummary(rev.summary ?? null);
         setJobs(jobsData.data ?? []);
         setProposals(propsData.data ?? []);
@@ -420,13 +474,18 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={() => bannerInputRef.current?.click()}
-            className="absolute top-3 right-3 bg-black/30 hover:bg-black/50 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5"
+            disabled={bannerUploading}
+            className="absolute top-3 right-3 bg-black/30 hover:bg-black/50 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5 disabled:opacity-60"
           >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            {bannerPreview ? "Change Cover" : "Add Cover Photo"}
+            {bannerUploading ? (
+              <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" /></svg>
+            ) : (
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            )}
+            {bannerUploading ? "Uploading…" : bannerPreview ? "Change Cover" : "Add Cover Photo"}
           </button>
           <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerChange} />
         </div>
@@ -437,6 +496,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
+                disabled={avatarUploading}
                 className="relative w-20 h-20 rounded-2xl overflow-hidden ring-4 ring-white shadow-lg group focus:outline-none"
                 title="Upload profile photo"
               >
@@ -452,18 +512,23 @@ export default function ProfilePage() {
                     textClassName="text-2xl font-extrabold"
                   />
                 )}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
+                <div className={`absolute inset-0 bg-black/40 transition-opacity flex items-center justify-center ${avatarUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+                  {avatarUploading ? (
+                    <svg className="w-6 h-6 text-white animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" /></svg>
+                  ) : (
+                    <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  )}
                 </div>
               </button>
               {/* Camera badge — click to upload */}
               <button
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
-                className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-600 hover:bg-green-700 rounded-full border-2 border-white flex items-center justify-center transition-colors"
+                disabled={avatarUploading}
+                className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-600 hover:bg-green-700 rounded-full border-2 border-white flex items-center justify-center transition-colors disabled:opacity-60"
                 title="Upload profile photo"
               >
                 <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -524,6 +589,10 @@ export default function ProfilePage() {
             </div>
           </div>
 
+          {uploadError && (
+            <p className="text-xs font-semibold text-red-500 mb-4">{uploadError}</p>
+          )}
+
           <div className="flex items-center gap-3 flex-wrap mb-5">
             <div className="flex items-center gap-2">
               <StarRating rating={Math.round(profile.rating)} size="md" />
@@ -531,7 +600,7 @@ export default function ProfilePage() {
               <span className="text-sm text-gray-400">({profile.totalReviews} reviews)</span>
             </div>
             <span className="w-px h-5 bg-gray-200" />
-            <span className="text-sm font-semibold text-green-700 bg-green-50 px-3 py-1 rounded-full">{profile.hourlyRate}</span>
+            <span className="text-sm font-semibold text-green-700 bg-green-50 px-3 py-1 rounded-full">{profile.hourlyRate ? formatRate(String(profile.hourlyRate)) : "Rate not set"}</span>
             <span className="text-sm text-gray-500">·</span>
             <span className="text-sm text-gray-500">{availabilityLabel(profile.availability)}</span>
           </div>
@@ -817,7 +886,7 @@ export default function ProfilePage() {
         <EditProfileModal
           profile={profile}
           onClose={() => setShowEdit(false)}
-          onSave={(updated) => setProfile(updated)}
+          onSave={(updated) => setProfile((prev) => (prev ? { ...prev, ...updated } : prev))}
         />
       )}
     </div>

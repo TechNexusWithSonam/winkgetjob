@@ -30,7 +30,7 @@ function StarRating({ rating }: { rating: number }) {
   )
 }
 
-function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
+export function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
   const badges = getBadges(freelancer)
   return (
     <div className="relative bg-white rounded-2xl border border-gray-100 hover:shadow-xl hover:border-green-200 hover:-translate-y-1.5 transition-all duration-300 group flex flex-col h-full cursor-pointer">
