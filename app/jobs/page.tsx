@@ -83,6 +83,10 @@ function resolveAvatarClass(color: string) {
   return AVATAR_BG[color] || "bg-gray-500";
 }
 
+function stripHtml(html: string) {
+  return html.replace(/<[^>]*>/g, "").trim();
+}
+
 function formatPostedAt(value: string) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
@@ -196,7 +200,7 @@ function JobCard({
                 )}
               </div>
             </div>
-            <p className="text-sm text-gray-500 leading-relaxed mt-2 line-clamp-2">{job.description}</p>
+            <p className="text-sm text-gray-500 leading-relaxed mt-2 line-clamp-2">{stripHtml(job.description)}</p>
             <div className="flex items-center gap-2 flex-wrap mt-3">
               {job.skills.slice(0, 4).map((skill) => (
                 <span key={skill} className="text-xs bg-gray-50 text-gray-600 border border-gray-100 px-2.5 py-1 rounded-lg font-medium">{skill}</span>

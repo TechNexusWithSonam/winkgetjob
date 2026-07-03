@@ -25,6 +25,20 @@ interface Job {
   canLeaveReview: boolean;
 }
 
+interface Conversation { id: string; jobId: string | null; }
+
+async function goToClientConversation(jobId: string, router: ReturnType<typeof useRouter>) {
+  try {
+    const res = await fetch("/api/user/messages");
+    const data = await res.json();
+    const conversations = (data.data ?? data.conversations ?? []) as Conversation[];
+    const match = conversations.find((c) => c.jobId === jobId);
+    router.push(match ? `/dashboard/messages?conversation=${match.id}` : "/dashboard/messages");
+  } catch {
+    router.push("/dashboard/messages");
+  }
+}
+
 interface Counts { active: number; completed: number; cancelled: number; }
 
 function Skeleton({ className }: { className: string }) {
@@ -144,7 +158,7 @@ export default function MyJobsPage() {
                 </div>
                 {job.status === "active" && (
                   <div className="flex items-center gap-2 mt-4 pt-4 border-t border-gray-100">
-                    <button onClick={(e) => { e.stopPropagation(); router.push("/dashboard/messages"); }} className="text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition-colors">Message Client</button>
+                    <button onClick={(e) => { e.stopPropagation(); goToClientConversation(job.id, router); }} className="text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition-colors">Message Client</button>
                     <button onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/jobs/${job.id}`); }} className="text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">Submit Work</button>
                   </div>
                 )}

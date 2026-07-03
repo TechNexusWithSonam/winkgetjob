@@ -16,8 +16,7 @@ const navLinks = [
   { href: "/hire-talent", label: "Hire Talent" },
   { href: "/about", label: "About Us" },
   { href: "/blog", label: "Blog" },
-  { href: "/contact", label: "Contact" },
-  { href: "/vendor/register", label: "Become a Partner" },
+  { href: "/contact", label: "Contact" }
 ];
 
 function ProfileDropdown({
