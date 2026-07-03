@@ -58,8 +58,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.refresh();
   }
   const [badges, setBadges] = useState<NavBadges>({ myJobs: 0, applications: 0, proposals: 0, reviews: 0, workTracking: 0, messages: 0 });
-  const [userName, setUserName] = useState("Rahul Sharma");
-  const [userTitle, setUserTitle] = useState("React Developer");
+  const [userName, setUserName] = useState("");
+  const [userTitle, setUserTitle] = useState("");
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [avatarClass, setAvatarClass] = useState("bg-gradient-to-br from-green-500 to-emerald-600");
 
