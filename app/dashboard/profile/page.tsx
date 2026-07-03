@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { initialsFromName, avatarColorForName } from "@/lib/messages/utils";
@@ -327,65 +327,7 @@ export default function ProfilePage() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [navBadges, setNavBadges] = useState<NavBadges | null>(null);
   const [loading, setLoading] = useState(true);
-  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [bannerUploading, setBannerUploading] = useState(false);
-  const [avatarUploading, setAvatarUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  const bannerInputRef = useRef<HTMLInputElement>(null);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
-
-  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setUploadError("");
-    const localPreview = URL.createObjectURL(file);
-    setBannerPreview(localPreview);
-    setBannerUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("banner", file);
-      const res = await fetch("/api/user/settings/banner", { method: "POST", body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.bannerUrl) {
-        setBannerPreview(resolveMediaUrl(data.bannerUrl));
-        setProfile((prev) => (prev ? { ...prev, bannerUrl: data.bannerUrl } : prev));
-      } else {
-        setUploadError(data?.error?.message || "Failed to upload cover photo.");
-      }
-    } catch {
-      setUploadError("Failed to upload cover photo.");
-    } finally {
-      setBannerUploading(false);
-    }
-  }, []);
-
-  const handleAvatarChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setUploadError("");
-    const localPreview = URL.createObjectURL(file);
-    setAvatarPreview(localPreview);
-    setAvatarUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("photo", file);
-      const res = await fetch("/api/user/settings/photo", { method: "POST", body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.avatarUrl) {
-        setAvatarPreview(resolveMediaUrl(data.avatarUrl));
-        setProfile((prev) => (prev ? { ...prev, avatarUrl: data.avatarUrl } : prev));
-      } else {
-        setUploadError(data?.error?.message || "Failed to upload profile photo.");
-      }
-    } catch {
-      setUploadError("Failed to upload profile photo.");
-    } finally {
-      setAvatarUploading(false);
-    }
-  }, []);
+  const [bannerError, setBannerError] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -397,8 +339,6 @@ export default function ProfilePage() {
     ])
       .then(([prof, rev, jobsData, propsData, dash]) => {
         setProfile(prof);
-        if (prof.avatarUrl) setAvatarPreview(resolveMediaUrl(prof.avatarUrl));
-        if (prof.bannerUrl) setBannerPreview(resolveMediaUrl(prof.bannerUrl));
         setReviews(
           (rev.data ?? []).map((r: Review & { reviewerName?: string }) => {
             const reviewerName = r.reviewer || r.reviewerName || "Employer";
@@ -463,80 +403,30 @@ export default function ProfilePage() {
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {/* Banner */}
         <div className="h-36 relative overflow-hidden bg-gradient-to-r from-green-600 via-emerald-500 to-teal-500">
-          {bannerPreview ? (
+          {profile.bannerUrl && !bannerError ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={bannerPreview} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
+            <img
+              src={resolveMediaUrl(profile.bannerUrl)}
+              alt="Cover"
+              className="absolute inset-0 w-full h-full object-cover"
+              onError={() => setBannerError(true)}
+            />
           ) : (
             <div className="absolute inset-0 opacity-20"
               style={{ backgroundImage: "radial-gradient(circle at 25% 50%, white 1px, transparent 1px), radial-gradient(circle at 75% 20%, white 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
           )}
-          {bannerPreview && <div className="absolute inset-0 bg-black/10" />}
-          <button
-            type="button"
-            onClick={() => bannerInputRef.current?.click()}
-            disabled={bannerUploading}
-            className="absolute top-3 right-3 bg-black/30 hover:bg-black/50 text-white text-xs font-medium px-3 py-1.5 rounded-lg backdrop-blur transition-colors flex items-center gap-1.5 disabled:opacity-60"
-          >
-            {bannerUploading ? (
-              <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" /></svg>
-            ) : (
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            )}
-            {bannerUploading ? "Uploading…" : bannerPreview ? "Change Cover" : "Add Cover Photo"}
-          </button>
-          <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerChange} />
         </div>
 
         <div className="px-6 pb-6 pt-2">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4 mb-5">
             <div className="relative -mt-12 shrink-0 self-start">
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                disabled={avatarUploading}
-                className="relative w-20 h-20 rounded-2xl overflow-hidden ring-4 ring-white shadow-lg group focus:outline-none"
-                title="Upload profile photo"
-              >
-                {avatarPreview ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarPreview} alt={profile.name} className="w-full h-full object-cover" />
-                ) : (
-                  <ProfileAvatar
-                    avatarUrl={null}
-                    initials={initials}
-                    avatarColor="bg-gradient-to-br from-green-500 to-emerald-600"
-                    className="w-full h-full rounded-2xl"
-                    textClassName="text-2xl font-extrabold"
-                  />
-                )}
-                <div className={`absolute inset-0 bg-black/40 transition-opacity flex items-center justify-center ${avatarUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-                  {avatarUploading ? (
-                    <svg className="w-6 h-6 text-white animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" /></svg>
-                  ) : (
-                    <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  )}
-                </div>
-              </button>
-              {/* Camera badge — click to upload */}
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                disabled={avatarUploading}
-                className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-600 hover:bg-green-700 rounded-full border-2 border-white flex items-center justify-center transition-colors disabled:opacity-60"
-                title="Upload profile photo"
-              >
-                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </button>
-              <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+              <ProfileAvatar
+                avatarUrl={profile.avatarUrl}
+                initials={initials}
+                avatarColor="bg-gradient-to-br from-green-500 to-emerald-600"
+                className="w-20 h-20 rounded-2xl ring-4 ring-white shadow-lg"
+                textClassName="text-2xl font-extrabold"
+              />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -588,10 +478,6 @@ export default function ProfilePage() {
               </button>
             </div>
           </div>
-
-          {uploadError && (
-            <p className="text-xs font-semibold text-red-500 mb-4">{uploadError}</p>
-          )}
 
           <div className="flex items-center gap-3 flex-wrap mb-5">
             <div className="flex items-center gap-2">
