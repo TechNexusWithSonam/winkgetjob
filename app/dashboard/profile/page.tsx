@@ -314,12 +314,93 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
   );
 }
 
+// ── Add Portfolio Modal ───────────────────────────────────────────────────────
+
+function AddPortfolioModal({ onClose, onAdd }: { onClose: () => void; onAdd: (item: PortfolioItem) => void }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [thumbnailUrl, setThumbnailUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSave() {
+    if (!title.trim()) { setError("Title is required."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/user/profile/portfolio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim(), description: description.trim(), thumbnailUrl: thumbnailUrl.trim() || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error?.message || "Failed to add project.");
+        setSaving(false);
+        return;
+      }
+      onAdd({ id: data.portfolioId, title: title.trim(), description: description.trim(), thumbnailUrl: thumbnailUrl.trim() || null });
+      onClose();
+    } catch {
+      setError("Failed to add project.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+          <div>
+            <h2 className="font-bold text-gray-900 text-base">Add Portfolio Project</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Showcase your work to potential clients</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div className="overflow-y-auto flex-1 px-6 py-5 space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Project Title</label>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. E-commerce Platform Redesign"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Description</label>
+            <textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What did you build and what impact did it have?"
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none" />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Thumbnail URL <span className="text-gray-400 font-normal">(optional)</span></label>
+            <input value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} placeholder="https://…"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+          {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
+        </div>
+
+        <div className="flex gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+          <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+            Cancel
+          </button>
+          <button onClick={handleSave} disabled={saving}
+            className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">
+            {saving ? "Adding…" : "Add Project"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<"portfolio" | "reviews">("portfolio");
   const [historyTab, setHistoryTab] = useState<"active" | "completed" | "proposals">("active");
   const [showEdit, setShowEdit] = useState(false);
+  const [showAddPortfolio, setShowAddPortfolio] = useState(false);
+  const [removingPortfolioId, setRemovingPortfolioId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
@@ -356,6 +437,17 @@ export default function ProfilePage() {
     } else {
       copyViaTextarea();
     }
+  }
+
+  async function removePortfolioItem(portfolioId: string) {
+    setRemovingPortfolioId(portfolioId);
+    try {
+      const res = await fetch(`/api/user/profile/portfolio/${portfolioId}`, { method: "DELETE" });
+      if (res.ok) {
+        setProfile((prev) => prev ? { ...prev, portfolio: prev.portfolio.filter((p) => p.id !== portfolioId) } : prev);
+      }
+    } catch {}
+    setRemovingPortfolioId(null);
   }
 
   useEffect(() => {
@@ -701,32 +793,53 @@ export default function ProfilePage() {
 
         {activeTab === "portfolio" && (
           <div className="p-5">
+            <div className="flex items-center justify-end mb-4">
+              <button onClick={() => setShowAddPortfolio(true)}
+                className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                Add Project
+              </button>
+            </div>
+            {profile.portfolio.length === 0 ? (
+              <div className="text-center py-10">
+                <p className="text-gray-400 text-sm">No portfolio projects yet.</p>
+                <p className="text-xs text-gray-400 mt-1">Add your best work to stand out to employers.</p>
+              </div>
+            ) : (
             <div className="grid sm:grid-cols-2 gap-4">
               {profile.portfolio.map((project, i) => {
                 const style = PORTFOLIO_STYLES[i % PORTFOLIO_STYLES.length];
                 return (
                   <div key={project.id} className="group border border-gray-100 rounded-2xl overflow-hidden hover:shadow-md hover:border-gray-200 transition-all duration-200">
-                    <div className={`h-36 bg-gradient-to-br ${style.gradient} flex items-center justify-center relative overflow-hidden`}>
-                      <div className="absolute inset-0 opacity-10"
-                        style={{ backgroundImage: "repeating-linear-gradient(45deg, white 0, white 1px, transparent 0, transparent 50%)", backgroundSize: "20px 20px" }} />
-                      <span className="text-5xl">{style.symbol}</span>
+                    <div className={`h-36 relative overflow-hidden ${project.thumbnailUrl ? "" : `bg-gradient-to-br ${style.gradient} flex items-center justify-center`}`}>
+                      {project.thumbnailUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={resolveMediaUrl(project.thumbnailUrl)} alt={project.title} className="absolute inset-0 w-full h-full object-cover" />
+                      ) : (
+                        <>
+                          <div className="absolute inset-0 opacity-10"
+                            style={{ backgroundImage: "repeating-linear-gradient(45deg, white 0, white 1px, transparent 0, transparent 50%)", backgroundSize: "20px 20px" }} />
+                          <span className="text-5xl">{style.symbol}</span>
+                        </>
+                      )}
+                      <button
+                        onClick={() => removePortfolioItem(project.id)}
+                        disabled={removingPortfolioId === project.id}
+                        title="Remove project"
+                        className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/40 hover:bg-black/60 disabled:opacity-60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
                     </div>
                     <div className="p-4">
                       <h4 className="font-semibold text-gray-900 mb-1 group-hover:text-green-700 transition-colors">{project.title}</h4>
                       <p className="text-xs text-gray-400 leading-relaxed mb-3 line-clamp-2">{project.description}</p>
-                      <div className="flex items-center justify-end">
-                        <button className="text-xs font-semibold text-green-600 hover:text-green-700">View →</button>
-                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div className="text-center mt-4">
-              <button className="text-sm font-semibold text-green-600 border border-green-200 px-5 py-2.5 rounded-xl hover:bg-green-50 transition-colors">
-                View Full Portfolio
-              </button>
-            </div>
+            )}
           </div>
         )}
 
@@ -802,6 +915,13 @@ export default function ProfilePage() {
           profile={profile}
           onClose={() => setShowEdit(false)}
           onSave={(updated) => setProfile((prev) => (prev ? { ...prev, ...updated } : prev))}
+        />
+      )}
+
+      {showAddPortfolio && (
+        <AddPortfolioModal
+          onClose={() => setShowAddPortfolio(false)}
+          onAdd={(item) => setProfile((prev) => (prev ? { ...prev, portfolio: [...prev.portfolio, item] } : prev))}
         />
       )}
     </div>

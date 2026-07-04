@@ -285,16 +285,6 @@ export function getPublicStats(): PublicStats {
   };
 }
 
-export function getFeaturedFreelancers(limit = 6): Freelancer[] {
-  return FREELANCERS.filter((f) => f.available).slice(0, limit);
-}
-
-export function getTopRatedFreelancers(limit = 6): Freelancer[] {
-  return [...FREELANCERS]
-    .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews)
-    .slice(0, limit);
-}
-
 export function getJobFilterMeta() {
   return {
     experienceCounts: Object.fromEntries(

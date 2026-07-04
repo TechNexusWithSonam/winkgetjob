@@ -9,28 +9,8 @@ import SendMessageModal from "@/app/components/SendMessageModal";
 import ProfileAvatar from "@/app/components/ProfileAvatar";
 import SaveToShortlistButton from "@/app/components/SaveToShortlistButton";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
+import { resolveAvatarColor } from "@/lib/avatarColor";
 import EmployerSeekerReviewCTA from "@/app/components/reviews/EmployerSeekerReviewCTA";
-
-const AVATAR_BG: Record<string, string> = {
-  blue: "bg-gradient-to-br from-blue-400 to-blue-600",
-  green: "bg-gradient-to-br from-green-400 to-green-600",
-  purple: "bg-gradient-to-br from-purple-400 to-purple-600",
-  orange: "bg-gradient-to-br from-orange-400 to-orange-600",
-  pink: "bg-gradient-to-br from-pink-400 to-pink-600",
-  teal: "bg-gradient-to-br from-teal-400 to-teal-600",
-  red: "bg-gradient-to-br from-red-400 to-red-600",
-  indigo: "bg-gradient-to-br from-indigo-400 to-indigo-600",
-  cyan: "bg-gradient-to-br from-cyan-400 to-cyan-600",
-  yellow: "bg-gradient-to-br from-yellow-400 to-yellow-600",
-  rose: "bg-gradient-to-br from-rose-400 to-rose-600",
-  emerald: "bg-gradient-to-br from-emerald-400 to-emerald-600",
-};
-
-function resolveAvatarColor(color: string | null | undefined): string {
-  if (!color) return "bg-gradient-to-br from-gray-400 to-gray-600";
-  if (color.startsWith("bg-") || color.startsWith("from-")) return color;
-  return AVATAR_BG[color.toLowerCase()] ?? "bg-gradient-to-br from-gray-400 to-gray-600";
-}
 
 interface Freelancer {
   id: string | number;
@@ -54,142 +34,22 @@ interface Freelancer {
   responseTime?: string;
   languages?: string[];
   education?: string;
-  portfolio?: { title: string; desc: string; tag: string; color: string }[];
+  portfolio?: { id: string; title: string; description: string; thumbnailUrl: string | null }[];
   testimonials?: { name: string; company: string; text: string; rating: number; initials: string; color: string; jobTitle?: string; date?: string }[];
 }
 
 interface SessionUser { id: string; fullName: string; role: "seeker" | "employer"; }
 
-const FREELANCERS: Freelancer[] = [
-  {
-    id: 1,
-    name: "Ayesha Siddiqui",
-    role: "Senior React Developer",
-    initials: "AS",
-    avatarColor: "bg-gradient-to-br from-purple-400 to-purple-600",
-    avatarUrl: "https://i.pravatar.cc/200?img=47",
-    coverUrl: "https://picsum.photos/seed/ayesha-wink/1200/400",
-    rating: 5.0,
-    reviews: 128,
-    rate: 2500,
-    category: "Web Development",
-    skills: ["React", "Next.js", "TypeScript", "Redux", "Tailwind CSS", "Node.js", "REST APIs", "GraphQL"],
-    available: true,
-    location: "Mumbai, India",
-    experience: "Senior",
-    bio: "I'm a senior React developer with 5+ years of experience building production-grade web applications for startups and enterprises. I specialize in Next.js, TypeScript, and performance optimization.\n\nI've worked with companies across fintech, e-commerce, and SaaS, delivering clean, maintainable code and exceptional user experiences. My philosophy: write code that future developers will thank you for.",
-    completedJobs: 87,
-    successRate: 100,
-    responseTime: "< 2 hours",
-    languages: ["English", "Hindi", "Urdu"],
-    education: "B.Tech Computer Science, IIT Bombay (2018)",
-    portfolio: [
-      { title: "E-commerce Platform Redesign", desc: "Complete frontend rebuild with Next.js 14, improved LCP by 60%", tag: "Next.js", color: "bg-blue-50 text-blue-700" },
-      { title: "SaaS Dashboard", desc: "Real-time analytics dashboard with complex data visualizations", tag: "React + D3", color: "bg-purple-50 text-purple-700" },
-      { title: "Mobile Banking App", desc: "React Native app with biometric auth, 50K+ downloads", tag: "React Native", color: "bg-green-50 text-green-700" },
-    ],
-    testimonials: [
-      { name: "Rohit Kapoor", company: "TechNova Solutions", text: "Ayesha delivered exactly what we needed — on time and above expectations. The code quality is exceptional.", rating: 5, initials: "RK", color: "bg-blue-500" },
-      { name: "Priya Menon", company: "FinEdge Pvt Ltd", text: "Best React developer I've hired. She understood our requirements immediately and suggested improvements we hadn't even thought of.", rating: 5, initials: "PM", color: "bg-purple-500" },
-    ],
-  },
-  {
-    id: 2,
-    name: "Rahul Mehta",
-    role: "UI/UX Designer",
-    initials: "RM",
-    avatarColor: "bg-gradient-to-br from-blue-400 to-blue-600",
-    avatarUrl: "https://i.pravatar.cc/200?img=12",
-    coverUrl: "https://picsum.photos/seed/rahul-wink/1200/400",
-    rating: 4.9,
-    reviews: 94,
-    rate: 1800,
-    category: "UI/UX Design",
-    skills: ["Figma", "Adobe XD", "Prototyping", "User Research", "Wireframing", "Design Systems", "Usability Testing"],
-    available: true,
-    location: "Bangalore, India",
-    experience: "Senior",
-    bio: "Product designer with 6 years of experience creating intuitive digital experiences for B2B and B2C products. I combine design thinking with data-driven insights to craft interfaces that users love.\n\nI've designed products used by millions of people across India and Southeast Asia. From early-stage startups to funded scale-ups, I help teams build products that convert.",
-    completedJobs: 63,
-    successRate: 98,
-    responseTime: "< 4 hours",
-    languages: ["English", "Hindi", "Gujarati"],
-    education: "B.Des Interaction Design, NID Ahmedabad (2019)",
-    portfolio: [
-      { title: "FinTech App Redesign", desc: "Increased user retention by 40% through UX overhaul and onboarding redesign", tag: "Figma", color: "bg-blue-50 text-blue-700" },
-      { title: "E-learning Platform", desc: "End-to-end design for an online learning platform serving 200K students", tag: "UX Research", color: "bg-indigo-50 text-indigo-700" },
-      { title: "B2B SaaS Dashboard", desc: "Complex data visualization and workflow management system design", tag: "Design System", color: "bg-purple-50 text-purple-700" },
-    ],
-    testimonials: [
-      { name: "Anjali Verma", company: "EduTech India", text: "Rahul's designs transformed our product. User engagement increased by 60% after he redesigned the onboarding flow.", rating: 5, initials: "AV", color: "bg-green-500" },
-      { name: "Suresh Iyer", company: "PayFin Corp", text: "Incredibly thoughtful designer. He asked the right questions before any pixel was placed. Highly recommend.", rating: 5, initials: "SI", color: "bg-orange-500" },
-    ],
-  },
-  {
-    id: 3,
-    name: "Priya Sharma",
-    role: "Full Stack Developer",
-    initials: "PS",
-    avatarColor: "bg-gradient-to-br from-emerald-400 to-emerald-600",
-    avatarUrl: "https://i.pravatar.cc/200?img=44",
-    coverUrl: "https://picsum.photos/seed/priya-wink/1200/400",
-    rating: 4.8,
-    reviews: 76,
-    rate: 2200,
-    category: "Web Development",
-    skills: ["Node.js", "React", "MongoDB", "AWS", "Express.js", "TypeScript", "Docker", "Redis"],
-    available: false,
-    location: "Delhi, India",
-    experience: "Senior",
-    bio: "Full-stack developer specializing in MERN stack. I love building scalable APIs and clean frontend architectures. 4 years of experience delivering robust, production-ready applications.\n\nCurrently busy with a long-term client but open for new projects starting next month.",
-    completedJobs: 52,
-    successRate: 97,
-    responseTime: "< 6 hours",
-    languages: ["English", "Hindi"],
-    education: "B.Tech IT, Delhi Technological University (2020)",
-    portfolio: [
-      { title: "Real-time Collaboration Tool", desc: "Built from scratch with WebSockets, used by 5K+ teams daily", tag: "Node.js + React", color: "bg-emerald-50 text-emerald-700" },
-      { title: "Multi-tenant SaaS Platform", desc: "Scalable architecture serving 20+ enterprise clients", tag: "MERN Stack", color: "bg-green-50 text-green-700" },
-      { title: "Logistics Management System", desc: "Order tracking and route optimization for last-mile delivery", tag: "AWS + MongoDB", color: "bg-teal-50 text-teal-700" },
-    ],
-    testimonials: [
-      { name: "Manish Bhatt", company: "LogiFlow Pvt Ltd", text: "Priya built our entire backend from scratch in 3 months. The code is clean, well-documented, and handles our load perfectly.", rating: 5, initials: "MB", color: "bg-emerald-500" },
-      { name: "Deepa Nair", company: "Collab.io", text: "She took ownership like a founding engineer. Proactive, communicative, and technically brilliant.", rating: 5, initials: "DN", color: "bg-teal-500" },
-    ],
-  },
-  {
-    id: 4,
-    name: "Vikram Nair",
-    role: "Data Scientist",
-    initials: "VN",
-    avatarColor: "bg-gradient-to-br from-cyan-500 to-cyan-700",
-    avatarUrl: "https://i.pravatar.cc/200?img=8",
-    coverUrl: "https://picsum.photos/seed/vikram-wink/1200/400",
-    rating: 4.9,
-    reviews: 61,
-    rate: 3000,
-    category: "Data Science",
-    skills: ["Python", "TensorFlow", "SQL", "Pandas", "Scikit-learn", "PyTorch", "Tableau", "Spark"],
-    available: true,
-    location: "Hyderabad, India",
-    experience: "Expert",
-    bio: "Data scientist with 8 years in ML and analytics across fintech, healthcare, and e-commerce. I help businesses turn raw data into actionable insights and production ML systems.\n\nI've built recommendation engines, fraud detection systems, and demand forecasting models that have generated measurable business impact for my clients.",
-    completedJobs: 44,
-    successRate: 99,
-    responseTime: "< 3 hours",
-    languages: ["English", "Hindi", "Malayalam"],
-    education: "M.Tech Data Science, IIT Hyderabad (2016)",
-    portfolio: [
-      { title: "Fraud Detection System", desc: "ML model with 99.2% accuracy deployed at a major Indian bank", tag: "TensorFlow", color: "bg-cyan-50 text-cyan-700" },
-      { title: "Demand Forecasting Engine", desc: "Reduced inventory waste by 32% for a leading e-commerce company", tag: "Python + Spark", color: "bg-blue-50 text-blue-700" },
-      { title: "Customer Churn Prediction", desc: "Reduced churn by 28% for a telecom company through proactive intervention", tag: "Scikit-learn", color: "bg-indigo-50 text-indigo-700" },
-    ],
-    testimonials: [
-      { name: "Kiran Rao", company: "SecureBank Ltd", text: "Vikram's fraud detection model is saving us crores every month. He delivered an enterprise-grade solution on time and within budget.", rating: 5, initials: "KR", color: "bg-cyan-600" },
-      { name: "Nidhi Sharma", company: "ShopFast India", text: "His forecasting engine transformed our supply chain. We immediately saw a 32% reduction in overstock.", rating: 5, initials: "NS", color: "bg-blue-500" },
-    ],
-  },
-];
+interface RelatedFreelancer {
+  id: string;
+  name: string;
+  role: string;
+  initials: string;
+  avatarColor: string;
+  avatarUrl: string | null;
+  rate: number;
+  available: boolean;
+}
 
 function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
   const sz = size === "md" ? "w-5 h-5" : "w-4 h-4";
@@ -240,6 +100,7 @@ export default function FreelancerProfilePage() {
   const [notFound, setNotFound] = useState(false);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [reviewVersion, setReviewVersion] = useState(0);
+  const [relatedFreelancers, setRelatedFreelancers] = useState<RelatedFreelancer[]>([]);
 
   async function reloadProfile() {
     const res = await fetch(`/api/v1/freelancers/${id}`).then((r) => r.json());
@@ -254,6 +115,12 @@ export default function FreelancerProfilePage() {
         avatarColor: resolveAvatarColor(d.avatarColor),
         avatarUrl: d.avatarUrl ? resolveMediaUrl(d.avatarUrl) : null,
         coverUrl: (d.coverUrl ?? d.bannerUrl) ? resolveMediaUrl(d.coverUrl ?? d.bannerUrl) : null,
+        portfolio: (d.portfolio || []).map((p: Record<string, unknown>) => ({
+          id: String(p.portfolioId || p.id || ""),
+          title: String(p.title || ""),
+          description: String(p.description || ""),
+          thumbnailUrl: p.thumbnailUrl ? String(p.thumbnailUrl) : null,
+        })),
         testimonials: (d.testimonials || []).map((t: Record<string, unknown>) => ({
           name: String(t.name || t.clientName || "Client"),
           company: String(t.company || ""),
@@ -275,9 +142,6 @@ export default function FreelancerProfilePage() {
       .then((d) => { if (d?.success) setSessionUser(d.user); })
       .catch(() => {});
 
-    const numericId = Number(id);
-    const local = !Number.isNaN(numericId) ? FREELANCERS.find((f) => f.id === numericId) ?? null : null;
-
     fetch(`/api/v1/freelancers/${id}`)
       .then((r) => r.json())
       .then((res) => {
@@ -292,6 +156,12 @@ export default function FreelancerProfilePage() {
             avatarColor: resolveAvatarColor(d.avatarColor),
             avatarUrl: d.avatarUrl ? resolveMediaUrl(d.avatarUrl) : null,
             coverUrl: (d.coverUrl ?? d.bannerUrl) ? resolveMediaUrl(d.coverUrl ?? d.bannerUrl) : null,
+            portfolio: (d.portfolio || []).map((p: Record<string, unknown>) => ({
+              id: String(p.portfolioId || p.id || ""),
+              title: String(p.title || ""),
+              description: String(p.description || ""),
+              thumbnailUrl: p.thumbnailUrl ? String(p.thumbnailUrl) : null,
+            })),
             testimonials: (d.testimonials || []).map((t: Record<string, unknown>) => ({
               name: String(t.name || t.clientName || "Client"),
               company: String(t.company || ""),
@@ -303,17 +173,19 @@ export default function FreelancerProfilePage() {
               date: t.date ? String(t.date) : undefined,
             })),
           });
-        } else if (local) {
-          setFreelancer(local);
         } else {
           setNotFound(true);
         }
       })
       .catch(() => {
-        if (local) setFreelancer(local);
-        else setNotFound(true);
+        setNotFound(true);
       })
       .finally(() => setLoadingProfile(false));
+
+    fetch(`/api/v1/freelancers/${id}/related`)
+      .then((r) => r.json())
+      .then((res) => { if (res.success && res.data) setRelatedFreelancers(res.data); })
+      .catch(() => {});
   }, [id]);
 
   if (loadingProfile) {
@@ -338,8 +210,6 @@ export default function FreelancerProfilePage() {
       </div>
     );
   }
-
-  const relatedFreelancers = FREELANCERS.filter((f) => f.id !== freelancer.id && f.category === freelancer.category).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans pb-24 lg:pb-0">
@@ -466,17 +336,19 @@ export default function FreelancerProfilePage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">Portfolio Highlights</h2>
               <div className="space-y-3">
-                {freelancer.portfolio.map((item, i) => (
-                  <div key={i} className="flex items-start gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100 hover:border-green-200 hover:bg-green-50/30 transition-colors">
-                    <div className="w-10 h-10 bg-white rounded-xl border border-gray-200 flex items-center justify-center text-lg shrink-0">
-                      💼
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-semibold text-gray-900 text-sm">{item.title}</h3>
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${item.color}`}>{item.tag}</span>
+                {freelancer.portfolio.map((item) => (
+                  <div key={item.id} className="flex items-start gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100 hover:border-green-200 hover:bg-green-50/30 transition-colors">
+                    {item.thumbnailUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={resolveMediaUrl(item.thumbnailUrl)} alt={item.title} className="w-10 h-10 rounded-xl object-cover shrink-0" />
+                    ) : (
+                      <div className="w-10 h-10 bg-white rounded-xl border border-gray-200 flex items-center justify-center text-lg shrink-0">
+                        💼
                       </div>
-                      <p className="text-xs text-gray-500 mt-1">{item.desc}</p>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-gray-900 text-sm">{item.title}</h3>
+                      <p className="text-xs text-gray-500 mt-1">{item.description}</p>
                     </div>
                   </div>
                 ))}

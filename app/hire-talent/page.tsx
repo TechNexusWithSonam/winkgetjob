@@ -1,10 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
-import { FreelancerCard } from "../components/FreelancerCarousel";
-import { getTopRatedFreelancers } from "../lib/data";
+import { FreelancerCard, type Freelancer } from "../components/FreelancerCarousel";
 
 const CATEGORIES = [
   { slug: "web-development", name: "Web Development", icon: "💻", count: "12,400+", color: "bg-blue-50 text-blue-600 border-blue-100", hoverBorder: "hover:border-blue-300", skills: ["React", "Next.js", "Node.js", "PHP"] },
@@ -27,7 +26,16 @@ const HOW_IT_WORKS = [
 export default function HireTalentPage() {
   const [query, setQuery] = useState("");
   const router = useRouter();
-  const topRatedFreelancers = getTopRatedFreelancers(4);
+  const [topRatedFreelancers, setTopRatedFreelancers] = useState<Freelancer[]>([]);
+  const [loadingFreelancers, setLoadingFreelancers] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/v1/freelancers?sortBy=rating&limit=4")
+      .then((r) => r.json())
+      .then((res) => { if (res.success && res.data) setTopRatedFreelancers(res.data); })
+      .catch(() => {})
+      .finally(() => setLoadingFreelancers(false));
+  }, []);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -162,7 +170,13 @@ export default function HireTalentPage() {
             </Link>
           </div>
 
-          {topRatedFreelancers.length === 0 ? (
+          {loadingFreelancers ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-64 bg-gray-100 rounded-2xl animate-pulse" />
+              ))}
+            </div>
+          ) : topRatedFreelancers.length === 0 ? (
             <p className="text-center text-gray-400 text-sm py-10">No freelancers to display at this time.</p>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">

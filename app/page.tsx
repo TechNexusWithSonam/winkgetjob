@@ -2,7 +2,7 @@ import Link from "next/link";
 import Navbar from "./components/Navbar";
 import HeroSearch from "./components/HeroSearch";
 import TopRatedFreelancers from "./components/TopRatedFreelancers";
-import { HOME_CATEGORIES, getPublicStats, getFeaturedFreelancers, getTrustedCompanies } from "./lib/data";
+import { HOME_CATEGORIES, getPublicStats, getTrustedCompanies } from "./lib/data";
 
 const features = [
   {
@@ -36,7 +36,6 @@ const steps = [
 export default async function Home() {
   const stats = getPublicStats();
   const categories = HOME_CATEGORIES;
-  const featuredFreelancers = getFeaturedFreelancers(4);
   const trustedCompanies = getTrustedCompanies();
   return (
     <div className="min-h-screen bg-white font-sans">

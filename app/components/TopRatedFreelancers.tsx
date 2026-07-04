@@ -1,6 +1,8 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { getTopRatedFreelancers } from "../lib/data";
-import FreelancerCarousel from "./FreelancerCarousel";
+import FreelancerCarousel, { type Freelancer } from "./FreelancerCarousel";
 
 export function TopRatedFreelancersSkeleton() {
   return (
@@ -60,7 +62,18 @@ export function TopRatedFreelancersSkeleton() {
 }
 
 export default function TopRatedFreelancers() {
-  const freelancers = getTopRatedFreelancers(8);
+  const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/v1/freelancers?sortBy=rating&limit=8")
+      .then((r) => r.json())
+      .then((res) => { if (res.success && res.data) setFreelancers(res.data); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <TopRatedFreelancersSkeleton />;
 
   if (freelancers.length === 0) {
     return (

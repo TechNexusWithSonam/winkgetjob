@@ -2,8 +2,27 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react'
 import Link from 'next/link'
-import type { Freelancer } from '../lib/data'
 import SaveToShortlistButton from './SaveToShortlistButton'
+import { resolveAvatarColor } from '@/lib/avatarColor'
+
+export interface Freelancer {
+  id: string | number;
+  name: string;
+  role: string;
+  initials: string;
+  avatarColor: string;
+  rating: number;
+  reviews: number;
+  rate: number;
+  category?: string;
+  skills: string[];
+  available: boolean;
+  location: string;
+  experience: string;
+  bio: string;
+  completedJobs: number;
+  successRate: number;
+}
 
 function getBadges(f: Freelancer) {
   const badges: Array<{ label: string; cls: string }> = []
@@ -70,7 +89,7 @@ export function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
 
       <div className="flex items-start gap-3 mb-4">
         <div
-          className={`w-14 h-14 rounded-2xl ${freelancer.avatarColor} flex items-center justify-center text-white font-bold text-base shrink-0 shadow-sm group-hover:scale-105 transition-transform duration-300`}
+          className={`w-14 h-14 rounded-2xl ${resolveAvatarColor(freelancer.avatarColor)} flex items-center justify-center text-white font-bold text-base shrink-0 shadow-sm group-hover:scale-105 transition-transform duration-300`}
         >
           {freelancer.initials}
         </div>
@@ -137,7 +156,7 @@ export function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
         <SaveToShortlistButton freelancerId={String(freelancer.id)} redirectPath="/freelancers" />
         <Link
           href={`/freelancers/${freelancer.id}`}
-          className="flex-1 text-center text-sm font-semibold bg-green-600 text-white px-4 py-2.5 rounded-xl hover:bg-green-700 transition-colors"
+          className="flex-1 text-center text-sm font-semibold bg-green-500 text-white px-4 py-2.5 rounded-xl hover:bg-green-600 transition-colors"
         >
           Hire Now
         </Link>
