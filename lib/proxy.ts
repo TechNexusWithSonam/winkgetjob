@@ -49,14 +49,59 @@ async function refreshUserToken(refreshToken: string): Promise<RefreshedTokens |
   }
 }
 
+async function refreshAdminConsoleToken(refreshToken: string): Promise<RefreshedTokens | null> {
+  try {
+    const res = await fetch(`${BACKEND}/api/admin/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) return null;
+    return { access: data.access_token as string };
+  } catch {
+    return null;
+  }
+}
+
+async function refreshSuperAdminToken(refreshToken: string): Promise<RefreshedTokens | null> {
+  try {
+    const res = await fetch(`${BACKEND}/api/auth/super-admin/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) return null;
+    return { access: data.access_token as string };
+  } catch {
+    return null;
+  }
+}
+
+const REFRESH_COOKIE_NAMES: Record<string, string> = {
+  "employer-token": "employer-refresh-token",
+  "user-token":     "user-refresh-token",
+  "admin-token":    "admin-refresh-token",
+  "sa-token":       "sa-refresh-token",
+};
+
+const REFRESH_FNS: Record<string, (refreshToken: string) => Promise<RefreshedTokens | null>> = {
+  "employer-token": refreshEmployerToken,
+  "user-token":     refreshUserToken,
+  "admin-token":    refreshAdminConsoleToken,
+  "sa-token":       refreshSuperAdminToken,
+};
+
 function applyTokenCookies(
   response: NextResponse,
   tokenCookie: string,
   tokens: RefreshedTokens,
 ) {
   response.cookies.set(tokenCookie, tokens.access, { ...COOKIE_OPTS, maxAge: 3600 });
-  const refreshCookie =
-    tokenCookie === "employer-token" ? "employer-refresh-token" : "user-refresh-token";
+  const refreshCookie = REFRESH_COOKIE_NAMES[tokenCookie] ?? "user-refresh-token";
   if (tokens.refresh) {
     response.cookies.set(refreshCookie, tokens.refresh, { ...COOKIE_OPTS, maxAge: 7 * 24 * 3600 });
   }
@@ -64,13 +109,11 @@ function applyTokenCookies(
 
 async function tryRefreshToken(tokenCookie: string): Promise<RefreshedTokens | null> {
   const cookieStore = await cookies();
-  const refreshCookieName =
-    tokenCookie === "employer-token" ? "employer-refresh-token" : "user-refresh-token";
+  const refreshCookieName = REFRESH_COOKIE_NAMES[tokenCookie] ?? "user-refresh-token";
   const refreshToken = cookieStore.get(refreshCookieName)?.value;
   if (!refreshToken) return null;
-  return tokenCookie === "employer-token"
-    ? refreshEmployerToken(refreshToken)
-    : refreshUserToken(refreshToken);
+  const refreshFn = REFRESH_FNS[tokenCookie] ?? refreshUserToken;
+  return refreshFn(refreshToken);
 }
 
 async function doProxy(

@@ -49,7 +49,6 @@ export default function SettingsPage() {
   });
   const [uploading, setUploading] = useState<"photo" | "banner" | null>(null);
   const [uploadError, setUploadError] = useState("");
-  const [uploadNote, setUploadNote] = useState("");
   const photoInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
@@ -59,40 +58,7 @@ export default function SettingsPage() {
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwdLoading, setPwdLoading] = useState(false);
 
-  // localStorage helpers — keys scoped to this project
-  function lsGet(type: "photo" | "banner") {
-    try { return localStorage.getItem(`wgj_${type}Url`) ?? ""; } catch { return ""; }
-  }
-  function lsSave(type: "photo" | "banner", url: string) {
-    try { localStorage.setItem(`wgj_${type}Url`, url); } catch {}
-  }
-  function lsClear(type: "photo" | "banner") {
-    try { localStorage.removeItem(`wgj_${type}Url`); } catch {}
-  }
-  function lsSaveProfile(p: typeof profile) {
-    try { localStorage.setItem("wgj_profile", JSON.stringify(p)); } catch {}
-  }
-  function lsGetProfile(): Partial<typeof profile> {
-    try { const s = localStorage.getItem("wgj_profile"); return s ? JSON.parse(s) : {}; } catch { return {}; }
-  }
-  function lsSaveNotifications(n: Record<string, boolean>) {
-    try { localStorage.setItem("wgj_notifications", JSON.stringify(n)); } catch {}
-  }
-  function lsGetNotifications(): Record<string, boolean> {
-    try { const s = localStorage.getItem("wgj_notifications"); return s ? JSON.parse(s) : {}; } catch { return {}; }
-  }
-  function lsSavePrivacy(p: Record<string, boolean>) {
-    try { localStorage.setItem("wgj_privacy", JSON.stringify(p)); } catch {}
-  }
-  function lsGetPrivacy(): Record<string, boolean> {
-    try { const s = localStorage.getItem("wgj_privacy"); return s ? JSON.parse(s) : {}; } catch { return {}; }
-  }
-
   useEffect(() => {
-    const lsProfile = lsGetProfile();
-    const lsNotifs = lsGetNotifications();
-    const lsPriv = lsGetPrivacy();
-
     fetch("/api/user/settings")
       .then((r) => r.json())
       .then((d) => {
@@ -103,20 +69,11 @@ export default function SettingsPage() {
             : (d.profile.skills || "");
           setProfile((prev) => ({
             ...prev,
-            ...lsProfile,
             ...d.profile,
             skills: skillsVal,
-            // backend URL wins; fall back to localStorage so images survive refresh
-            photoUrl:  displayImageUrl(d.profile.photoUrl || lsGet("photo")),
-            bannerUrl: displayImageUrl(d.profile.bannerUrl || lsGet("banner")),
+            photoUrl:  displayImageUrl(d.profile.photoUrl),
+            bannerUrl: displayImageUrl(d.profile.bannerUrl),
             hourlyRate: rate == null || rate === "" ? "" : String(Math.max(0, Number(rate) || 0)),
-          }));
-        } else {
-          setProfile((prev) => ({
-            ...prev,
-            ...lsProfile,
-            photoUrl:  lsProfile.photoUrl  || lsGet("photo"),
-            bannerUrl: lsProfile.bannerUrl || lsGet("banner"),
           }));
         }
         if (d.notifications) {
@@ -124,17 +81,9 @@ export default function SettingsPage() {
           setNotificationsEnabled(n.enabled !== false);
         }
       })
-      .catch(() => {
-        setProfile((prev) => ({
-          ...prev,
-          ...lsProfile,
-          photoUrl:  lsProfile.photoUrl  || lsGet("photo"),
-          bannerUrl: lsProfile.bannerUrl || lsGet("banner"),
-        }));
-        setNotificationsEnabled((lsNotifs as { enabled?: boolean }).enabled !== false);
-      })
+      .catch(() => {})
       .finally(() => setLoading(false));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -190,16 +139,14 @@ export default function SettingsPage() {
 
     setUploading(type);
     setUploadError("");
-    setUploadNote("");
+    const previousUrl = profile[`${type}Url`];
 
-    // Read as base64 so we can persist in localStorage (survives page refresh)
+    // Show an instant local preview while the upload is in flight.
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
-      lsSave(type, dataUrl);
       setProfile((prev) => ({ ...prev, [`${type}Url`]: dataUrl }));
 
-      // Attempt backend sync in the background
       const fd = new FormData();
       fd.append(type, file);
 
@@ -207,29 +154,25 @@ export default function SettingsPage() {
         .then(async (res) => {
           const data = await res.json().catch(() => ({}));
           if (res.ok) {
-            // Backend gave us a persistent CDN URL — use it and replace the base64 in storage
             const backendUrl = (
               data[`${type}Url`] || data.avatarUrl || data.bannerUrl || data.url || data.picture
             ) as string | undefined;
-            if (backendUrl) {
-              const resolved = resolveMediaUrl(backendUrl);
-              lsSave(type, resolved);
-              setProfile((prev) => ({ ...prev, [`${type}Url`]: resolved }));
-            }
+            setProfile((prev) => ({ ...prev, [`${type}Url`]: backendUrl ? resolveMediaUrl(backendUrl) : previousUrl }));
             return;
           }
+          // Upload failed — revert the preview so the UI never shows an image that wasn't actually saved.
+          setProfile((prev) => ({ ...prev, [`${type}Url`]: previousUrl }));
           const msg = ((data?.message ?? data?.error?.message ?? "") as string).toLowerCase();
           if (res.status === 401 && msg.includes("demo")) {
-            setUploadError("Demo accounts cannot save images permanently. Sign in with a real account.");
-          } else if (res.status === 401) {
-            setUploadNote("Saved locally — will sync to server once backend authentication is ready.");
-          } else if (res.status === 503) {
-            setUploadNote("Saved locally — backend is currently unavailable.");
+            setUploadError("Demo accounts cannot save images. Sign in with a real account.");
           } else {
-            setUploadNote(`Saved locally — server sync failed (${res.status}).`);
+            setUploadError(data?.error?.message || data?.message || "Upload failed. Please try again.");
           }
         })
-        .catch(() => setUploadNote("Saved locally — could not reach the server."))
+        .catch(() => {
+          setProfile((prev) => ({ ...prev, [`${type}Url`]: previousUrl }));
+          setUploadError("Could not reach the server. Please try again.");
+        })
         .finally(() => { setUploading(null); e.target.value = ""; });
     };
     reader.onerror = () => {
@@ -340,16 +283,6 @@ export default function SettingsPage() {
                       {uploadError}
                     </p>
                   )}
-                  {uploadNote && (
-                    <div className="mx-6 mt-3 flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                      <svg className="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                      <span>{uploadNote}</span>
-                      <button onClick={() => setUploadNote("")} className="ml-auto shrink-0 text-amber-500 hover:text-amber-700">
-                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                      </button>
-                    </div>
-                  )}
-
                   <div className="px-6 pb-6 space-y-6">
                   <h2 className="font-bold text-gray-900 text-lg">Public Profile</h2>
                   {/* Profile photo */}
@@ -372,7 +305,7 @@ export default function SettingsPage() {
                       </button>
                       <p className="text-xs text-gray-400 mt-0.5">JPG, PNG or WebP · Max 2MB (banner 4MB)</p>
                       {profile.photoUrl && (
-                        <button type="button" onClick={() => { lsClear("photo"); setProfile((p) => ({ ...p, photoUrl: "" })); }} className="text-xs text-red-400 hover:underline mt-0.5 block">Remove photo</button>
+                        <button type="button" onClick={() => setProfile((p) => ({ ...p, photoUrl: "" }))} className="text-xs text-red-400 hover:underline mt-0.5 block">Remove photo</button>
                       )}
                       <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, "photo")} />
                     </div>

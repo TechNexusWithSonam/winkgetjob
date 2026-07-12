@@ -63,10 +63,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [avatarClass, setAvatarClass] = useState("bg-gradient-to-br from-green-500 to-emerald-600");
 
-  function lsGetPhoto() {
-    try { return localStorage.getItem("wgj_photoUrl") ?? ""; } catch { return ""; }
-  }
-
   const setMessagesBadge = useCallback((count: number) => {
     setBadges((prev) => ({ ...prev, messages: count }));
   }, []);
@@ -86,28 +82,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           setUserPhoto(d.user.avatarUrl);
           if (d.user.avatarClass) setAvatarClass(d.user.avatarClass);
         }
-        try {
-          const settingsRes = await fetch("/api/user/settings");
-          if (settingsRes.ok) {
-            const s = await settingsRes.json();
-            if (s.profile?.fullName) setUserName(s.profile.fullName);
-            if (s.profile?.title) setUserTitle(s.profile.title);
-            if (!d?.user?.avatarUrl) {
-              const photo = s.profile?.photoUrl || lsGetPhoto();
-              setUserPhoto(photo ? resolveMediaUrl(photo) : null);
-            }
-          }
-        } catch {
+        const settingsRes = await fetch("/api/user/settings").catch(() => null);
+        if (settingsRes?.ok) {
+          const s = await settingsRes.json();
+          if (s.profile?.fullName) setUserName(s.profile.fullName);
+          if (s.profile?.title) setUserTitle(s.profile.title);
           if (!d?.user?.avatarUrl) {
-            const photo = lsGetPhoto();
-            setUserPhoto(photo ? resolveMediaUrl(photo) : null);
+            setUserPhoto(s.profile?.photoUrl ? resolveMediaUrl(s.profile.photoUrl) : null);
           }
         }
       })
-      .catch(() => {
-        const photo = lsGetPhoto();
-        setUserPhoto(photo ? resolveMediaUrl(photo) : null);
-      });
+      .catch(() => {});
   }, [pathname]);
 
   const initials = userName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();

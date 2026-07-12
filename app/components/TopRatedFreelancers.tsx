@@ -79,7 +79,7 @@ export default function TopRatedFreelancers() {
     return (
       <section className="py-12 sm:py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-gray-400 text-sm">No freelancers to display at this time.</p>
+          <p className="text-gray-600 text-sm">No freelancers to display at this time.</p>
         </div>
       </section>
     );
@@ -92,7 +92,7 @@ export default function TopRatedFreelancers() {
 
         {/* Bottom CTA */}
         <div className="text-center mt-10 sm:mt-14">
-          <p className="text-gray-400 text-sm mb-4">
+          <p className="text-gray-600 text-sm mb-4">
             Explore thousands of verified professionals across 200+ skills
           </p>
           <Link

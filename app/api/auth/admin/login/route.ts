@@ -24,11 +24,15 @@ export async function POST(req: NextRequest) {
     }
 
     const jwt = (data.access_token ?? data.token ?? "") as string;
+    const refreshToken = data.refresh_token as string | undefined;
     const admin = (data.admin ?? {}) as Record<string, unknown>;
     const role = (admin.role ?? "Admin") as string;
     const response = NextResponse.json({ success: true, ...data });
     response.cookies.set("admin-token", jwt, COOKIE_OPTS);
     response.cookies.set("admin-session", `${role}:${jwt}`, COOKIE_OPTS);
+    if (refreshToken) {
+      response.cookies.set("admin-refresh-token", refreshToken, { ...COOKIE_OPTS, maxAge: 7 * 24 * 3600 });
+    }
     return response;
   } catch {
     return NextResponse.json(

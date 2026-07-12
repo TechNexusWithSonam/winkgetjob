@@ -2,41 +2,56 @@ import Link from "next/link";
 import Navbar from "./components/Navbar";
 import HeroSearch from "./components/HeroSearch";
 import TopRatedFreelancers from "./components/TopRatedFreelancers";
-import { HOME_CATEGORIES, getPublicStats, getTrustedCompanies } from "./lib/data";
+import TrustedCompanies from "./components/TrustedCompanies";
+import BrowseCategories from "./components/BrowseCategories";
+import { getPublicStats } from "./lib/data";
 
 const features = [
   {
-    icon: "🔒",
+    image: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600&q=80",
     title: "Escrow Payment Security",
     desc: "Your payment is held safely in escrow until work is completed and approved by you.",
   },
   {
-    icon: "⚡",
+    image: "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=600&q=80",
     title: "Flexible Hiring Models",
     desc: "Hire hourly, weekly, or on fixed-price contracts — whatever fits your project best.",
   },
   {
-    icon: "📊",
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&q=80",
     title: "Real-time Progress Tracking",
     desc: "Track milestones, deliverables, and time logs from a single unified dashboard.",
   },
   {
-    icon: "⭐",
+    image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80",
     title: "Ratings & Reviews",
     desc: "Make confident decisions with verified reviews and ratings from real clients.",
   },
 ];
 
 const steps = [
-  { step: "01", title: "Post a Job", desc: "Describe your project, set your budget, and let top freelancers come to you.", icon: "📝" },
-  { step: "02", title: "Review Proposals", desc: "Get matched with verified freelancers — review profiles, portfolios, and ratings.", icon: "🔍" },
-  { step: "03", title: "Hire & Collaborate", desc: "Start working with your chosen freelancer under full payment protection.", icon: "🤝" },
+  {
+    step: "01",
+    title: "Post a Job",
+    desc: "Describe your project, set your budget, and let top freelancers come to you.",
+    image: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=600&q=80",
+  },
+  {
+    step: "02",
+    title: "Review Proposals",
+    desc: "Get matched with verified freelancers — review profiles, portfolios, and ratings.",
+    image: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=600&q=80",
+  },
+  {
+    step: "03",
+    title: "Hire & Collaborate",
+    desc: "Start working with your chosen freelancer under full payment protection.",
+    image: "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=600&q=80",
+  },
 ];
 
 export default async function Home() {
   const stats = getPublicStats();
-  const categories = HOME_CATEGORIES;
-  const trustedCompanies = getTrustedCompanies();
   return (
     <div className="min-h-screen bg-white font-sans">
       <Navbar />
@@ -58,7 +73,7 @@ export default async function Home() {
                 for your job
               </h1>
 
-              <p className="text-base sm:text-lg text-gray-500 mb-8 leading-relaxed max-w-md">
+              <p className="text-base sm:text-lg text-gray-600 mb-8 leading-relaxed max-w-md">
                 Hire hourly, weekly, or long-term professionals — fast and hassle-free.
                 Connect with top talent across 200+ skills.
               </p>
@@ -67,7 +82,7 @@ export default async function Home() {
               <HeroSearch />
 
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm text-gray-400">Popular:</span>
+                <span className="text-sm text-gray-600">Popular:</span>
                 {["React Developer", "UI Designer", "Content Writer", "SEO Expert"].map((tag) => (
                   <button
                     key={tag}
@@ -118,7 +133,7 @@ export default async function Home() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-900">Ayesha Siddiqui</p>
-                    <p className="text-xs text-gray-400">React Developer</p>
+                    <p className="text-xs text-gray-600">React Developer</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-0.5 mb-2">
@@ -127,7 +142,7 @@ export default async function Home() {
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                     </svg>
                   ))}
-                  <span className="text-xs text-gray-400 ml-1">5.0 (128)</span>
+                  <span className="text-xs text-gray-600 ml-1">5.0 (128)</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-green-600 font-bold text-sm">₹2,500/hr</span>
@@ -147,24 +162,24 @@ export default async function Home() {
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-gray-900">Job Matched!</p>
-                    <p className="text-xs text-gray-400">2 min ago</p>
+                    <p className="text-xs text-gray-600">2 min ago</p>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 mb-2">UI Designer needed for mobile app</p>
+                <p className="text-xs text-gray-600 mb-2">UI Designer needed for mobile app</p>
                 <div className="flex items-center gap-1.5">
                   <div className="flex -space-x-1.5">
                     {["bg-blue-400", "bg-green-400", "bg-purple-400"].map((c, i) => (
                       <div key={i} className={`w-5 h-5 rounded-full ${c} border-2 border-white`}></div>
                     ))}
                   </div>
-                  <span className="text-xs text-gray-400">+8 proposals</span>
+                  <span className="text-xs text-gray-600">+8 proposals</span>
                 </div>
               </div>
 
               {/* Success rate badge */}
               <div className="absolute -right-4 top-8 bg-white rounded-2xl shadow-xl p-3 border border-gray-50 text-center">
                 <p className="text-2xl font-extrabold text-gray-900 leading-none">98%</p>
-                <p className="text-xs text-gray-400 mt-0.5">Success Rate</p>
+                <p className="text-xs text-gray-600 mt-0.5">Success Rate</p>
               </div>
             </div>
           </div>
@@ -179,7 +194,7 @@ export default async function Home() {
             ].map((stat) => (
               <div key={stat.label}>
                 <p className="text-xl sm:text-2xl font-extrabold text-gray-900">{stat.value}</p>
-                <p className="text-sm text-gray-400 mt-0.5">{stat.label}</p>
+                <p className="text-sm text-gray-600 mt-0.5">{stat.label}</p>
               </div>
             ))}
           </div>
@@ -187,57 +202,10 @@ export default async function Home() {
       </section>
 
       {/* ── Trusted By ── */}
-      <section className="py-8 sm:py-10 border-y border-gray-100 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-5 sm:mb-6">
-            Trusted by leading companies
-          </p>
-          <div className="flex items-center justify-center gap-5 sm:gap-10 flex-wrap">
-            {trustedCompanies.map((company) => (
-              <span
-                key={company.id}
-                className="text-base sm:text-lg font-extrabold text-gray-300 tracking-tight hover:text-gray-500 transition-colors cursor-pointer select-none"
-              >
-                {company.name}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
+      <TrustedCompanies />
 
       {/* ── Categories ── */}
-      <section className="py-12 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-8 sm:mb-12">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-3">Browse by Category</h2>
-            <p className="text-gray-400 text-base sm:text-lg max-w-xl mx-auto">
-              Find skilled professionals across every domain — from tech to creative.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat.name}
-                href={`/freelancers?category=${cat.slug}`}
-                className="group bg-white border border-gray-100 rounded-2xl p-4 sm:p-6 hover:shadow-lg hover:border-green-200 hover:-translate-y-1 transition-all duration-200"
-              >
-                <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${cat.bg} flex items-center justify-center text-xl sm:text-2xl mb-3 sm:mb-4`}>
-                  {cat.icon}
-                </div>
-                <h3 className="font-semibold text-gray-800 text-xs sm:text-sm mb-1 group-hover:text-green-700 transition-colors">
-                  {cat.name}
-                </h3>
-                <p className="text-xs text-gray-400">{cat.count}</p>
-              </Link>
-            ))}
-          </div>
-          <div className="text-center mt-6 sm:mt-8">
-            <Link href="/hire-talent" className="text-green-600 font-semibold text-sm border border-green-200 px-6 py-3 rounded-xl hover:bg-green-50 transition-colors inline-block">
-              View All Categories →
-            </Link>
-          </div>
-        </div>
-      </section>
+      <BrowseCategories />
 
       {/* ── Top Rated Freelancers ── */}
       <TopRatedFreelancers />
@@ -247,7 +215,7 @@ export default async function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Why Choose WinkGetJob?</h2>
-            <p className="text-green-100 text-base sm:text-lg max-w-xl mx-auto">
+            <p className="text-white/90 text-base sm:text-lg max-w-xl mx-auto">
               Built for India&apos;s growing gig economy — protecting and empowering both clients and freelancers.
             </p>
           </div>
@@ -255,11 +223,13 @@ export default async function Home() {
             {features.map((feat) => (
               <div
                 key={feat.title}
-                className="bg-white/10 border border-white/20 rounded-2xl p-5 sm:p-6 hover:bg-white/20 transition-all duration-200"
+                className="bg-white/10 border border-white/20 rounded-2xl overflow-hidden hover:bg-white/20 transition-all duration-200"
               >
-                <div className="text-3xl mb-3 sm:mb-4">{feat.icon}</div>
-                <h3 className="text-white font-semibold text-sm sm:text-base mb-2">{feat.title}</h3>
-                <p className="text-green-100 text-sm leading-relaxed">{feat.desc}</p>
+                <div className="h-32 sm:h-36 w-full bg-cover bg-center" style={{ backgroundImage: `url('${feat.image}')` }} />
+                <div className="p-5 sm:p-6">
+                  <h3 className="text-white font-semibold text-sm sm:text-base mb-2">{feat.title}</h3>
+                  <p className="text-white/90 text-sm leading-relaxed">{feat.desc}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -271,23 +241,24 @@ export default async function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-3">How It Works</h2>
-            <p className="text-gray-400 text-base sm:text-lg">Get started in minutes</p>
+            <p className="text-gray-600 text-base sm:text-lg">Get started in minutes</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-10">
             {steps.map((s, idx) => (
               <div key={s.step} className="relative text-center">
                 {idx < 2 && (
-                  <div className="hidden sm:block absolute top-10 left-3/4 w-1/2 h-0.5 bg-gradient-to-r from-green-200 to-transparent z-0"></div>
+                  <div className="hidden sm:block absolute top-12 left-3/4 w-1/2 h-0.5 bg-gradient-to-r from-green-200 to-transparent z-0"></div>
                 )}
                 <div className="relative z-10">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-green-50 border-2 border-green-200 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl mb-4">
-                    {s.icon}
-                  </div>
+                  <div
+                    className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full border-2 border-green-200 bg-cover bg-center mb-4"
+                    style={{ backgroundImage: `url('${s.image}')` }}
+                  />
                   <span className="inline-block bg-green-600 text-white text-xs font-bold px-2.5 py-1 rounded-full mb-3">
                     {s.step}
                   </span>
                   <h3 className="font-bold text-base sm:text-lg text-gray-900 mb-2">{s.title}</h3>
-                  <p className="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">{s.desc}</p>
+                  <p className="text-gray-600 text-sm leading-relaxed max-w-xs mx-auto">{s.desc}</p>
                 </div>
               </div>
             ))}
@@ -305,7 +276,7 @@ export default async function Home() {
               <div className="relative z-10">
                 <div className="text-3xl sm:text-4xl mb-4">🚀</div>
                 <h3 className="text-xl sm:text-2xl font-extrabold mb-3">Start Hiring Today</h3>
-                <p className="text-green-100 mb-6 text-sm leading-relaxed max-w-xs">
+                <p className="text-white/90 mb-6 text-sm leading-relaxed max-w-xs">
                   Post your first job for free and connect with India&apos;s top freelancers in minutes.
                 </p>
                 <ul className="space-y-2 mb-6 sm:mb-8">

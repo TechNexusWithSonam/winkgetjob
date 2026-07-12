@@ -24,9 +24,13 @@ export async function POST(req: NextRequest) {
     }
 
     const jwt = (data.access_token ?? data.token ?? "") as string;
+    const refreshToken = data.refresh_token as string | undefined;
     const response = NextResponse.json({ success: true, ...data });
     response.cookies.set("sa-token", jwt, COOKIE_OPTS);
     response.cookies.set("sa-session", `SuperAdmin:${jwt}`, COOKIE_OPTS);
+    if (refreshToken) {
+      response.cookies.set("sa-refresh-token", refreshToken, { ...COOKIE_OPTS, maxAge: 7 * 24 * 3600 });
+    }
     return response;
   } catch {
     return NextResponse.json(

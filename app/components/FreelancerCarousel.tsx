@@ -99,11 +99,11 @@ export function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
               <h3 className="font-bold text-gray-900 text-base leading-tight group-hover:text-green-700 transition-colors truncate">
                 {freelancer.name}
               </h3>
-              <p className="text-sm text-gray-500 mt-0.5 truncate">{freelancer.role}</p>
+              <p className="text-sm text-gray-600 mt-0.5 truncate">{freelancer.role}</p>
             </div>
             <span
               className={`text-xs font-semibold px-2 py-1 rounded-full shrink-0 ${
-                freelancer.available ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
+                freelancer.available ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
               }`}
             >
               {freelancer.available ? 'Available' : 'Busy'}
@@ -116,9 +116,9 @@ export function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
         <div className="flex items-center gap-1.5">
           <StarRating rating={freelancer.rating} />
           <span className="text-sm font-bold text-gray-900">{freelancer.rating.toFixed(1)}</span>
-          <span className="text-xs text-gray-400">({freelancer.reviews})</span>
+          <span className="text-xs text-gray-600">({freelancer.reviews})</span>
         </div>
-        <span className="text-xs text-gray-400 flex items-center gap-1">
+        <span className="text-xs text-gray-600 flex items-center gap-1">
           <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
@@ -126,7 +126,7 @@ export function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
         </span>
       </div>
 
-      <p className="text-sm text-gray-500 line-clamp-2 leading-relaxed mb-4 flex-1">
+      <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-4 flex-1">
         {freelancer.bio}
       </p>
 
@@ -137,16 +137,16 @@ export function FreelancerCard({ freelancer }: { freelancer: Freelancer }) {
           </span>
         ))}
         {freelancer.skills.length > 3 && (
-          <span className="text-xs text-gray-400 px-2 py-1">+{freelancer.skills.length - 3}</span>
+          <span className="text-xs text-gray-600 px-2 py-1">+{freelancer.skills.length - 3}</span>
         )}
       </div>
 
       <div className="flex items-center justify-between py-3 border-t border-gray-100 mb-4">
         <div>
           <span className="text-lg font-extrabold text-gray-900">₹{freelancer.rate.toLocaleString()}</span>
-          <span className="text-sm text-gray-400">/hr</span>
+          <span className="text-sm text-gray-600">/hr</span>
         </div>
-        <div className="text-right text-xs text-gray-400">
+        <div className="text-right text-xs text-gray-600">
           <span className="font-semibold text-gray-700">{freelancer.completedJobs}</span> jobs ·{' '}
           <span className="font-semibold text-gray-700">{freelancer.successRate}%</span> success
         </div>
@@ -232,7 +232,7 @@ export default function FreelancerCarousel({ freelancers }: { freelancers: Freel
           <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">
             Hire the Best Freelancers
           </h2>
-          <p className="text-gray-400 text-base max-w-xl">
+          <p className="text-gray-600 text-base max-w-xl">
             Hand-picked professionals with 4.8+ ratings, verified reviews, and proven track records across every skill.
           </p>
         </div>

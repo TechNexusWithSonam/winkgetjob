@@ -80,7 +80,7 @@ export default function SuperAdminLogin() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="sonam@winkgetjob.com"
+                placeholder="superadmin@winkget.com"
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition"
               />
             </div>
@@ -146,10 +146,10 @@ export default function SuperAdminLogin() {
           <p className="text-[10px] text-slate-500 text-center mb-2 uppercase tracking-wider font-bold">Demo credentials</p>
           <button
             type="button"
-            onClick={() => { setEmail("sonam@winkgetjob.com"); setPassword("Admin@123"); setError(""); }}
+            onClick={() => { setEmail("superadmin@winkget.com"); setPassword("Super@123"); setError(""); }}
             className="w-full text-xs font-semibold text-slate-400 hover:text-violet-400 py-1.5 rounded-lg hover:bg-white/5 transition-colors"
           >
-            sonam@winkgetjob.com · Admin@123
+            superadmin@winkget.com · Super@123
           </button>
         </div>
 

@@ -67,20 +67,6 @@ export interface BlogPost {
   badge: string;
 }
 
-export interface HomeCategory {
-  name: string;
-  slug: string;
-  icon: string;
-  count: string;
-  bg: string;
-  text: string;
-}
-
-export interface TrustedCompany {
-  id: number;
-  name: string;
-}
-
 export interface PublicStats {
   totalFreelancers: number;
   totalProjects: number;
@@ -241,35 +227,6 @@ export const BLOG_POSTS: BlogPost[] = [
   { id: 4, category: "Product Updates", title: "Introducing Smart Matching — AI-Powered Job Recommendations", excerpt: "We've rebuilt our recommendation engine from the ground up. Here's what changed, why it matters, and how to make the most of it.", author: "Kavya Nair", authorRole: "Head of Engineering", authorEmoji: "👩‍🔬", date: "Apr 14, 2026", readTime: "4 min read", featured: false, tags: ["product", "AI", "new feature"], bg: "bg-cyan-50", accent: "text-cyan-600", badge: "bg-cyan-100 text-cyan-700" },
   { id: 5, category: "Industry Insights", title: "The State of Freelancing in India 2026 — Key Trends", excerpt: "We surveyed 5,000 freelancers and 1,200 employers. Here are the most surprising findings about how India works in 2026.", author: "Rohan Das", authorRole: "Head of Growth", authorEmoji: "👨‍📈", date: "Apr 8, 2026", readTime: "12 min read", featured: false, tags: ["industry", "trends", "report"], bg: "bg-orange-50", accent: "text-orange-600", badge: "bg-orange-100 text-orange-700" },
   { id: 6, category: "Freelancing Tips", title: "Setting Your Rate as a Freelancer — Stop Undercharging", excerpt: "Most new freelancers charge too little out of fear. Here's a data-backed framework to price your work confidently and get clients who respect it.", author: "Priya Sharma", authorRole: "CEO, WinkGetJob", authorEmoji: "👩‍💼", date: "Apr 2, 2026", readTime: "7 min read", featured: false, tags: ["pricing", "rates", "freelancing"], bg: "bg-rose-50", accent: "text-rose-600", badge: "bg-rose-100 text-rose-700" },
-];
-
-// ── Trusted companies ─────────────────────────────────────────────────────────
-
-export const TRUSTED_COMPANIES: TrustedCompany[] = [
-  { id: 1, name: "Infosys" },
-  { id: 2, name: "Wipro" },
-  { id: 3, name: "Razorpay" },
-  { id: 4, name: "PhonePe" },
-  { id: 5, name: "Zomato" },
-  { id: 6, name: "Swiggy" },
-  { id: 7, name: "Meesho" },
-];
-
-export function getTrustedCompanies(): TrustedCompany[] {
-  return TRUSTED_COMPANIES;
-}
-
-// ── Homepage categories ───────────────────────────────────────────────────────
-
-export const HOME_CATEGORIES: HomeCategory[] = [
-  { name: "Web Development", slug: "web-development", icon: "💻", count: "12,400+ freelancers", bg: "bg-blue-50", text: "text-blue-600" },
-  { name: "UI/UX Design", slug: "ui-ux-design", icon: "🎨", count: "8,200+ freelancers", bg: "bg-purple-50", text: "text-purple-600" },
-  { name: "Digital Marketing", slug: "digital-marketing", icon: "📈", count: "6,800+ freelancers", bg: "bg-orange-50", text: "text-orange-600" },
-  { name: "Content Writing", slug: "content-writing", icon: "✍️", count: "9,100+ freelancers", bg: "bg-pink-50", text: "text-pink-600" },
-  { name: "Mobile App Dev", slug: "mobile-app-dev", icon: "📱", count: "5,600+ freelancers", bg: "bg-green-50", text: "text-green-600" },
-  { name: "Data Science", slug: "data-science", icon: "📊", count: "4,300+ freelancers", bg: "bg-cyan-50", text: "text-cyan-600" },
-  { name: "Video Editing", slug: "video-editing", icon: "🎬", count: "3,700+ freelancers", bg: "bg-red-50", text: "text-red-600" },
-  { name: "SEO & SEM", slug: "seo-sem", icon: "🔍", count: "5,200+ freelancers", bg: "bg-yellow-50", text: "text-yellow-600" },
 ];
 
 // ── Server-side helpers (used by server components / API routes directly) ─────
