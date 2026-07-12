@@ -95,12 +95,18 @@ const REFRESH_FNS: Record<string, (refreshToken: string) => Promise<RefreshedTok
   "sa-token":       refreshSuperAdminToken,
 };
 
+// The access-token cookie's browser-side lifetime is intentionally longer than the JWT's
+// own ~1hr server-side expiry: maxAge only controls how long the browser keeps sending the
+// cookie. Matching it to the JWT's expiry meant the browser dropped the cookie at the same
+// instant the token expired, so the request never reached the server to trigger a refresh.
+const ACCESS_COOKIE_MAX_AGE = 7 * 24 * 3600;
+
 function applyTokenCookies(
   response: NextResponse,
   tokenCookie: string,
   tokens: RefreshedTokens,
 ) {
-  response.cookies.set(tokenCookie, tokens.access, { ...COOKIE_OPTS, maxAge: 3600 });
+  response.cookies.set(tokenCookie, tokens.access, { ...COOKIE_OPTS, maxAge: ACCESS_COOKIE_MAX_AGE });
   const refreshCookie = REFRESH_COOKIE_NAMES[tokenCookie] ?? "user-refresh-token";
   if (tokens.refresh) {
     response.cookies.set(refreshCookie, tokens.refresh, { ...COOKIE_OPTS, maxAge: 7 * 24 * 3600 });
@@ -248,7 +254,7 @@ async function doProxyPublic(
       }
     }
 
-    const res = await fetch(url.toString(), { method, headers, body });
+    const res = await fetch(url.toString(), { method, headers, body, cache: "no-store" });
     if (res.status === 204) return new NextResponse(null, { status: 204 });
     const data = await res.json().catch(() => ({}));
     return NextResponse.json(data, { status: res.status });

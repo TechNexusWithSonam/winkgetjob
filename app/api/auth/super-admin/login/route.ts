@@ -3,7 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:5000";
 const SECURE = process.env.NODE_ENV === "production";
 
-const COOKIE_OPTS = { httpOnly: true, secure: SECURE, sameSite: "lax" as const, maxAge: 3600, path: "/" };
+// maxAge is the browser-side cookie lifetime, not the JWT's own validity — kept longer than
+// the ~1hr access token so the cookie is still sent (and can be silently refreshed) after
+// the token itself expires. See lib/proxy.ts's ACCESS_COOKIE_MAX_AGE for the matching logic.
+const COOKIE_OPTS = { httpOnly: true, secure: SECURE, sameSite: "lax" as const, maxAge: 7 * 24 * 3600, path: "/" };
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as { email?: string; password?: string } | null;
@@ -29,7 +32,7 @@ export async function POST(req: NextRequest) {
     response.cookies.set("sa-token", jwt, COOKIE_OPTS);
     response.cookies.set("sa-session", `SuperAdmin:${jwt}`, COOKIE_OPTS);
     if (refreshToken) {
-      response.cookies.set("sa-refresh-token", refreshToken, { ...COOKIE_OPTS, maxAge: 7 * 24 * 3600 });
+      response.cookies.set("sa-refresh-token", refreshToken, COOKIE_OPTS);
     }
     return response;
   } catch {

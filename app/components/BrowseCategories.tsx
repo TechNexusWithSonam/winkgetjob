@@ -15,25 +15,21 @@ interface Category {
   freelancer_count: number;
 }
 
-const COLOR_MAP: Record<string, { bg: string; text: string }> = {
-  blue: { bg: "bg-blue-50", text: "text-blue-600" },
-  purple: { bg: "bg-purple-50", text: "text-purple-600" },
-  green: { bg: "bg-green-50", text: "text-green-600" },
-  orange: { bg: "bg-orange-50", text: "text-orange-600" },
-  teal: { bg: "bg-teal-50", text: "text-teal-600" },
-  pink: { bg: "bg-pink-50", text: "text-pink-600" },
-  yellow: { bg: "bg-yellow-50", text: "text-yellow-600" },
-  indigo: { bg: "bg-indigo-50", text: "text-indigo-600" },
-  cyan: { bg: "bg-cyan-50", text: "text-cyan-600" },
-  red: { bg: "bg-red-50", text: "text-red-600" },
+const FALLBACK_IMAGES: Record<string, string> = {
+  "web-development": "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=400&q=80",
+  "ui-ux-design": "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&q=80",
+  "mobile-development": "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=400&q=80",
+  "data-engineering": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&q=80",
+  "cloud-devops": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&q=80",
+  "digital-marketing": "https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&q=80",
+  "content-writing": "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400&q=80",
+  "finance-accounting": "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400&q=80",
 };
 
-function classesFor(cat: Category) {
-  const fallback = COLOR_MAP[cat.color] ?? COLOR_MAP.blue;
-  return {
-    bg: cat.bg_color || fallback.bg,
-    text: cat.text_color || fallback.text,
-  };
+const DEFAULT_FALLBACK_IMAGE = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&q=80";
+
+function imageFor(cat: Category) {
+  return cat.image_url || FALLBACK_IMAGES[cat.slug] || DEFAULT_FALLBACK_IMAGE;
 }
 
 export function BrowseCategoriesSkeleton() {
@@ -79,29 +75,24 @@ export default function BrowseCategories() {
           </p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {categories.map((cat) => {
-            const { bg } = classesFor(cat);
-            return (
-              <Link
-                key={cat.id}
-                href={`/freelancers?category=${cat.slug}`}
-                className="group bg-white border border-gray-100 rounded-2xl p-4 sm:p-6 hover:shadow-lg hover:border-green-200 hover:-translate-y-1 transition-all duration-200"
-              >
-                <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${bg} flex items-center justify-center text-xl sm:text-2xl mb-3 sm:mb-4 overflow-hidden`}>
-                  {cat.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cat.image_url} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    cat.icon
-                  )}
-                </div>
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/freelancers?category=${cat.slug}`}
+              className="group bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-lg hover:border-green-200 hover:-translate-y-1 transition-all duration-200"
+            >
+              <div className="w-full h-28 sm:h-36 overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageFor(cat)} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              </div>
+              <div className="p-4 sm:p-6">
                 <h3 className="font-semibold text-gray-800 text-xs sm:text-sm mb-1 group-hover:text-green-700 transition-colors">
                   {cat.name}
                 </h3>
                 <p className="text-xs text-gray-600">{cat.freelancer_count.toLocaleString()}+ freelancers</p>
-              </Link>
-            );
-          })}
+              </div>
+            </Link>
+          ))}
         </div>
         <div className="text-center mt-6 sm:mt-8">
           <Link href="/hire-talent" className="text-green-600 font-semibold text-sm border border-green-200 px-6 py-3 rounded-xl hover:bg-green-50 transition-colors inline-block">

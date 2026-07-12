@@ -271,7 +271,8 @@ export default async function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
             {/* For clients */}
-            <div className="bg-gradient-to-br from-green-500 to-emerald-600 rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden">
+            <div className="rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1552664730-d307ca884978?w=1000&q=80')" }}>
+              <div className="absolute inset-0 bg-gradient-to-br from-green-600/95 to-emerald-700/90"></div>
               <div className="absolute -top-10 -right-10 w-48 h-48 bg-white/10 rounded-full"></div>
               <div className="relative z-10">
                 <div className="text-3xl sm:text-4xl mb-4">🚀</div>
@@ -296,7 +297,8 @@ export default async function Home() {
             </div>
 
             {/* For freelancers */}
-            <div className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden">
+            <div className="border border-white/10 rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=1000&q=80')" }}>
+              <div className="absolute inset-0 bg-gray-900/85"></div>
               <div className="absolute -top-10 -right-10 w-48 h-48 bg-white/5 rounded-full"></div>
               <div className="relative z-10">
                 <div className="text-3xl sm:text-4xl mb-4">💼</div>

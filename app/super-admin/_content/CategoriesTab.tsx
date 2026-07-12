@@ -6,12 +6,18 @@ import { Category, Skeleton, Modal, Field, inputCls, ImageUploadField } from "./
 const defaultCatForm = { name: "", slug: "", icon: "", image_url: "", topSkills: "", featured: true, order: 0 };
 type CatForm = typeof defaultCatForm;
 
+function slugify(s: string) {
+  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
 export function CategoriesTab() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<"add" | { type: "edit"; cat: Category } | { type: "delete"; cat: Category } | null>(null);
   const [form, setForm] = useState<CatForm>(defaultCatForm);
+  const [slugTouched, setSlugTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const load = useCallback(() => {
     setLoading(true);
@@ -24,12 +30,18 @@ export function CategoriesTab() {
   useEffect(() => { load(); }, [load]);
 
   function setField<K extends keyof CatForm>(k: K, v: CatForm[K]) { setForm((f) => ({ ...f, [k]: v })); }
-  function openAdd() { setForm(defaultCatForm); setModal("add"); }
+  function setName(v: string) {
+    setForm((f) => ({ ...f, name: v, slug: slugTouched ? f.slug : slugify(v) }));
+  }
+  function setSlug(v: string) { setSlugTouched(true); setField("slug", v); }
+  function openAdd() { setForm(defaultCatForm); setSlugTouched(false); setSaveError(""); setModal("add"); }
   function openEdit(c: Category) {
     setForm({
       name: c.name, slug: c.slug, icon: c.icon, image_url: c.image_url ?? "",
       topSkills: c.topSkills.join(", "), featured: c.featured, order: c.order,
     });
+    setSlugTouched(true);
+    setSaveError("");
     setModal({ type: "edit", cat: c });
   }
   function closeModal() { setModal(null); }
@@ -37,6 +49,7 @@ export function CategoriesTab() {
   async function handleSave() {
     if (!form.name.trim() || !form.slug.trim()) return;
     setSubmitting(true);
+    setSaveError("");
     const payload = {
       name: form.name.trim(),
       slug: form.slug.trim(),
@@ -46,14 +59,24 @@ export function CategoriesTab() {
       featured: form.featured,
       order: form.order,
     };
-    if (modal === "add") {
-      await fetch("/api/super-admin/content/categories", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-      });
-    } else if (modal !== null && typeof modal === "object" && modal.type === "edit") {
-      await fetch(`/api/super-admin/content/categories/${modal.cat.id}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-      });
+    try {
+      const res = modal === "add"
+        ? await fetch("/api/super-admin/content/categories", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+          })
+        : await fetch(`/api/super-admin/content/categories/${(modal as { type: "edit"; cat: Category }).cat.id}`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+          });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        setSaveError(data.error?.message ?? data.message ?? "Failed to save category.");
+        setSubmitting(false);
+        return;
+      }
+    } catch {
+      setSaveError("Failed to save category — check your connection.");
+      setSubmitting(false);
+      return;
     }
     setSubmitting(false);
     closeModal();
@@ -136,10 +159,10 @@ export function CategoriesTab() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Name *">
-                <input className={inputCls} value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="Web Development" />
+                <input className={inputCls} value={form.name} onChange={(e) => setName(e.target.value)} placeholder="Web Development" />
               </Field>
               <Field label="Slug *">
-                <input className={inputCls} value={form.slug} onChange={(e) => setField("slug", e.target.value)} placeholder="web-development" />
+                <input className={inputCls} value={form.slug} onChange={(e) => setSlug(e.target.value)} placeholder="web-development" />
               </Field>
             </div>
             <Field label="Icon (emoji fallback)">
@@ -166,6 +189,7 @@ export function CategoriesTab() {
                 <span className="text-sm font-medium text-slate-700">Show on homepage</span>
               </label>
             </div>
+            {saveError && <p className="text-sm text-red-500">{saveError}</p>}
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={closeModal} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Cancel</button>
               <button onClick={handleSave} disabled={submitting || !form.name.trim() || !form.slug.trim()} className="px-5 py-2 text-sm font-semibold bg-violet-600 text-white rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors">
