@@ -71,3 +71,21 @@ body {
   animation: carousel-scroll var(--carousel-duration, 24s) linear infinite;
   will-change: transform;
 }
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float 5.5s ease-in-out infinite;
+  animation-delay: 1.2s;
+}

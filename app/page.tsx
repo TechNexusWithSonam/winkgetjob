@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Navbar from "./components/Navbar";
 import HeroSearch from "./components/HeroSearch";
+import HeroImageSlider from "./components/HeroImageSlider";
 import TopRatedFreelancers from "./components/TopRatedFreelancers";
 import TrustedCompanies from "./components/TrustedCompanies";
 import BrowseCategories from "./components/BrowseCategories";
@@ -57,20 +58,35 @@ export default async function Home() {
       <Navbar />
 
       {/* ── Hero ── */}
-      <section className="bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-10 pb-16 sm:pt-16 sm:pb-24 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
+      <section className="relative bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-12 pb-20 sm:pt-20 sm:pb-28 overflow-hidden">
+        {/* Decorative background */}
+        <div className="pointer-events-none absolute -top-24 -right-16 w-[28rem] h-[28rem] bg-green-200/40 rounded-full blur-3xl"></div>
+        <div className="pointer-events-none absolute -bottom-32 -left-20 w-96 h-96 bg-emerald-200/40 rounded-full blur-3xl"></div>
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{ backgroundImage: "radial-gradient(circle, #059669 1px, transparent 1px)", backgroundSize: "28px 28px" }}
+        ></div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+          <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
             {/* Left */}
             <div>
-              <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full mb-6">
+              <div className="inline-flex items-center gap-2 bg-white shadow-sm ring-1 ring-green-100 text-green-700 text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-full mb-6">
                 <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse shrink-0"></span>
                 Trusted by 50,000+ businesses across India
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 leading-tight mb-5">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.08] tracking-tight mb-6">
                 Find the right
-                <span className="text-green-600 block">freelancer</span>
-                for your job
+                <span className="relative inline-block ml-2 sm:ml-3">
+                  <span className="relative z-10 bg-gradient-to-r from-green-600 to-emerald-500 bg-clip-text text-transparent">
+                    freelancer
+                  </span>
+                  <svg className="absolute left-0 -bottom-1 w-full h-3 text-green-300" viewBox="0 0 200 12" preserveAspectRatio="none" fill="none">
+                    <path d="M2 9C40 2 160 2 198 9" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <span className="block">for your job</span>
               </h1>
 
               <p className="text-base sm:text-lg text-gray-600 mb-8 leading-relaxed max-w-md">
@@ -86,7 +102,7 @@ export default async function Home() {
                 {["React Developer", "UI Designer", "Content Writer", "SEO Expert"].map((tag) => (
                   <button
                     key={tag}
-                    className="text-xs sm:text-sm text-green-700 bg-green-50 hover:bg-green-100 px-3 py-1 rounded-full transition-colors"
+                    className="text-xs sm:text-sm text-green-700 bg-green-50 hover:bg-green-100 hover:shadow-sm hover:-translate-y-0.5 px-3 py-1 rounded-full transition-all duration-200"
                   >
                     {tag}
                   </button>
@@ -94,107 +110,92 @@ export default async function Home() {
               </div>
             </div>
 
-            {/* Right — floating cards (desktop only) */}
+            {/* Right — hero image + floating cards (desktop only) */}
             <div className="relative hidden lg:block">
-              <div className="relative w-full h-[500px] bg-gradient-to-br from-green-100 to-emerald-50 rounded-3xl overflow-hidden">
-                <div className="absolute top-8 right-8 w-24 h-24 bg-green-200 rounded-full opacity-40"></div>
-                <div className="absolute bottom-12 left-8 w-14 h-14 bg-emerald-300 rounded-full opacity-30"></div>
-                <div className="absolute top-1/2 right-1/3 w-8 h-8 bg-green-400 rounded-full opacity-20"></div>
-
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <svg viewBox="0 0 300 280" className="w-72 h-72" fill="none">
-                    <rect x="40" y="200" width="220" height="12" rx="6" fill="#d1fae5" />
-                    <rect x="80" y="150" width="140" height="8" rx="4" fill="#6ee7b7" />
-                    <rect x="90" y="80" width="120" height="75" rx="8" fill="#065f46" />
-                    <rect x="100" y="95" width="80" height="4" rx="2" fill="#34d399" />
-                    <rect x="100" y="107" width="60" height="4" rx="2" fill="#6ee7b7" opacity="0.7" />
-                    <rect x="100" y="119" width="70" height="4" rx="2" fill="#6ee7b7" opacity="0.5" />
-                    <rect x="100" y="131" width="50" height="4" rx="2" fill="#6ee7b7" opacity="0.3" />
-                    <circle cx="195" cy="97" r="5" fill="#4ade80" />
-                    <rect x="130" y="180" width="40" height="25" rx="6" fill="#059669" />
-                    <circle cx="150" cy="165" r="18" fill="#fbbf24" />
-                    <path d="M132 158 Q150 145 168 158 Q165 148 150 144 Q135 148 132 158Z" fill="#92400e" />
-                    <circle cx="144" cy="163" r="2" fill="#92400e" />
-                    <circle cx="156" cy="163" r="2" fill="#92400e" />
-                    <path d="M145 170 Q150 174 155 170" stroke="#92400e" strokeWidth="1.5" strokeLinecap="round" />
-                    <path d="M130 188 L110 195 L108 202" stroke="#059669" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M170 188 L190 195 L192 202" stroke="#059669" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-                    <ellipse cx="110" cy="204" rx="8" ry="6" fill="#fbbf24" />
-                    <ellipse cx="192" cy="204" rx="8" ry="6" fill="#fbbf24" />
-                  </svg>
-                </div>
-              </div>
+              <HeroImageSlider />
 
               {/* Freelancer profile card */}
-              <div className="absolute -left-8 top-10 bg-white rounded-2xl shadow-xl p-4 w-54 border border-gray-50">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+              <div className="animate-float absolute -left-8 top-10 bg-white rounded-2xl shadow-2xl shadow-gray-900/10 ring-1 ring-black/5 p-4 w-56 hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-300">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 ring-2 ring-white shadow-sm flex items-center justify-center text-white font-bold text-sm shrink-0">
                     AS
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">Ayesha Siddiqui</p>
-                    <p className="text-xs text-gray-600">React Developer</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 truncate">Ayesha Siddiqui</p>
+                    <p className="text-xs text-gray-500">React Developer</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-0.5 mb-2">
+                <div className="flex items-center gap-0.5 mb-3">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <svg key={i} className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                     </svg>
                   ))}
-                  <span className="text-xs text-gray-600 ml-1">5.0 (128)</span>
+                  <span className="text-xs text-gray-500 ml-1">5.0 (128)</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
                   <span className="text-green-600 font-bold text-sm">₹2,500/hr</span>
-                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
+                  <span className="inline-flex items-center gap-1 text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-medium">
+                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full shrink-0"></span>
                     Available
                   </span>
                 </div>
               </div>
 
               {/* Job matched card */}
-              <div className="absolute -right-6 bottom-16 bg-white rounded-2xl shadow-xl p-4 w-48 border border-gray-50">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0">
+              <div className="animate-float-delayed absolute -right-6 bottom-16 bg-white rounded-2xl shadow-2xl shadow-gray-900/10 ring-1 ring-black/5 p-4 w-52 hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-300">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="w-9 h-9 bg-green-100 rounded-full flex items-center justify-center shrink-0">
                     <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-semibold text-gray-900">Job Matched!</p>
-                    <p className="text-xs text-gray-600">2 min ago</p>
+                    <p className="text-xs text-gray-500">2 min ago</p>
                   </div>
                 </div>
-                <p className="text-xs text-gray-600 mb-2">UI Designer needed for mobile app</p>
-                <div className="flex items-center gap-1.5">
+                <p className="text-xs text-gray-600 mb-3 leading-relaxed">UI Designer needed for mobile app</p>
+                <div className="flex items-center gap-1.5 pt-3 border-t border-gray-100">
                   <div className="flex -space-x-1.5">
                     {["bg-blue-400", "bg-green-400", "bg-purple-400"].map((c, i) => (
-                      <div key={i} className={`w-5 h-5 rounded-full ${c} border-2 border-white`}></div>
+                      <div key={i} className={`w-5 h-5 rounded-full ${c} ring-2 ring-white`}></div>
                     ))}
                   </div>
-                  <span className="text-xs text-gray-600">+8 proposals</span>
+                  <span className="text-xs text-gray-500">+8 proposals</span>
                 </div>
               </div>
 
               {/* Success rate badge */}
-              <div className="absolute -right-4 top-8 bg-white rounded-2xl shadow-xl p-3 border border-gray-50 text-center">
-                <p className="text-2xl font-extrabold text-gray-900 leading-none">98%</p>
-                <p className="text-xs text-gray-600 mt-0.5">Success Rate</p>
+              <div className="animate-float absolute -right-4 top-8 bg-white rounded-2xl shadow-2xl shadow-gray-900/10 ring-1 ring-black/5 px-4 py-3 flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-green-50 flex items-center justify-center shrink-0">
+                  <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="text-xl font-extrabold text-gray-900 leading-none">98%</p>
+                  <p className="text-xs text-gray-500 mt-0.5 whitespace-nowrap">Success Rate</p>
+                </div>
               </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Stats row */}
-          <div className="mt-10 sm:mt-16 grid grid-cols-2 sm:flex sm:flex-wrap gap-6 sm:gap-10">
+      {/* Stats strip — full width */}
+      <section className="bg-white border-y border-gray-100 py-4 sm:py-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 sm:divide-x divide-gray-100 gap-y-4">
             {[
               { value: stats.totalFreelancers >= 1000 ? `${(stats.totalFreelancers / 1000).toFixed(1)}K+` : `${stats.totalFreelancers}+`, label: "Freelancers" },
               { value: `${stats.categoriesCount}+`, label: "Skills Listed" },
               { value: "₹0", label: "Posting Fee" },
               { value: `${stats.avgRating}★`, label: "Avg. Rating" },
             ].map((stat) => (
-              <div key={stat.label}>
-                <p className="text-xl sm:text-2xl font-extrabold text-gray-900">{stat.value}</p>
-                <p className="text-sm text-gray-600 mt-0.5">{stat.label}</p>
+              <div key={stat.label} className="text-center sm:px-4">
+                <p className="text-lg sm:text-xl font-extrabold text-gray-900">{stat.value}</p>
+                <p className="text-xs sm:text-sm text-gray-600 mt-0.5">{stat.label}</p>
               </div>
             ))}
           </div>
