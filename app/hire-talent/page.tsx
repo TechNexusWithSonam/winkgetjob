@@ -3,24 +3,24 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
-import { FreelancerCard, type Freelancer } from "../components/FreelancerCarousel";
+import FreelancerCarousel, { type Freelancer } from "../components/FreelancerCarousel";
 
 const CATEGORIES = [
-  { slug: "web-development", name: "Web Development", icon: "💻", count: "12,400+", color: "bg-blue-50 text-blue-600 border-blue-100", hoverBorder: "hover:border-blue-300", skills: ["React", "Next.js", "Node.js", "PHP"] },
-  { slug: "ui-ux-design", name: "UI/UX Design", icon: "🎨", count: "8,200+", color: "bg-purple-50 text-purple-600 border-purple-100", hoverBorder: "hover:border-purple-300", skills: ["Figma", "Adobe XD", "Webflow"] },
-  { slug: "digital-marketing", name: "Digital Marketing", icon: "📈", count: "6,800+", color: "bg-orange-50 text-orange-600 border-orange-100", hoverBorder: "hover:border-orange-300", skills: ["SEO", "Google Ads", "Meta Ads"] },
-  { slug: "content-writing", name: "Content Writing", icon: "✍️", count: "9,100+", color: "bg-pink-50 text-pink-600 border-pink-100", hoverBorder: "hover:border-pink-300", skills: ["Copywriting", "Blogging", "SEO Writing"] },
-  { slug: "mobile-app-dev", name: "Mobile App Dev", icon: "📱", count: "5,600+", color: "bg-green-50 text-green-600 border-green-100", hoverBorder: "hover:border-green-300", skills: ["React Native", "Flutter", "iOS", "Android"] },
-  { slug: "data-science", name: "Data Science", icon: "📊", count: "4,300+", color: "bg-cyan-50 text-cyan-600 border-cyan-100", hoverBorder: "hover:border-cyan-300", skills: ["Python", "ML", "TensorFlow", "SQL"] },
-  { slug: "video-editing", name: "Video Editing", icon: "🎬", count: "3,700+", color: "bg-red-50 text-red-600 border-red-100", hoverBorder: "hover:border-red-300", skills: ["Premiere Pro", "After Effects", "DaVinci"] },
-  { slug: "seo-sem", name: "SEO & SEM", icon: "🔍", count: "5,200+", color: "bg-yellow-50 text-yellow-600 border-yellow-100", hoverBorder: "hover:border-yellow-300", skills: ["Google Analytics", "SEMrush", "Ahrefs"] },
+  { slug: "web-development", name: "Web Development", count: "12,400+", image: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=400&q=80", skills: ["React", "Next.js", "Node.js", "PHP"] },
+  { slug: "ui-ux-design", name: "UI/UX Design", count: "8,200+", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&q=80", skills: ["Figma", "Adobe XD", "Webflow"] },
+  { slug: "digital-marketing", name: "Digital Marketing", count: "6,800+", image: "https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&q=80", skills: ["SEO", "Google Ads", "Meta Ads"] },
+  { slug: "content-writing", name: "Content Writing", count: "9,100+", image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400&q=80", skills: ["Copywriting", "Blogging", "SEO Writing"] },
+  { slug: "mobile-app-dev", name: "Mobile App Dev", count: "5,600+", image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=400&q=80", skills: ["React Native", "Flutter", "iOS", "Android"] },
+  { slug: "data-science", name: "Data Science", count: "4,300+", image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&q=80", skills: ["Python", "ML", "TensorFlow", "SQL"] },
+  { slug: "video-editing", name: "Video Editing", count: "3,700+", image: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=400&q=80", skills: ["Premiere Pro", "After Effects", "DaVinci"] },
+  { slug: "seo-sem", name: "SEO & SEM", count: "5,200+", image: "https://images.unsplash.com/photo-1551434678-e076c223a692?w=400&q=80", skills: ["Google Analytics", "SEMrush", "Ahrefs"] },
 ];
 
 const HOW_IT_WORKS = [
-  { step: "01", icon: "🔍", title: "Browse by Category", desc: "Explore thousands of verified freelancers across 50+ skill categories." },
-  { step: "02", icon: "👤", title: "View Profiles", desc: "Check portfolios, ratings, reviews, and rates to find the perfect match." },
-  { step: "03", icon: "💬", title: "Send Hire Request", desc: "Click 'Hire Me' to send a request — the freelancer gets notified instantly." },
-  { step: "04", icon: "🔒", title: "Fund Escrow & Start", desc: "Secure your payment in escrow and kick off the project with confidence." },
+  { step: "01", title: "Browse by Category", desc: "Explore thousands of verified freelancers across 50+ skill categories.", image: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=200&q=80" },
+  { step: "02", title: "View Profiles", desc: "Check portfolios, ratings, reviews, and rates to find the perfect match.", image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=200&q=80" },
+  { step: "03", title: "Send Hire Request", desc: "Click 'Hire Me' to send a request — the freelancer gets notified instantly.", image: "https://images.unsplash.com/photo-1587560699334-cc4ff634909a?w=200&q=80" },
+  { step: "04", title: "Fund Escrow & Start", desc: "Secure your payment in escrow and kick off the project with confidence.", image: "https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=200&q=80" },
 ];
 
 export default function HireTalentPage() {
@@ -30,7 +30,7 @@ export default function HireTalentPage() {
   const [loadingFreelancers, setLoadingFreelancers] = useState(true);
 
   useEffect(() => {
-    fetch("/api/v1/freelancers?sortBy=rating&limit=4")
+    fetch("/api/v1/freelancers?sortBy=rating&limit=8")
       .then((r) => r.json())
       .then((res) => { if (res.success && res.data) setTopRatedFreelancers(res.data); })
       .catch(() => {})
@@ -65,7 +65,7 @@ export default function HireTalentPage() {
               <span className="text-green-400">across every skill</span>
             </h1>
             <p className="text-slate-300 text-lg mb-8 leading-relaxed">
-              Browse verified freelancers by category, check portfolios and ratings, and hire directly. Payment secured through escrow until you're satisfied.
+              Browse verified freelancers by category, check portfolios and ratings, and hire directly. Payment secured through escrow until you&apos;re satisfied.
             </p>
 
             {/* Search */}
@@ -99,10 +99,10 @@ export default function HireTalentPage() {
         </div>
       </section>
 
-      {/* Stats bar */}
-      <section className="border-b border-gray-100 bg-gray-50 py-5">
+      {/* Stats strip — full width */}
+      <section className="bg-white border-y border-gray-100 py-4 sm:py-5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex gap-10 flex-wrap justify-center sm:justify-start">
+          <div className="grid grid-cols-2 sm:grid-cols-5 sm:divide-x divide-gray-100 gap-y-4">
             {[
               { value: "50K+", label: "Verified Freelancers" },
               { value: "200+", label: "Skill Categories" },
@@ -110,9 +110,9 @@ export default function HireTalentPage() {
               { value: "48h", label: "Avg. Response Time" },
               { value: "98%", label: "Satisfaction Rate" },
             ].map((s) => (
-              <div key={s.label} className="text-center sm:text-left">
-                <p className="text-xl font-extrabold text-gray-900">{s.value}</p>
-                <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
+              <div key={s.label} className="text-center sm:px-4">
+                <p className="text-lg sm:text-xl font-extrabold text-gray-900">{s.value}</p>
+                <p className="text-xs sm:text-sm text-gray-600 mt-0.5">{s.label}</p>
               </div>
             ))}
           </div>
@@ -137,19 +137,26 @@ export default function HireTalentPage() {
               <Link
                 key={cat.slug}
                 href={`/freelancers?category=${cat.slug}`}
-                className={`group bg-white border rounded-2xl p-5 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 ${cat.hoverBorder} border-gray-100`}
+                className="group bg-white rounded-2xl overflow-hidden ring-1 ring-black/5 shadow-sm hover:shadow-xl hover:shadow-gray-900/10 hover:-translate-y-1 transition-all duration-300"
               >
-                <div className={`w-12 h-12 rounded-xl ${cat.color} border flex items-center justify-center text-2xl mb-3`}>
-                  {cat.icon}
+                <div className="w-full h-28 sm:h-32 overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={cat.image}
+                    alt=""
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
                 </div>
-                <h3 className="font-bold text-gray-800 text-sm mb-1 group-hover:text-green-700 transition-colors">
-                  {cat.name}
-                </h3>
-                <p className="text-xs text-gray-400 mb-3">{cat.count} freelancers</p>
-                <div className="flex flex-wrap gap-1">
-                  {cat.skills.slice(0, 2).map((s) => (
-                    <span key={s} className="text-xs bg-gray-50 text-gray-500 px-2 py-0.5 rounded-md">{s}</span>
-                  ))}
+                <div className="p-4 sm:p-5">
+                  <h3 className="font-bold text-gray-800 text-sm mb-1 group-hover:text-green-700 transition-colors">
+                    {cat.name}
+                  </h3>
+                  <p className="text-xs text-gray-400 mb-3">{cat.count} freelancers</p>
+                  <div className="flex flex-wrap gap-1">
+                    {cat.skills.slice(0, 2).map((s) => (
+                      <span key={s} className="text-xs bg-gray-50 text-gray-500 px-2 py-0.5 rounded-md">{s}</span>
+                    ))}
+                  </div>
                 </div>
               </Link>
             ))}
@@ -157,33 +164,19 @@ export default function HireTalentPage() {
         </div>
       </section>
 
-      {/* Featured Freelancers */}
+      {/* Top Rated Freelancers */}
       <section className="py-12 sm:py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
-            <div>
-              <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Top Rated Freelancers</h2>
-              <p className="text-gray-400">Handpicked professionals with outstanding reviews</p>
-            </div>
-            <Link href="/freelancers" className="hidden sm:inline-flex text-sm font-semibold text-green-600 border border-green-200 px-5 py-2.5 rounded-xl hover:bg-green-50 transition-colors items-center gap-1">
-              Browse All →
-            </Link>
-          </div>
-
           {loadingFreelancers ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {Array.from({ length: 4 }).map((_, i) => (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="h-64 bg-gray-100 rounded-2xl animate-pulse" />
               ))}
             </div>
           ) : topRatedFreelancers.length === 0 ? (
             <p className="text-center text-gray-400 text-sm py-10">No freelancers to display at this time.</p>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {topRatedFreelancers.map((f) => (
-                <FreelancerCard key={f.id} freelancer={f} />
-              ))}
-            </div>
+            <FreelancerCarousel freelancers={topRatedFreelancers} />
           )}
         </div>
       </section>
@@ -202,9 +195,10 @@ export default function HireTalentPage() {
                   <div className="hidden lg:block absolute top-10 left-3/4 w-1/2 h-0.5 bg-gradient-to-r from-green-200 to-transparent z-0" />
                 )}
                 <div className="relative z-10">
-                  <div className="w-20 h-20 mx-auto bg-green-50 border-2 border-green-100 rounded-2xl flex items-center justify-center text-3xl mb-4">
-                    {step.icon}
-                  </div>
+                  <div
+                    className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full border-2 border-green-200 bg-cover bg-center mb-4"
+                    style={{ backgroundImage: `url('${step.image}')` }}
+                  />
                   <span className="inline-block bg-green-600 text-white text-xs font-bold px-2.5 py-1 rounded-full mb-3">{step.step}</span>
                   <h3 className="font-bold text-gray-900 mb-2">{step.title}</h3>
                   <p className="text-gray-400 text-sm leading-relaxed">{step.desc}</p>
@@ -216,17 +210,26 @@ export default function HireTalentPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 bg-gradient-to-r from-green-600 to-emerald-600">
-        <div className="max-w-3xl mx-auto px-4 text-center text-white">
-          <h2 className="text-3xl font-extrabold mb-4">Ready to find your next hire?</h2>
-          <p className="text-green-100 text-lg mb-8">Browse 50,000+ verified freelancers across every skill category.</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/freelancers" className="bg-white text-green-700 font-bold px-8 py-4 rounded-xl hover:bg-green-50 transition-colors">
-              Browse All Freelancers
-            </Link>
-            <Link href="/employer/post-job" className="bg-white/20 border border-white/40 text-white font-bold px-8 py-4 rounded-xl hover:bg-white/30 transition-colors">
-              Post a Job Instead
-            </Link>
+      <section className="py-12 sm:py-20 bg-gray-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div
+            className="relative overflow-hidden rounded-3xl p-8 sm:p-14 text-center text-white bg-cover bg-center"
+            style={{ backgroundImage: "url('https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&q=80')" }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-green-600/95 to-emerald-700/90"></div>
+            <div className="absolute -top-10 -right-10 w-48 h-48 bg-white/10 rounded-full"></div>
+            <div className="relative z-10 max-w-2xl mx-auto">
+              <h2 className="text-2xl sm:text-3xl font-extrabold mb-4">Ready to find your next hire?</h2>
+              <p className="text-green-50 text-base sm:text-lg mb-8">Browse 50,000+ verified freelancers across every skill category.</p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link href="/freelancers" className="bg-white text-green-700 font-bold px-8 py-4 rounded-xl hover:bg-green-50 transition-colors">
+                  Browse All Freelancers
+                </Link>
+                <Link href="/employer/post-job" className="bg-white/20 border border-white/40 text-white font-bold px-8 py-4 rounded-xl hover:bg-white/30 transition-colors">
+                  Post a Job Instead
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
