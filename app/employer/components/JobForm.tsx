@@ -52,6 +52,7 @@ const SUGGESTED_SKILLS = [
 ];
 
 interface Company { name: string; initials: string; location: string; }
+interface Category { id: string; name: string; slug: string; }
 
 type JobStatus = "Active" | "Closed";
 
@@ -62,6 +63,7 @@ interface JobFormProps {
 
 function buildRequestBody(state: {
   title: string;
+  category: string;
   department: string;
   jobRole: string;
   responsibilities: string;
@@ -88,7 +90,7 @@ function buildRequestBody(state: {
   };
   return {
     title: state.title,
-    category: state.department,
+    category: state.category,
     department: state.department,
     jobRole: state.jobRole,
     area: state.area,
@@ -133,9 +135,20 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
       .catch(() => {});
   }, []);
 
+  /* ── categories (fetched from admin-managed list) ── */
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  useEffect(() => {
+    fetch("/api/v1/public/categories")
+      .then((r) => r.json())
+      .then((res) => { if (res.success && res.data) setCategories(res.data); })
+      .catch(() => {});
+  }, []);
+
   /* ── form state ── */
   const [title, setTitle] = useState("");
   const [area, setArea] = useState("");
+  const [category, setCategory] = useState("");
   const [department, setDepartment] = useState("Engineering");
   const [jobRole, setJobRole] = useState("");
   const [responsibilities, setResponsibilities] = useState("");
@@ -192,6 +205,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
         }
         setTitle(job.title || "");
         setArea(job.area || job.location || "");
+        setCategory(job.category || "");
         setDepartment(job.department || job.category || "Engineering");
         setJobRole(job.jobRole || "");
         setResponsibilities(job.description || "");
@@ -233,6 +247,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
     }
     const body = buildRequestBody({
       title,
+      category,
       department,
       jobRole,
       responsibilities,
@@ -289,6 +304,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
   const checks = [
     { label: "Job title", done: title.length > 3 },
     { label: "Location / Area", done: area.length > 0 },
+    { label: "Category selected", done: category.length > 0 },
     { label: "Salary set", done: !!salaryMin },
     { label: "Job vacancy set", done: !!jobVacancy && parseInt(jobVacancy, 10) >= 1 },
     { label: "Job role defined", done: jobRole.length > 0 },
@@ -312,7 +328,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
               Back to Dashboard
             </Link>
             <button
-              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setJobRole(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); setFaqs([{ q: "", a: "" }]); setSubmitError(""); }}
+              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setCategory(""); setJobRole(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); setFaqs([{ q: "", a: "" }]); setSubmitError(""); }}
               className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors"
             >
               Post Another Job
@@ -397,8 +413,8 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                 />
               </div>
 
-              {/* Area + Department */}
-              <div className="grid sm:grid-cols-2 gap-4">
+              {/* Area + Category + Department */}
+              <div className="grid sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                     Area / Location <span className="text-red-400">*</span>
@@ -417,6 +433,25 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                       required
                     />
                   </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Category <span className="text-red-400">*</span>
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
+                    required
+                  >
+                    <option value="" disabled>
+                      {categories.length ? "Select a category" : "Loading categories…"}
+                    </option>
+                    {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                    {category && !categories.some((c) => c.name === category) && (
+                      <option value={category}>{category}</option>
+                    )}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Department</label>
@@ -903,9 +938,9 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                   {title || "Your job title here"}
                 </p>
 
-                {/* Dept + Role */}
-                {(department || jobRole) && (
-                  <p className="text-xs text-slate-500">{department}{jobRole ? ` · ${jobRole}` : ""}</p>
+                {/* Category + Dept + Role */}
+                {(category || department || jobRole) && (
+                  <p className="text-xs text-slate-500">{[category, department, jobRole].filter(Boolean).join(" · ")}</p>
                 )}
 
                 {/* Badges */}
