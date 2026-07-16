@@ -639,6 +639,8 @@ function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; c
   const [serviceInput, setServiceInput] = useState("");
   const [services, setServices] = useState([...company.services]);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   function addService() {
     const v = serviceInput.trim();
@@ -649,25 +651,39 @@ function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; c
     setServices((prev) => prev.filter((x) => x !== s));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const updated: CompanyProfile = { ...company, name, category, size, headOffice: location, website, about, services };
-    fetch("/api/employer/profile", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name,
-        category,
-        companySize: size,
-        headOffice: location,
-        website,
-        about,
-        services,
-      }),
-    }).catch(() => {});
-    onSave(updated);
-    setSaved(true);
-    setTimeout(onClose, 1200);
+    setSaving(true);
+    setSaveError("");
+    try {
+      const res = await fetch("/api/employer/profile", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          category,
+          companySize: size,
+          headOffice: location,
+          website,
+          about,
+          services,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSaveError((data as { message?: string }).message || "Failed to save changes. Please try again.");
+        return;
+      }
+      const updated: CompanyProfile = { ...company, name, category, size, headOffice: location, website, about, services };
+      onSave(updated);
+      setSaved(true);
+      setTimeout(onClose, 1200);
+    } catch {
+      setSaveError("Failed to save changes. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const SIZES = ["1–10", "11–50", "51–200", "201–500", "500+"];
@@ -760,18 +776,24 @@ function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; c
         </form>
 
         {/* Footer */}
-        <div className="flex gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+        <div className="px-6 py-4 border-t border-gray-100 shrink-0">
+          {saveError && (
+            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 mb-3">{saveError}</p>
+          )}
+          <div className="flex gap-3">
           <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
             Cancel
           </button>
           <button
             onClick={(e) => handleSubmit(e as unknown as React.FormEvent)}
-            className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 ${saved ? "bg-green-100 text-green-700" : "bg-green-600 text-white hover:bg-green-700"}`}
+            disabled={saving}
+            className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 disabled:opacity-60 ${saved ? "bg-green-100 text-green-700" : "bg-green-600 text-white hover:bg-green-700"}`}
           >
             {saved ? (
               <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>Saved!</>
-            ) : "Save Changes"}
+            ) : saving ? "Saving…" : "Save Changes"}
           </button>
+          </div>
         </div>
       </div>
     </div>

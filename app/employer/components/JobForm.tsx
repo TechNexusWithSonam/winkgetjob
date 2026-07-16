@@ -66,6 +66,7 @@ function buildRequestBody(state: {
   category: string;
   department: string;
   jobRole: string;
+  description: string;
   responsibilities: string;
   salaryMin: string;
   salaryMax: string;
@@ -108,7 +109,7 @@ function buildRequestBody(state: {
     education: state.education,
     gender: state.gender,
     skills: state.skills,
-    description: state.responsibilities,
+    description: state.description,
     responsibilities: state.responsibilities,
     duration: state.duration,
     jobVacancy: Number(state.jobVacancy),
@@ -151,6 +152,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
   const [category, setCategory] = useState("");
   const [department, setDepartment] = useState("Engineering");
   const [jobRole, setJobRole] = useState("");
+  const [description, setDescription] = useState("");
   const [responsibilities, setResponsibilities] = useState("");
 
   const [salaryMin, setSalaryMin] = useState("");
@@ -208,7 +210,8 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
         setCategory(job.category || "");
         setDepartment(job.department || job.category || "Engineering");
         setJobRole(job.jobRole || "");
-        setResponsibilities(job.description || "");
+        setDescription(job.description || "");
+        setResponsibilities(job.responsibilities?.length ? job.responsibilities.join("") : (job.description || ""));
         setSalaryMin(job.budgetAmount != null ? String(job.budgetAmount) : "");
         setSalaryMax(job.budgetMax != null ? String(job.budgetMax) : "");
         setSalaryType(job.salaryType || "Monthly");
@@ -250,6 +253,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
       category,
       department,
       jobRole,
+      description,
       responsibilities,
       salaryMin,
       salaryMax,
@@ -305,6 +309,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
     { label: "Job title", done: title.length > 3 },
     { label: "Location / Area", done: area.length > 0 },
     { label: "Category selected", done: category.length > 0 },
+    { label: "Job description added", done: description.trim().length > 0 },
     { label: "Salary set", done: !!salaryMin },
     { label: "Job vacancy set", done: !!jobVacancy && parseInt(jobVacancy, 10) >= 1 },
     { label: "Job role defined", done: jobRole.length > 0 },
@@ -328,7 +333,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
               Back to Dashboard
             </Link>
             <button
-              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setCategory(""); setJobRole(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); setFaqs([{ q: "", a: "" }]); setSubmitError(""); }}
+              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setCategory(""); setJobRole(""); setDescription(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); setFaqs([{ q: "", a: "" }]); setSubmitError(""); }}
               className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors"
             >
               Post Another Job
@@ -475,6 +480,24 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                   placeholder="e.g. Frontend Developer, Sales Executive, Content Writer"
                   className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                 />
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Job Description <span className="text-red-400">*</span>
+                </label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Give candidates a short overview of the role, the team, and what success looks like."
+                  rows={4}
+                  className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all resize-none leading-relaxed"
+                  required
+                />
+                <p className="text-xs text-slate-400 mt-1.5">
+                  A brief summary of the role — use the Responsibilities section below for a detailed task list.
+                </p>
               </div>
             </div>
           </div>
