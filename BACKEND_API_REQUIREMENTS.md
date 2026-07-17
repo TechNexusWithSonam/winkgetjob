@@ -393,6 +393,34 @@ Response `200`:
 
 ---
 
+### 3.5 Team Members (About Us page)
+
+**`GET /api/v1/public/team`**
+
+Returns only members with `is_featured = true`, ordered by `display_order`.
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "name": "Priya Sharma",
+      "role": "CEO & Co-Founder",
+      "bio": "Ex-McKinsey, obsessed with building fair marketplaces.",
+      "photo_url": "https://cdn.winkgetjob.com/team/priya.jpg"
+    }
+  ]
+}
+```
+
+**Caching**: Cache for 1 hour.
+
+**Admin management** (out of scope for this doc, mirrors `super-admin/content/companies`): CRUD at `/api/super-admin/content/team` (`GET`, `POST`, `PUT /:id`, `DELETE /:id`) and `/api/super-admin/content/team/upload` for photo upload, each `TeamMember` record carrying `name`, `role`, `bio`, `photo_url`, `is_featured`, `display_order`.
+
+---
+
 ## 4. Jobs APIs
 
 ### 4.1 List Jobs (Browse Jobs page)
@@ -1155,6 +1183,7 @@ Response `200`:
 | GET | `/api/v1/public/categories` | No | Homepage |
 | GET | `/api/v1/public/freelancers/featured` | No | Homepage |
 | GET | `/api/v1/public/trusted-companies` | No | Homepage |
+| GET | `/api/v1/public/team` | No | About Us page |
 | GET | `/api/v1/jobs` | No | Jobs page |
 | GET | `/api/v1/jobs/:id` | No | Job detail |
 | GET | `/api/v1/jobs/:id/related` | No | Job detail |

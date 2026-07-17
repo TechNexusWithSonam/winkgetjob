@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import AnimatedCounter from "../components/AnimatedCounter";
-import AutoScrollCarousel from "../components/AutoScrollCarousel";
+import TeamSection from "../components/TeamSection";
+import TestimonialsSection from "../components/TestimonialsSection";
 
 const stats = [
   { value: 50, suffix: "K+", label: "Registered professionals" },
@@ -26,15 +27,6 @@ const achievements = [
   { icon: "⭐", title: "4.9 / 5 Average Rating", desc: "Consistently rated among the highest freelance platforms in India." },
 ];
 
-const team = [
-  { name: "Priya Sharma", role: "CEO & Co-Founder", bio: "Ex-McKinsey, obsessed with building fair marketplaces.", img: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&q=80" },
-  { name: "Arjun Mehta", role: "CTO & Co-Founder", bio: "Scaled payment infra at two fintech unicorns.", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80" },
-  { name: "Sneha Patel", role: "Head of Product", bio: "Designs experiences freelancers actually love using.", img: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&q=80" },
-  { name: "Rohan Das", role: "Head of Growth", bio: "Took three D2C brands from zero to national scale.", img: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&q=80" },
-  { name: "Kavya Nair", role: "Head of Engineering", bio: "Leads the team keeping escrow payments rock solid.", img: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&q=80" },
-  { name: "Vikram Singh", role: "Head of Operations", bio: "Runs trust & safety across 28 states and counting.", img: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&q=80" },
-];
-
 const milestones = [
   { year: "2022", event: "WinkGetJob founded in Bengaluru with a vision to democratise freelance work in India." },
   { year: "2023", event: "Reached 10,000 registered users and launched escrow payment protection." },
@@ -42,25 +34,6 @@ const milestones = [
   { year: "2025", event: "Launched enterprise hiring, mobile app, and skills verification system." },
   { year: "2026", event: "50,000+ professionals. Building the future of work in India." },
 ];
-
-const testimonials = [
-  { name: "Ananya Rao", role: "Founder, Studio Loop", quote: "WinkGetJob's escrow system took all the risk out of hiring freelancers. We've built our entire design bench through the platform.", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80" },
-  { name: "Karan Malhotra", role: "React Developer", quote: "I went from picking up scraps on other platforms to running a full-time freelance business in under a year.", img: "https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?w=200&q=80" },
-  { name: "Meera Iyer", role: "Head of Talent, Nimbus Labs", quote: "Verified profiles and transparent reviews mean we can move fast without compromising on quality.", img: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=200&q=80" },
-  { name: "Farhan Sheikh", role: "Content Strategist", quote: "Payments land on time, every time. That reliability is rare in freelancing and it's why I never left.", img: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=200&q=80" },
-];
-
-function StarRow() {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} className="w-3.5 h-3.5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
 
 export default function AboutPage() {
   return (
@@ -302,68 +275,10 @@ export default function AboutPage() {
       </section>
 
       {/* ── Team ── */}
-      <section className="py-16 sm:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12 sm:mb-16">
-            <p className="text-xs font-semibold text-green-600 uppercase tracking-widest mb-3">The Team</p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900">Meet the people behind WinkGetJob</h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 sm:gap-6">
-            {team.map(({ name, role, bio, img }) => (
-              <div key={name} className="group text-center">
-                <div className="relative w-full aspect-square rounded-2xl overflow-hidden mb-4 shadow-sm ring-1 ring-black/5 group-hover:shadow-xl transition-shadow duration-300">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={img}
-                    alt={name}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-gray-950/85 via-gray-950/0 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
-                    <p className="text-white text-[11px] leading-snug text-left">{bio}</p>
-                  </div>
-                </div>
-                <p className="font-semibold text-gray-900 text-sm">{name}</p>
-                <p className="text-xs font-medium text-green-600 mt-0.5">{role}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <TeamSection />
 
       {/* ── Testimonials ── */}
-      <section className="py-16 sm:py-24 bg-gray-50 border-y border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12 sm:mb-16">
-            <p className="text-xs font-semibold text-green-600 uppercase tracking-widest mb-3">Testimonials</p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900">Loved by clients and freelancers</h2>
-          </div>
-        </div>
-        <AutoScrollCarousel
-          wrapperClassName="relative overflow-hidden"
-          trackClassName="flex gap-5 sm:gap-6 px-4 sm:px-6"
-          fadeClassName="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-gray-50 to-transparent"
-          scrollAriaLabel="Client and freelancer testimonials"
-          speed={36}
-        >
-          {testimonials.map(({ name, role, quote, img }) => (
-            <div
-              key={name}
-              className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-lg transition-shadow duration-300 w-80 sm:w-96 shrink-0"
-            >
-              <StarRow />
-              <p className="text-sm text-gray-600 leading-relaxed my-4">&ldquo;{quote}&rdquo;</p>
-              <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img} alt={name} className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-gray-900 truncate">{name}</p>
-                  <p className="text-xs text-gray-500 truncate">{role}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </AutoScrollCarousel>
-      </section>
+      <TestimonialsSection />
 
       {/* ── CTA ── */}
       <section className="relative py-16 sm:py-24 overflow-hidden">

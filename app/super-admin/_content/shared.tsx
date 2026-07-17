@@ -25,6 +25,27 @@ export interface Category {
   order: number;
 }
 
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  photo_url: string | null;
+  is_featured: boolean;
+  display_order: number;
+}
+
+export interface Testimonial {
+  id: string;
+  name: string;
+  role: string;
+  quote: string;
+  avatar_url: string | null;
+  rating: number;
+  is_featured: boolean;
+  display_order: number;
+}
+
 export interface BlogPost {
   id: number;
   category: string;
