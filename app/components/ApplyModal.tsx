@@ -32,6 +32,7 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
   const [coverLetter, setCoverLetter] = useState("");
   const [rate, setRate] = useState(String(job.budget));
   const [availability, setAvailability] = useState("Immediately");
+  const [attachResume, setAttachResume] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [skillsBlocked, setSkillsBlocked] = useState(false);
@@ -77,6 +78,7 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
           coverLetter: coverLetter.trim(),
           proposedRate: Number(rate),
           availability,
+          attachResume,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -264,6 +266,22 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
                   ))}
                 </div>
               </div>
+
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={attachResume}
+                  onChange={(e) => setAttachResume(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-green-600 rounded"
+                />
+                <span className="text-sm text-gray-700">
+                  Attach my WinkGetJob resume
+                  <Link href="/dashboard/resume" target="_blank" className="ml-1.5 text-green-600 hover:underline font-medium">
+                    Preview
+                  </Link>
+                  <span className="block text-xs text-gray-400 mt-0.5">Generated from your profile — skills, bio, portfolio, and experience.</span>
+                </span>
+              </label>
 
               {error && <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
 

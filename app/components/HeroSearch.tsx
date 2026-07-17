@@ -2,7 +2,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+type Mode = "talent" | "jobs";
+
 export default function HeroSearch() {
+  const [mode, setMode] = useState<Mode>("talent");
   const [query, setQuery] = useState("");
   const [experience, setExperience] = useState("");
   const [location, setLocation] = useState("");
@@ -13,6 +16,13 @@ export default function HeroSearch() {
     const params = new URLSearchParams();
     if (query.trim()) params.set("search", query.trim());
     if (experience) params.set("experience", experience);
+
+    if (mode === "jobs") {
+      if (location) params.set("location", location);
+      router.push(`/jobs?${params.toString()}`);
+      return;
+    }
+
     if (location && location !== "Remote") params.set("location", location);
     if (location === "Remote") params.set("available", "true");
     router.push(`/freelancers?${params.toString()}`);
@@ -20,6 +30,23 @@ export default function HeroSearch() {
 
   return (
     <form onSubmit={handleSearch} className="bg-white rounded-2xl shadow-lg shadow-gray-100 border border-gray-100 p-2 mb-6 sm:mb-8">
+      <div className="flex items-center gap-1 px-2 pt-2 mb-1">
+        {([
+          { key: "talent", label: "Find Talent" },
+          { key: "jobs", label: "Find Work" },
+        ] as { key: Mode; label: string }[]).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setMode(tab.key)}
+            className={`text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors ${
+              mode === tab.key ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
           <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -29,7 +56,7 @@ export default function HeroSearch() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Job title or skill..."
+            placeholder={mode === "jobs" ? "Job title or keyword..." : "Job title or skill..."}
             className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
           />
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import JobApplyActions from "../components/JobApplyActions";
@@ -260,7 +261,8 @@ function JobSkeleton() {
   );
 }
 
-export default function JobsPage() {
+function JobsPageContent() {
+  const searchParams = useSearchParams();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
@@ -268,8 +270,14 @@ export default function JobsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [filterMeta, setFilterMeta] = useState<FilterMeta>({ experienceCounts: {}, jobTypeCounts: {}, workModeCounts: {} });
 
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("search") ?? "");
+  const [locationFilter, setLocationFilter] = useState(() => searchParams.get("location") ?? "");
   const [selectedBudget, setSelectedBudget] = useState<number | null>(null);
-  const [selectedExperience, setSelectedExperience] = useState<ExperienceLevel[]>([]);
+  const [selectedExperience, setSelectedExperience] = useState<ExperienceLevel[]>(() => {
+    const raw = searchParams.get("experience");
+    if (!raw) return [];
+    return raw.split(",").filter((v): v is ExperienceLevel => (EXPERIENCE_LEVELS as string[]).includes(v));
+  });
   const [selectedJobTypes, setSelectedJobTypes] = useState<JobType[]>([]);
   const [selectedWorkModes, setSelectedWorkModes] = useState<WorkMode[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("latest");
@@ -291,10 +299,12 @@ export default function JobsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy]);
+  }, [searchQuery, locationFilter, selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy]);
 
   const fetchJobs = useCallback(() => {
     const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("search", searchQuery.trim());
+    if (locationFilter) params.set("location", locationFilter);
     if (selectedBudget !== null) {
       params.set("budgetMin", String(BUDGET_RANGES[selectedBudget].min));
       if (BUDGET_RANGES[selectedBudget].max !== Infinity) {
@@ -328,7 +338,7 @@ export default function JobsPage() {
         }
       })
       .finally(() => setLoading(false));
-  }, [selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy, page]);
+  }, [searchQuery, locationFilter, selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy, page]);
 
   useEffect(() => { fetchJobs(); }, [fetchJobs]);
 
@@ -342,6 +352,8 @@ export default function JobsPage() {
     setSelectedWorkModes((prev) => prev.includes(mode) ? prev.filter((x) => x !== mode) : [...prev, mode]);
   }
   function clearAll() {
+    setSearchQuery("");
+    setLocationFilter("");
     setSelectedBudget(null);
     setSelectedExperience([]);
     setSelectedJobTypes([]);
@@ -355,6 +367,7 @@ export default function JobsPage() {
   }
 
   const activeFiltersCount =
+    (searchQuery.trim() ? 1 : 0) + (locationFilter ? 1 : 0) +
     (selectedBudget !== null ? 1 : 0) + selectedExperience.length + selectedJobTypes.length + selectedWorkModes.length;
 
   return (
@@ -401,6 +414,18 @@ export default function JobsPage() {
           {/* Active filter chips */}
           {activeFiltersCount > 0 && (
             <div className="flex items-center gap-2 mt-4 flex-wrap">
+              {searchQuery.trim() && (
+                <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
+                  &ldquo;{searchQuery.trim()}&rdquo;
+                  <button onClick={() => setSearchQuery("")}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                </span>
+              )}
+              {locationFilter && (
+                <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
+                  {locationFilter}
+                  <button onClick={() => setLocationFilter("")}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                </span>
+              )}
               {selectedBudget !== null && (
                 <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
                   {BUDGET_RANGES[selectedBudget].label}
@@ -643,5 +668,13 @@ export default function JobsPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function JobsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center"><div className="text-gray-400">Loading...</div></div>}>
+      <JobsPageContent />
+    </Suspense>
   );
 }

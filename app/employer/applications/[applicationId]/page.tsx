@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import ResumeView, { ResumeData } from "@/app/components/ResumeView";
 
 type AppStatus = "Pending" | "Shortlisted" | "Accepted" | "Rejected";
 
@@ -38,6 +39,8 @@ interface ApplicationDetail {
   timeline: { label: string; date: string; done: boolean }[];
   acceptedMessage?: string;
   rejectionNote?: string;
+  resumeAttached?: boolean;
+  resumeSnapshot?: ResumeData | null;
 }
 
 const STATUS_STYLE: Record<AppStatus, string> = {
@@ -78,6 +81,7 @@ export default function EmployerApplicationDetailPage() {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<AppStatus | null>(null);
+  const [showResume, setShowResume] = useState(false);
 
   useEffect(() => {
     fetch(`/api/employer/applications/${applicationId}`)
@@ -219,6 +223,31 @@ export default function EmployerApplicationDetailPage() {
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{detail.coverLetter}</p>
           </div>
+
+          {/* Resume */}
+          {detail.resumeAttached && detail.resumeSnapshot && (
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+              <button
+                onClick={() => setShowResume((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 font-bold text-slate-900"
+              >
+                <span className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Attached Resume
+                </span>
+                <svg className={`w-4 h-4 text-slate-400 transition-transform ${showResume ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              {showResume && (
+                <div className="mt-4 -mx-6 -mb-6 bg-slate-50 border-t border-slate-100 p-6">
+                  <ResumeView data={detail.resumeSnapshot} />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Job details */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
