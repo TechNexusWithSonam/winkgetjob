@@ -456,14 +456,15 @@ function AddPortfolioModal({ onClose, onAdd }: { onClose: () => void; onAdd: (it
 
 // ── Add Education Modal ───────────────────────────────────────────────────────
 
-function AddEducationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (item: EducationItem) => void }) {
-  const [degree, setDegree] = useState("");
-  const [institution, setInstitution] = useState("");
-  const [location, setLocation] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [current, setCurrent] = useState(false);
-  const [gpa, setGpa] = useState("");
+function AddEducationModal({ item, onClose, onSave }: { item?: EducationItem; onClose: () => void; onSave: (item: EducationItem) => void }) {
+  const isEdit = !!item;
+  const [degree, setDegree] = useState(item?.degree ?? "");
+  const [institution, setInstitution] = useState(item?.institution ?? "");
+  const [location, setLocation] = useState(item?.location ?? "");
+  const [startDate, setStartDate] = useState(item?.startDate ?? "");
+  const [endDate, setEndDate] = useState(item?.endDate ?? "");
+  const [current, setCurrent] = useState(item?.current ?? false);
+  const [gpa, setGpa] = useState(item?.gpa ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -472,17 +473,17 @@ function AddEducationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (it
     setSaving(true);
     setError("");
     try {
-      const res = await fetch("/api/user/profile/education", {
-        method: "POST",
+      const res = await fetch(isEdit ? `/api/user/profile/education/${item!.id}` : "/api/user/profile/education", {
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ degree: degree.trim(), institution: institution.trim(), location, startDate, endDate, current, gpa }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error?.message || "Failed to add education."); setSaving(false); return; }
-      onAdd({ id: data.eduId, degree: degree.trim(), institution: institution.trim(), location, startDate, endDate, current, gpa });
+      if (!res.ok) { setError(data.error?.message || "Failed to save education."); setSaving(false); return; }
+      onSave({ id: isEdit ? item!.id : data.eduId, degree: degree.trim(), institution: institution.trim(), location, startDate, endDate, current, gpa });
       onClose();
     } catch {
-      setError("Failed to add education.");
+      setError("Failed to save education.");
       setSaving(false);
     }
   }
@@ -492,7 +493,7 @@ function AddEducationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (it
       <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
           <div>
-            <h2 className="font-bold text-gray-900 text-base">Add Education</h2>
+            <h2 className="font-bold text-gray-900 text-base">{isEdit ? "Edit Education" : "Add Education"}</h2>
             <p className="text-xs text-gray-400 mt-0.5">Shown on your resume and public profile</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 transition-colors">
@@ -548,7 +549,7 @@ function AddEducationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (it
           </button>
           <button onClick={handleSave} disabled={saving}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">
-            {saving ? "Adding…" : "Add Education"}
+            {saving ? "Saving…" : isEdit ? "Save Changes" : "Add Education"}
           </button>
         </div>
       </div>
@@ -556,18 +557,19 @@ function AddEducationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (it
   );
 }
 
-// ── Add Work Experience Modal ─────────────────────────────────────────────────
+// ── Add / Edit Work Experience Modal ──────────────────────────────────────────
 
-function AddWorkExperienceModal({ onClose, onAdd }: { onClose: () => void; onAdd: (item: WorkExperienceItem) => void }) {
-  const [title, setTitle] = useState("");
-  const [company, setCompany] = useState("");
-  const [location, setLocation] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [current, setCurrent] = useState(false);
-  const [description, setDescription] = useState("");
+function AddWorkExperienceModal({ item, onClose, onSave }: { item?: WorkExperienceItem; onClose: () => void; onSave: (item: WorkExperienceItem) => void }) {
+  const isEdit = !!item;
+  const [title, setTitle] = useState(item?.title ?? "");
+  const [company, setCompany] = useState(item?.company ?? "");
+  const [location, setLocation] = useState(item?.location ?? "");
+  const [startDate, setStartDate] = useState(item?.startDate ?? "");
+  const [endDate, setEndDate] = useState(item?.endDate ?? "");
+  const [current, setCurrent] = useState(item?.current ?? false);
+  const [description, setDescription] = useState(item?.description ?? "");
   const [bulletInput, setBulletInput] = useState("");
-  const [bullets, setBullets] = useState<string[]>([]);
+  const [bullets, setBullets] = useState<string[]>(item?.bullets ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -583,17 +585,17 @@ function AddWorkExperienceModal({ onClose, onAdd }: { onClose: () => void; onAdd
     setSaving(true);
     setError("");
     try {
-      const res = await fetch("/api/user/profile/experience", {
-        method: "POST",
+      const res = await fetch(isEdit ? `/api/user/profile/experience/${item!.id}` : "/api/user/profile/experience", {
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: title.trim(), company: company.trim(), location, startDate, endDate, current, description: description.trim(), bullets }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error?.message || "Failed to add work experience."); setSaving(false); return; }
-      onAdd({ id: data.expId, title: title.trim(), company: company.trim(), location, startDate, endDate, current, description: description.trim(), bullets });
+      if (!res.ok) { setError(data.error?.message || "Failed to save work experience."); setSaving(false); return; }
+      onSave({ id: isEdit ? item!.id : data.expId, title: title.trim(), company: company.trim(), location, startDate, endDate, current, description: description.trim(), bullets });
       onClose();
     } catch {
-      setError("Failed to add work experience.");
+      setError("Failed to save work experience.");
       setSaving(false);
     }
   }
@@ -603,7 +605,7 @@ function AddWorkExperienceModal({ onClose, onAdd }: { onClose: () => void; onAdd
       <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
           <div>
-            <h2 className="font-bold text-gray-900 text-base">Add Work Experience</h2>
+            <h2 className="font-bold text-gray-900 text-base">{isEdit ? "Edit Work Experience" : "Add Work Experience"}</h2>
             <p className="text-xs text-gray-400 mt-0.5">Shown on your resume and public profile</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 transition-colors">
@@ -679,7 +681,7 @@ function AddWorkExperienceModal({ onClose, onAdd }: { onClose: () => void; onAdd
           </button>
           <button onClick={handleSave} disabled={saving}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">
-            {saving ? "Adding…" : "Add Experience"}
+            {saving ? "Saving…" : isEdit ? "Save Changes" : "Add Experience"}
           </button>
         </div>
       </div>
@@ -687,13 +689,14 @@ function AddWorkExperienceModal({ onClose, onAdd }: { onClose: () => void; onAdd
   );
 }
 
-// ── Add Certification Modal ───────────────────────────────────────────────────
+// ── Add / Edit Certification Modal ────────────────────────────────────────────
 
-function AddCertificationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (item: CertificationItem) => void }) {
-  const [name, setName] = useState("");
-  const [issuer, setIssuer] = useState("");
-  const [date, setDate] = useState("");
-  const [url, setUrl] = useState("");
+function AddCertificationModal({ item, onClose, onSave }: { item?: CertificationItem; onClose: () => void; onSave: (item: CertificationItem) => void }) {
+  const isEdit = !!item;
+  const [name, setName] = useState(item?.name ?? "");
+  const [issuer, setIssuer] = useState(item?.issuer ?? "");
+  const [date, setDate] = useState(item?.date ?? "");
+  const [url, setUrl] = useState(item?.url ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -702,17 +705,17 @@ function AddCertificationModal({ onClose, onAdd }: { onClose: () => void; onAdd:
     setSaving(true);
     setError("");
     try {
-      const res = await fetch("/api/user/profile/certifications", {
-        method: "POST",
+      const res = await fetch(isEdit ? `/api/user/profile/certifications/${item!.id}` : "/api/user/profile/certifications", {
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), issuer: issuer.trim(), date: date.trim(), url: url.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error?.message || "Failed to add certification."); setSaving(false); return; }
-      onAdd({ id: data.certId, name: name.trim(), issuer: issuer.trim(), date: date.trim(), url: url.trim() });
+      if (!res.ok) { setError(data.error?.message || "Failed to save certification."); setSaving(false); return; }
+      onSave({ id: isEdit ? item!.id : data.certId, name: name.trim(), issuer: issuer.trim(), date: date.trim(), url: url.trim() });
       onClose();
     } catch {
-      setError("Failed to add certification.");
+      setError("Failed to save certification.");
       setSaving(false);
     }
   }
@@ -722,7 +725,7 @@ function AddCertificationModal({ onClose, onAdd }: { onClose: () => void; onAdd:
       <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
           <div>
-            <h2 className="font-bold text-gray-900 text-base">Add Certification</h2>
+            <h2 className="font-bold text-gray-900 text-base">{isEdit ? "Edit Certification" : "Add Certification"}</h2>
             <p className="text-xs text-gray-400 mt-0.5">Shown on your resume and public profile</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 transition-colors">
@@ -762,7 +765,7 @@ function AddCertificationModal({ onClose, onAdd }: { onClose: () => void; onAdd:
           </button>
           <button onClick={handleSave} disabled={saving}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">
-            {saving ? "Adding…" : "Add Certification"}
+            {saving ? "Saving…" : isEdit ? "Save Changes" : "Add Certification"}
           </button>
         </div>
       </div>
@@ -777,9 +780,9 @@ export default function ProfilePage() {
   const [historyTab, setHistoryTab] = useState<"active" | "completed" | "proposals">("active");
   const [showEdit, setShowEdit] = useState(false);
   const [showAddPortfolio, setShowAddPortfolio] = useState(false);
-  const [showAddEducation, setShowAddEducation] = useState(false);
-  const [showAddExperience, setShowAddExperience] = useState(false);
-  const [showAddCertification, setShowAddCertification] = useState(false);
+  const [educationModal, setEducationModal] = useState<"none" | "add" | EducationItem>("none");
+  const [experienceModal, setExperienceModal] = useState<"none" | "add" | WorkExperienceItem>("none");
+  const [certificationModal, setCertificationModal] = useState<"none" | "add" | CertificationItem>("none");
   const [removingPortfolioId, setRemovingPortfolioId] = useState<string | null>(null);
   const [removingEduId, setRemovingEduId] = useState<string | null>(null);
   const [removingExpId, setRemovingExpId] = useState<string | null>(null);
@@ -1337,10 +1340,10 @@ export default function ProfilePage() {
         </div>
 
         {/* Work Experience */}
-        <div className="mt-5">
+        <div id="work-experience" className="mt-5 scroll-mt-24">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-sm font-semibold text-gray-800">Work Experience</h4>
-            <button onClick={() => setShowAddExperience(true)}
+            <button onClick={() => setExperienceModal("add")}
               className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
               Add
@@ -1357,13 +1360,18 @@ export default function ProfilePage() {
                     <p className="text-xs text-green-600 font-medium">{exp.company}{exp.location ? ` · ${exp.location}` : ""}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{[exp.startDate, exp.current ? "Present" : exp.endDate].filter(Boolean).join(" – ")}</p>
                   </div>
-                  <button
-                    onClick={() => removeWorkExperienceItem(exp.id)}
-                    disabled={removingExpId === exp.id}
-                    className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => setExperienceModal(exp)} className="text-gray-300 hover:text-green-600 transition-colors p-1">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    </button>
+                    <button
+                      onClick={() => removeWorkExperienceItem(exp.id)}
+                      disabled={removingExpId === exp.id}
+                      className="text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors p-1"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1371,10 +1379,10 @@ export default function ProfilePage() {
         </div>
 
         {/* Education */}
-        <div className="mt-6">
+        <div id="education" className="mt-6 scroll-mt-24">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-sm font-semibold text-gray-800">Education</h4>
-            <button onClick={() => setShowAddEducation(true)}
+            <button onClick={() => setEducationModal("add")}
               className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
               Add
@@ -1391,13 +1399,18 @@ export default function ProfilePage() {
                     <p className="text-xs text-green-600 font-medium">{edu.institution}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{[[edu.startDate, edu.current ? "Present" : edu.endDate].filter(Boolean).join(" – "), edu.location].filter(Boolean).join(" · ")}</p>
                   </div>
-                  <button
-                    onClick={() => removeEducationItem(edu.id)}
-                    disabled={removingEduId === edu.id}
-                    className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => setEducationModal(edu)} className="text-gray-300 hover:text-green-600 transition-colors p-1">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    </button>
+                    <button
+                      onClick={() => removeEducationItem(edu.id)}
+                      disabled={removingEduId === edu.id}
+                      className="text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors p-1"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1405,10 +1418,10 @@ export default function ProfilePage() {
         </div>
 
         {/* Certifications */}
-        <div className="mt-6">
+        <div id="certifications" className="mt-6 scroll-mt-24">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-sm font-semibold text-gray-800">Certifications</h4>
-            <button onClick={() => setShowAddCertification(true)}
+            <button onClick={() => setCertificationModal("add")}
               className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
               Add
@@ -1424,13 +1437,18 @@ export default function ProfilePage() {
                     <p className="text-sm font-semibold text-gray-900">{cert.name}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{[cert.issuer, cert.date].filter(Boolean).join(" · ")}</p>
                   </div>
-                  <button
-                    onClick={() => removeCertificationItem(cert.id)}
-                    disabled={removingCertId === cert.id}
-                    className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => setCertificationModal(cert)} className="text-gray-300 hover:text-green-600 transition-colors p-1">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    </button>
+                    <button
+                      onClick={() => removeCertificationItem(cert.id)}
+                      disabled={removingCertId === cert.id}
+                      className="text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors p-1"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1453,24 +1471,39 @@ export default function ProfilePage() {
         />
       )}
 
-      {showAddEducation && (
+      {educationModal !== "none" && (
         <AddEducationModal
-          onClose={() => setShowAddEducation(false)}
-          onAdd={(item) => setProfile((prev) => (prev ? { ...prev, education: [...prev.education, item] } : prev))}
+          item={typeof educationModal === "object" ? educationModal : undefined}
+          onClose={() => setEducationModal("none")}
+          onSave={(item) => setProfile((prev) => {
+            if (!prev) return prev;
+            const exists = prev.education.some((e) => e.id === item.id);
+            return { ...prev, education: exists ? prev.education.map((e) => (e.id === item.id ? item : e)) : [...prev.education, item] };
+          })}
         />
       )}
 
-      {showAddExperience && (
+      {experienceModal !== "none" && (
         <AddWorkExperienceModal
-          onClose={() => setShowAddExperience(false)}
-          onAdd={(item) => setProfile((prev) => (prev ? { ...prev, workExperience: [...prev.workExperience, item] } : prev))}
+          item={typeof experienceModal === "object" ? experienceModal : undefined}
+          onClose={() => setExperienceModal("none")}
+          onSave={(item) => setProfile((prev) => {
+            if (!prev) return prev;
+            const exists = prev.workExperience.some((w) => w.id === item.id);
+            return { ...prev, workExperience: exists ? prev.workExperience.map((w) => (w.id === item.id ? item : w)) : [...prev.workExperience, item] };
+          })}
         />
       )}
 
-      {showAddCertification && (
+      {certificationModal !== "none" && (
         <AddCertificationModal
-          onClose={() => setShowAddCertification(false)}
-          onAdd={(item) => setProfile((prev) => (prev ? { ...prev, certifications: [...prev.certifications, item] } : prev))}
+          item={typeof certificationModal === "object" ? certificationModal : undefined}
+          onClose={() => setCertificationModal("none")}
+          onSave={(item) => setProfile((prev) => {
+            if (!prev) return prev;
+            const exists = prev.certifications.some((c) => c.id === item.id);
+            return { ...prev, certifications: exists ? prev.certifications.map((c) => (c.id === item.id ? item : c)) : [...prev.certifications, item] };
+          })}
         />
       )}
     </div>

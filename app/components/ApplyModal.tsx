@@ -33,7 +33,7 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
   const [rate, setRate] = useState(String(job.budget));
   const [availability, setAvailability] = useState("Immediately");
   const [attachResume, setAttachResume] = useState(true);
-  const [resumeReady, setResumeReady] = useState<boolean | null>(null);
+  const [resumeMissing, setResumeMissing] = useState<{ field: string; label: string }[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [skillsBlocked, setSkillsBlocked] = useState(false);
@@ -62,16 +62,9 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
 
   useEffect(() => {
     fetch("/api/user/resume/status")
-      .then((r) => r.ok ? r.json() : { ready: false })
-      .then((res) => {
-        const ready = !!res.ready;
-        setResumeReady(ready);
-        if (!ready) setAttachResume(false);
-      })
-      .catch(() => {
-        setResumeReady(false);
-        setAttachResume(false);
-      });
+      .then((r) => r.ok ? r.json() : { missing: [] })
+      .then((res) => setResumeMissing(res.missing ?? []))
+      .catch(() => {});
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -282,32 +275,27 @@ export default function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps)
                 </div>
               </div>
 
-              {resumeReady === false ? (
-                <div className="p-3 rounded-xl border border-amber-200 bg-amber-50">
-                  <p className="text-sm text-amber-800 font-medium">Complete your profile to attach a resume</p>
-                  <p className="text-xs text-amber-700 mt-0.5">
-                    Add a title, summary, skills, and at least one work experience or education entry, then{" "}
-                    <Link href="/dashboard/profile" target="_blank" className="underline font-semibold">update your profile</Link>.
-                  </p>
-                </div>
-              ) : (
-                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={attachResume}
-                    onChange={(e) => setAttachResume(e.target.checked)}
-                    disabled={resumeReady !== true}
-                    className="mt-0.5 w-4 h-4 accent-green-600 rounded disabled:opacity-50"
-                  />
-                  <span className="text-sm text-gray-700">
-                    Attach my WinkGetJob resume
-                    <Link href="/dashboard/resume" target="_blank" className="ml-1.5 text-green-600 hover:underline font-medium">
-                      Preview
-                    </Link>
-                    <span className="block text-xs text-gray-400 mt-0.5">Generated from your profile — skills, bio, portfolio, and experience.</span>
-                  </span>
-                </label>
-              )}
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={attachResume}
+                  onChange={(e) => setAttachResume(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-green-600 rounded"
+                />
+                <span className="text-sm text-gray-700">
+                  Attach my WinkGetJob resume
+                  <Link href="/dashboard/resume" target="_blank" className="ml-1.5 text-green-600 hover:underline font-medium">
+                    Preview
+                  </Link>
+                  <span className="block text-xs text-gray-400 mt-0.5">Generated from your profile — skills, bio, portfolio, and experience.</span>
+                  {resumeMissing.length > 0 && (
+                    <span className="block text-xs text-amber-600 mt-1">
+                      Add {resumeMissing.map((m) => m.label).join(", ")} to strengthen it —{" "}
+                      <Link href="/dashboard/profile" target="_blank" className="underline font-semibold">update profile</Link>.
+                    </span>
+                  )}
+                </span>
+              </label>
 
               {error && <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
 

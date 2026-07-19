@@ -30,7 +30,7 @@ interface ProfileResponse {
   stats?: { jobsDone?: number };
 }
 
-interface MissingField { field: string; label: string; }
+interface MissingSection { field: string; label: string; href: string; }
 
 function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse bg-gray-100 rounded-xl ${className}`} />;
@@ -38,18 +38,19 @@ function Skeleton({ className }: { className: string }) {
 
 export default function ResumePage() {
   const [data, setData] = useState<ResumeData | null>(null);
-  const [missing, setMissing] = useState<MissingField[] | null>(null);
+  const [missing, setMissing] = useState<MissingSection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/user/profile").then((r) => { if (!r.ok) throw new Error("failed"); return r.json(); }),
-      fetch("/api/user/resume/status").then((r) => r.ok ? r.json() : { ready: true, missing: [] }).catch(() => ({ ready: true, missing: [] })),
+      fetch("/api/user/resume/status").then((r) => r.ok ? r.json() : { missing: [] }).catch(() => ({ missing: [] })),
     ])
-      .then(([p, status]: [ProfileResponse, { ready: boolean; missing: MissingField[] }]) => {
+      .then(([p, status]: [ProfileResponse, { missing: MissingSection[] }]) => {
         setData({
           name: p.name,
           title: p.title,
@@ -75,7 +76,7 @@ export default function ResumePage() {
           jobsDone: p.stats?.jobsDone,
           memberSince: p.memberSince,
         });
-        setMissing(status.ready ? [] : status.missing);
+        setMissing(status.missing ?? []);
       })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
@@ -106,8 +107,6 @@ export default function ResumePage() {
     }
   }
 
-  const isReady = missing !== null && missing.length === 0;
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -117,18 +116,16 @@ export default function ResumePage() {
             Automatically generated from your profile — keep your profile up to date to keep this current.
           </p>
         </div>
-        {isReady && (
-          <button
-            onClick={handleDownload}
-            disabled={!data || downloading}
-            className="flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white text-sm font-semibold rounded-xl hover:bg-green-700 transition-colors disabled:opacity-50"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            {downloading ? "Generating…" : "Download PDF"}
-          </button>
-        )}
+        <button
+          onClick={handleDownload}
+          disabled={!data || downloading}
+          className="flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white text-sm font-semibold rounded-xl hover:bg-green-700 transition-colors disabled:opacity-50"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          {downloading ? "Generating…" : "Download PDF"}
+        </button>
       </div>
 
       {downloadError && (
@@ -146,29 +143,43 @@ export default function ResumePage() {
         <div className="max-w-4xl mx-auto text-center py-16 text-gray-400 text-sm">
           Couldn&apos;t load your resume right now. Please try again later.
         </div>
-      ) : !isReady ? (
-        <div className="max-w-4xl mx-auto bg-amber-50 border border-amber-200 rounded-2xl p-8 sm:p-10 text-center">
-          <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">📝</div>
-          <h3 className="text-lg font-bold text-gray-900 mb-2">Complete your profile to generate a resume</h3>
-          <p className="text-sm text-gray-600 mb-5 max-w-md mx-auto">
-            We build your resume straight from your profile data. A few required sections are still missing:
-          </p>
-          <ul className="inline-flex flex-col gap-1.5 text-sm text-amber-800 font-medium mb-6 text-left">
-            {(missing ?? []).map((m) => (
-              <li key={m.field} className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                {m.label}
-              </li>
-            ))}
-          </ul>
-          <div>
-            <Link href="/dashboard/profile" className="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white text-sm font-semibold rounded-xl hover:bg-green-700 transition-colors">
-              Complete Your Profile
-            </Link>
-          </div>
-        </div>
       ) : (
-        <ResumeView data={data} />
+        <>
+          {missing.length > 0 && !dismissed && (
+            <div className="max-w-4xl mx-auto bg-blue-50 border border-blue-200 rounded-2xl p-5 sm:p-6 print:hidden">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-lg shrink-0">💡</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-blue-900">
+                    Your resume has been generated using the information currently available.
+                  </p>
+                  <p className="text-sm text-blue-800 mt-1">
+                    To create a stronger and more complete resume, please add the missing sections below.
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {missing.map((m) => (
+                      <Link
+                        key={m.field}
+                        href={m.href}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors"
+                      >
+                        {m.label}
+                        <span className="text-blue-400">·</span>
+                        Complete Now
+                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <button onClick={() => setDismissed(true)} className="text-blue-300 hover:text-blue-600 transition-colors shrink-0" title="Dismiss">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <ResumeView data={data} />
+        </>
       )}
     </div>
   );
