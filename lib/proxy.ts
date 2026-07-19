@@ -210,6 +210,18 @@ async function doProxy(
       return csvRes;
     }
 
+    if (ct.includes("application/pdf")) {
+      const pdfRes = new NextResponse(await res.arrayBuffer(), {
+        status: res.status,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": res.headers.get("content-disposition") ?? "",
+        },
+      });
+      if (refreshedTokens) applyTokenCookies(pdfRes, tokenCookie, refreshedTokens);
+      return pdfRes;
+    }
+
     const data = await res.json().catch(() => ({}));
     const response = NextResponse.json(data, { status: res.status });
     if (refreshedTokens) applyTokenCookies(response, tokenCookie, refreshedTokens);

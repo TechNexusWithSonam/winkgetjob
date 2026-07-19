@@ -41,6 +41,7 @@ interface ApplicationDetail {
   rejectionNote?: string;
   resumeAttached?: boolean;
   resumeSnapshot?: ResumeData | null;
+  resumePdfUrl?: string | null;
 }
 
 const STATUS_STYLE: Record<AppStatus, string> = {
@@ -227,20 +228,33 @@ export default function EmployerApplicationDetailPage() {
           {/* Resume */}
           {detail.resumeAttached && detail.resumeSnapshot && (
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-              <button
-                onClick={() => setShowResume((v) => !v)}
-                className="w-full flex items-center justify-between gap-2 font-bold text-slate-900"
-              >
-                <span className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              <div className="w-full flex items-center justify-between gap-2">
+                <button
+                  onClick={() => setShowResume((v) => !v)}
+                  className="flex-1 flex items-center justify-between gap-2 font-bold text-slate-900"
+                >
+                  <span className="flex items-center gap-2">
+                    <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Attached Resume
+                  </span>
+                  <svg className={`w-4 h-4 text-slate-400 transition-transform ${showResume ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
-                  Attached Resume
-                </span>
-                <svg className={`w-4 h-4 text-slate-400 transition-transform ${showResume ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
+                </button>
+                {detail.resumePdfUrl && (
+                  <a
+                    href={detail.resumePdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="shrink-0 text-xs font-semibold text-green-600 hover:text-green-800 hover:underline px-2 py-1"
+                  >
+                    Download PDF
+                  </a>
+                )}
+              </div>
               {showResume && (
                 <div className="mt-4 -mx-6 -mb-6 bg-slate-50 border-t border-slate-100 p-6">
                   <ResumeView data={detail.resumeSnapshot} />

@@ -14,6 +14,9 @@ interface ProfileStats {
 }
 
 interface PortfolioItem { id: string; title: string; description: string; thumbnailUrl: string | null; }
+interface EducationItem { id: string; degree: string; institution: string; location: string; startDate: string; endDate: string; current: boolean; gpa: string; }
+interface WorkExperienceItem { id: string; title: string; company: string; location: string; startDate: string; endDate: string; current: boolean; description: string; bullets: string[]; }
+interface CertificationItem { id: string; name: string; issuer: string; date: string; url: string; }
 
 interface Profile {
   id: string; name: string; title: string; location: string;
@@ -21,6 +24,11 @@ interface Profile {
   hourlyRate: number; availability: string; isTopRated: boolean; bio: string;
   skills: string[]; stats: ProfileStats;
   portfolio: PortfolioItem[];
+  education: EducationItem[];
+  workExperience: WorkExperienceItem[];
+  certifications: CertificationItem[];
+  achievements: string[];
+  website?: string; linkedin?: string; github?: string;
   earningsSummary: { totalEarned: number; thisMonth: number; availableBalance: number; inEscrow: number; };
   languages: string[];
   avatarUrl?: string | null;
@@ -125,6 +133,11 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
   const [skillInput, setSkillInput] = useState("");
   const [skills, setSkills] = useState([...profile.skills]);
   const [languages, setLanguages] = useState(profile.languages.join(", "));
+  const [website, setWebsite] = useState(profile.website ?? "");
+  const [linkedin, setLinkedin] = useState(profile.linkedin ?? "");
+  const [github, setGithub] = useState(profile.github ?? "");
+  const [achievementInput, setAchievementInput] = useState("");
+  const [achievements, setAchievements] = useState([...profile.achievements]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -134,6 +147,13 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
     setSkillInput("");
   }
   function removeSkill(s: string) { setSkills((prev) => prev.filter((x) => x !== s)); }
+
+  function addAchievement() {
+    const v = achievementInput.trim();
+    if (v) setAchievements((prev) => [...prev, v]);
+    setAchievementInput("");
+  }
+  function removeAchievement(i: number) { setAchievements((prev) => prev.filter((_, idx) => idx !== i)); }
 
   function insertBullet() {
     const el = bioRef.current;
@@ -160,6 +180,8 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
       hourlyRate: Math.max(0, Number(rate) || 0),
       availability, bio, skills,
       languages: languages.split(",").map((l) => l.trim()).filter(Boolean),
+      website: website.trim(), linkedin: linkedin.trim(), github: github.trim(),
+      achievements,
     };
     try {
       const res = await fetch("/api/user/profile", {
@@ -296,6 +318,45 @@ function EditProfileModal({ profile, onClose, onSave }: { profile: Profile; onCl
             <input value={languages} onChange={(e) => setLanguages(e.target.value)} placeholder="e.g. English, Hindi, Tamil"
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
           </div>
+
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Website</label>
+              <input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://…"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">LinkedIn</label>
+              <input value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="https://linkedin.com/in/…"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">GitHub</label>
+              <input value={github} onChange={(e) => setGithub(e.target.value)} placeholder="https://github.com/…"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Achievements</label>
+            <div className="flex gap-2 mb-2">
+              <input value={achievementInput} onChange={(e) => setAchievementInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addAchievement(); }}}
+                placeholder="e.g. Won 1st place at a national hackathon"
+                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+              <button type="button" onClick={addAchievement} className="px-4 py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition">Add</button>
+            </div>
+            <div className="space-y-1.5 max-h-32 overflow-y-auto">
+              {achievements.map((a, i) => (
+                <div key={i} className="flex items-center justify-between gap-2 text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+                  <span className="text-gray-700">{a}</span>
+                  <button type="button" onClick={() => removeAchievement(i)} className="text-gray-400 hover:text-red-500 transition-colors shrink-0">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
@@ -393,6 +454,322 @@ function AddPortfolioModal({ onClose, onAdd }: { onClose: () => void; onAdd: (it
   );
 }
 
+// ── Add Education Modal ───────────────────────────────────────────────────────
+
+function AddEducationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (item: EducationItem) => void }) {
+  const [degree, setDegree] = useState("");
+  const [institution, setInstitution] = useState("");
+  const [location, setLocation] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [current, setCurrent] = useState(false);
+  const [gpa, setGpa] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSave() {
+    if (!degree.trim() || !institution.trim()) { setError("Degree and institution are required."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/user/profile/education", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ degree: degree.trim(), institution: institution.trim(), location, startDate, endDate, current, gpa }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error?.message || "Failed to add education."); setSaving(false); return; }
+      onAdd({ id: data.eduId, degree: degree.trim(), institution: institution.trim(), location, startDate, endDate, current, gpa });
+      onClose();
+    } catch {
+      setError("Failed to add education.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+          <div>
+            <h2 className="font-bold text-gray-900 text-base">Add Education</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Shown on your resume and public profile</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div className="overflow-y-auto flex-1 px-6 py-5 space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Degree / Program</label>
+            <input value={degree} onChange={(e) => setDegree(e.target.value)} placeholder="e.g. Bachelor of Computer Science"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Institution</label>
+            <input value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="e.g. Northeastern University"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Location</label>
+              <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Country"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">GPA <span className="text-gray-400 font-normal">(optional)</span></label>
+              <input value={gpa} onChange={(e) => setGpa(e.target.value)} placeholder="e.g. 3.8/4.0"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Start Date</label>
+              <input value={startDate} onChange={(e) => setStartDate(e.target.value)} placeholder="e.g. 09/2019"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">End Date</label>
+              <input value={endDate} onChange={(e) => setEndDate(e.target.value)} placeholder="e.g. 07/2022" disabled={current}
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:opacity-50" />
+            </div>
+          </div>
+          <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" checked={current} onChange={(e) => setCurrent(e.target.checked)} className="w-4 h-4 accent-green-600 rounded" />
+            <span className="text-sm font-medium text-gray-700">I currently study here</span>
+          </label>
+          {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
+        </div>
+
+        <div className="flex gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+          <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+            Cancel
+          </button>
+          <button onClick={handleSave} disabled={saving}
+            className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">
+            {saving ? "Adding…" : "Add Education"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Add Work Experience Modal ─────────────────────────────────────────────────
+
+function AddWorkExperienceModal({ onClose, onAdd }: { onClose: () => void; onAdd: (item: WorkExperienceItem) => void }) {
+  const [title, setTitle] = useState("");
+  const [company, setCompany] = useState("");
+  const [location, setLocation] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [current, setCurrent] = useState(false);
+  const [description, setDescription] = useState("");
+  const [bulletInput, setBulletInput] = useState("");
+  const [bullets, setBullets] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  function addBullet() {
+    const v = bulletInput.trim();
+    if (v) setBullets((prev) => [...prev, v]);
+    setBulletInput("");
+  }
+  function removeBullet(i: number) { setBullets((prev) => prev.filter((_, idx) => idx !== i)); }
+
+  async function handleSave() {
+    if (!title.trim() || !company.trim()) { setError("Job title and company are required."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/user/profile/experience", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim(), company: company.trim(), location, startDate, endDate, current, description: description.trim(), bullets }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error?.message || "Failed to add work experience."); setSaving(false); return; }
+      onAdd({ id: data.expId, title: title.trim(), company: company.trim(), location, startDate, endDate, current, description: description.trim(), bullets });
+      onClose();
+    } catch {
+      setError("Failed to add work experience.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+          <div>
+            <h2 className="font-bold text-gray-900 text-base">Add Work Experience</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Shown on your resume and public profile</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div className="overflow-y-auto flex-1 px-6 py-5 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Job Title</label>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Software Intern"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Company</label>
+              <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Salesforce"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Location</label>
+            <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Country"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Start Date</label>
+              <input value={startDate} onChange={(e) => setStartDate(e.target.value)} placeholder="e.g. 06/2021"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">End Date</label>
+              <input value={endDate} onChange={(e) => setEndDate(e.target.value)} placeholder="e.g. 12/2021" disabled={current}
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:opacity-50" />
+            </div>
+          </div>
+          <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" checked={current} onChange={(e) => setCurrent(e.target.checked)} className="w-4 h-4 accent-green-600 rounded" />
+            <span className="text-sm font-medium text-gray-700">I currently work here</span>
+          </label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Description <span className="text-gray-400 font-normal">(optional)</span></label>
+            <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="One or two lines about the company or role"
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none" />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Key Achievements</label>
+            <div className="flex gap-2 mb-2">
+              <input value={bulletInput} onChange={(e) => setBulletInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addBullet(); }}}
+                placeholder="e.g. Resolved 20 assigned job requests"
+                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+              <button type="button" onClick={addBullet} className="px-4 py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition">Add</button>
+            </div>
+            <div className="space-y-1.5 max-h-32 overflow-y-auto">
+              {bullets.map((b, i) => (
+                <div key={i} className="flex items-center justify-between gap-2 text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+                  <span className="text-gray-700">{b}</span>
+                  <button type="button" onClick={() => removeBullet(i)} className="text-gray-400 hover:text-red-500 transition-colors shrink-0">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+          {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
+        </div>
+
+        <div className="flex gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+          <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+            Cancel
+          </button>
+          <button onClick={handleSave} disabled={saving}
+            className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">
+            {saving ? "Adding…" : "Add Experience"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Add Certification Modal ───────────────────────────────────────────────────
+
+function AddCertificationModal({ onClose, onAdd }: { onClose: () => void; onAdd: (item: CertificationItem) => void }) {
+  const [name, setName] = useState("");
+  const [issuer, setIssuer] = useState("");
+  const [date, setDate] = useState("");
+  const [url, setUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSave() {
+    if (!name.trim()) { setError("Certification name is required."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/user/profile/certifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), issuer: issuer.trim(), date: date.trim(), url: url.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error?.message || "Failed to add certification."); setSaving(false); return; }
+      onAdd({ id: data.certId, name: name.trim(), issuer: issuer.trim(), date: date.trim(), url: url.trim() });
+      onClose();
+    } catch {
+      setError("Failed to add certification.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white w-full sm:max-w-lg sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+          <div>
+            <h2 className="font-bold text-gray-900 text-base">Add Certification</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Shown on your resume and public profile</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div className="overflow-y-auto flex-1 px-6 py-5 space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Certification Name</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. AWS Certified Developer"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Issuer</label>
+              <input value={issuer} onChange={(e) => setIssuer(e.target.value)} placeholder="e.g. Amazon Web Services"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Date</label>
+              <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="e.g. 2023"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Credential URL <span className="text-gray-400 font-normal">(optional)</span></label>
+            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+          {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
+        </div>
+
+        <div className="flex gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+          <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+            Cancel
+          </button>
+          <button onClick={handleSave} disabled={saving}
+            className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">
+            {saving ? "Adding…" : "Add Certification"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ProfilePage() {
@@ -400,7 +777,13 @@ export default function ProfilePage() {
   const [historyTab, setHistoryTab] = useState<"active" | "completed" | "proposals">("active");
   const [showEdit, setShowEdit] = useState(false);
   const [showAddPortfolio, setShowAddPortfolio] = useState(false);
+  const [showAddEducation, setShowAddEducation] = useState(false);
+  const [showAddExperience, setShowAddExperience] = useState(false);
+  const [showAddCertification, setShowAddCertification] = useState(false);
   const [removingPortfolioId, setRemovingPortfolioId] = useState<string | null>(null);
+  const [removingEduId, setRemovingEduId] = useState<string | null>(null);
+  const [removingExpId, setRemovingExpId] = useState<string | null>(null);
+  const [removingCertId, setRemovingCertId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
@@ -448,6 +831,39 @@ export default function ProfilePage() {
       }
     } catch {}
     setRemovingPortfolioId(null);
+  }
+
+  async function removeEducationItem(eduId: string) {
+    setRemovingEduId(eduId);
+    try {
+      const res = await fetch(`/api/user/profile/education/${eduId}`, { method: "DELETE" });
+      if (res.ok) {
+        setProfile((prev) => prev ? { ...prev, education: prev.education.filter((e) => e.id !== eduId) } : prev);
+      }
+    } catch {}
+    setRemovingEduId(null);
+  }
+
+  async function removeWorkExperienceItem(expId: string) {
+    setRemovingExpId(expId);
+    try {
+      const res = await fetch(`/api/user/profile/experience/${expId}`, { method: "DELETE" });
+      if (res.ok) {
+        setProfile((prev) => prev ? { ...prev, workExperience: prev.workExperience.filter((w) => w.id !== expId) } : prev);
+      }
+    } catch {}
+    setRemovingExpId(null);
+  }
+
+  async function removeCertificationItem(certId: string) {
+    setRemovingCertId(certId);
+    try {
+      const res = await fetch(`/api/user/profile/certifications/${certId}`, { method: "DELETE" });
+      if (res.ok) {
+        setProfile((prev) => prev ? { ...prev, certifications: prev.certifications.filter((c) => c.id !== certId) } : prev);
+      }
+    } catch {}
+    setRemovingCertId(null);
   }
 
   useEffect(() => {
@@ -501,6 +917,7 @@ export default function ProfilePage() {
   const completedJobs = jobs.filter((j) => j.status === "completed");
 
   const shortcuts = [
+    { label: "Resume", icon: "📄", href: "/dashboard/resume", color: "bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100", badge: 0, desc: "Auto-generated" },
     { label: "My Jobs", icon: "💼", href: "/dashboard/jobs", color: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100", badge: navBadges?.myJobs ?? 0, desc: `${navBadges?.myJobs ?? 0} active` },
     { label: "Proposals", icon: "📄", href: "/dashboard/proposals", color: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100", badge: navBadges?.proposals ?? 0, desc: `${navBadges?.proposals ?? 0} pending` },
     { label: "Earnings", icon: "💰", href: "/dashboard/earnings", color: "bg-green-50 text-green-700 border-green-200 hover:bg-green-100", badge: 0, desc: `₹${(profile.earningsSummary.totalEarned / 100000).toFixed(1)}L total` },
@@ -910,6 +1327,117 @@ export default function ProfilePage() {
         )}
       </div>
 
+      {/* ── Resume Details: Education / Experience / Certifications ── */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div className="flex items-center justify-between mb-1">
+          <div>
+            <h3 className="text-sm font-bold text-gray-900">Resume Details</h3>
+            <p className="text-xs text-gray-400 mt-0.5">Powers your auto-generated resume — see it on the <Link href="/dashboard/resume" className="text-green-600 hover:underline font-medium">Resume page</Link>.</p>
+          </div>
+        </div>
+
+        {/* Work Experience */}
+        <div className="mt-5">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-semibold text-gray-800">Work Experience</h4>
+            <button onClick={() => setShowAddExperience(true)}
+              className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+              Add
+            </button>
+          </div>
+          {profile.workExperience.length === 0 ? (
+            <p className="text-sm text-gray-400 py-2">No work experience added yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {profile.workExperience.map((exp) => (
+                <div key={exp.id} className="group flex items-start justify-between gap-3 border border-gray-100 rounded-xl px-4 py-3 hover:border-gray-200 transition-colors">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{exp.title}</p>
+                    <p className="text-xs text-green-600 font-medium">{exp.company}{exp.location ? ` · ${exp.location}` : ""}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{[exp.startDate, exp.current ? "Present" : exp.endDate].filter(Boolean).join(" – ")}</p>
+                  </div>
+                  <button
+                    onClick={() => removeWorkExperienceItem(exp.id)}
+                    disabled={removingExpId === exp.id}
+                    className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors opacity-0 group-hover:opacity-100"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Education */}
+        <div className="mt-6">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-semibold text-gray-800">Education</h4>
+            <button onClick={() => setShowAddEducation(true)}
+              className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+              Add
+            </button>
+          </div>
+          {profile.education.length === 0 ? (
+            <p className="text-sm text-gray-400 py-2">No education added yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {profile.education.map((edu) => (
+                <div key={edu.id} className="group flex items-start justify-between gap-3 border border-gray-100 rounded-xl px-4 py-3 hover:border-gray-200 transition-colors">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{edu.degree}</p>
+                    <p className="text-xs text-green-600 font-medium">{edu.institution}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{[[edu.startDate, edu.current ? "Present" : edu.endDate].filter(Boolean).join(" – "), edu.location].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <button
+                    onClick={() => removeEducationItem(edu.id)}
+                    disabled={removingEduId === edu.id}
+                    className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors opacity-0 group-hover:opacity-100"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Certifications */}
+        <div className="mt-6">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-semibold text-gray-800">Certifications</h4>
+            <button onClick={() => setShowAddCertification(true)}
+              className="text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+              Add
+            </button>
+          </div>
+          {profile.certifications.length === 0 ? (
+            <p className="text-sm text-gray-400 py-2">No certifications added yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {profile.certifications.map((cert) => (
+                <div key={cert.id} className="group flex items-start justify-between gap-3 border border-gray-100 rounded-xl px-4 py-3 hover:border-gray-200 transition-colors">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{cert.name}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{[cert.issuer, cert.date].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <button
+                    onClick={() => removeCertificationItem(cert.id)}
+                    disabled={removingCertId === cert.id}
+                    className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-50 transition-colors opacity-0 group-hover:opacity-100"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {showEdit && (
         <EditProfileModal
           profile={profile}
@@ -922,6 +1450,27 @@ export default function ProfilePage() {
         <AddPortfolioModal
           onClose={() => setShowAddPortfolio(false)}
           onAdd={(item) => setProfile((prev) => (prev ? { ...prev, portfolio: [...prev.portfolio, item] } : prev))}
+        />
+      )}
+
+      {showAddEducation && (
+        <AddEducationModal
+          onClose={() => setShowAddEducation(false)}
+          onAdd={(item) => setProfile((prev) => (prev ? { ...prev, education: [...prev.education, item] } : prev))}
+        />
+      )}
+
+      {showAddExperience && (
+        <AddWorkExperienceModal
+          onClose={() => setShowAddExperience(false)}
+          onAdd={(item) => setProfile((prev) => (prev ? { ...prev, workExperience: [...prev.workExperience, item] } : prev))}
+        />
+      )}
+
+      {showAddCertification && (
+        <AddCertificationModal
+          onClose={() => setShowAddCertification(false)}
+          onAdd={(item) => setProfile((prev) => (prev ? { ...prev, certifications: [...prev.certifications, item] } : prev))}
         />
       )}
     </div>
