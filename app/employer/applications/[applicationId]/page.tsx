@@ -150,9 +150,9 @@ export default function EmployerApplicationDetailPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-extrabold text-slate-900">Application Detail</h1>
-          <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full ${STATUS_STYLE[detail.status]}`}>
+          <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full ${STATUS_STYLE[detail.status] ?? STATUS_STYLE.Pending}`}>
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={STATUS_ICON[detail.status]} />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={STATUS_ICON[detail.status] ?? STATUS_ICON.Pending} />
             </svg>
             {detail.status}
           </span>
@@ -201,7 +201,7 @@ export default function EmployerApplicationDetailPage() {
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5 mt-3">
-              {detail.skills.map((s) => (
+              {(detail.skills ?? []).map((s) => (
                 <span key={s} className="bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium px-2.5 py-1 rounded-lg">{s}</span>
               ))}
             </div>
@@ -273,7 +273,7 @@ export default function EmployerApplicationDetailPage() {
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed mb-4">{detail.jobDescription}</p>
             <div className="flex flex-wrap gap-2">
-              {detail.jobSkills.map((s) => (
+              {(detail.jobSkills ?? []).map((s) => (
                 <span key={s} className="text-xs font-semibold bg-green-50 text-green-700 border border-green-100 px-2.5 py-1 rounded-lg">{s}</span>
               ))}
             </div>
@@ -290,7 +290,7 @@ export default function EmployerApplicationDetailPage() {
             <div className="relative">
               <div className="absolute left-4 top-0 bottom-0 w-px bg-slate-100" />
               <div className="space-y-5">
-                {detail.timeline.map((event, i) => (
+                {(detail.timeline ?? []).map((event, i) => (
                   <div key={i} className="flex items-start gap-4 relative">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 z-10 ${event.done ? "bg-green-600" : "bg-slate-100"}`}>
                       {event.done
