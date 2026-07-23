@@ -46,6 +46,28 @@ export interface Testimonial {
   display_order: number;
 }
 
+export interface AboutStat {
+  id: string;
+  label: string;
+  value: number;
+  prefix: string;
+  suffix: string;
+  is_active: boolean;
+  display_order: number;
+}
+
+export interface Faq {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  icon: string;
+  is_active: boolean;
+  show_on_support: boolean;
+  show_on_contact: boolean;
+  display_order: number;
+}
+
 export interface BlogPost {
   id: number;
   category: string;

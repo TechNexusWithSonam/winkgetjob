@@ -1,15 +1,8 @@
 import Link from "next/link";
 import Navbar from "../components/Navbar";
-import AnimatedCounter from "../components/AnimatedCounter";
+import AboutStatsSection from "../components/AboutStatsSection";
 import TeamSection from "../components/TeamSection";
 import TestimonialsSection from "../components/TestimonialsSection";
-
-const stats = [
-  { value: 50, suffix: "K+", label: "Registered professionals" },
-  { value: 12, suffix: "K+", label: "Projects completed" },
-  { value: 98, suffix: "%", label: "Client satisfaction" },
-  { value: 40, prefix: "₹", suffix: "Cr+", label: "Paid out to freelancers" },
-];
 
 const values = [
   { icon: "🤝", title: "Trust First", desc: "Every interaction on WinkGetJob is backed by escrow protection, verified profiles, and transparent reviews.", color: "from-green-50 to-emerald-50 text-green-600" },
@@ -77,20 +70,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── Floating stats card ── */}
-      <section className="relative px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto -mt-16 sm:-mt-20 relative z-10">
-          <div className="bg-white rounded-3xl shadow-2xl shadow-gray-900/10 ring-1 ring-black/5 grid grid-cols-2 md:grid-cols-4 divide-y divide-x sm:divide-y-0 divide-gray-100">
-            {stats.map(({ value, prefix, suffix, label }) => (
-              <div key={label} className="text-center p-6 sm:p-8 hover:bg-gray-50/60 transition-colors rounded-3xl">
-                <p className="text-2xl sm:text-4xl font-extrabold text-green-600 mb-1">
-                  <AnimatedCounter value={value} prefix={prefix} suffix={suffix} />
-                </p>
-                <p className="text-xs sm:text-sm text-gray-500 font-medium">{label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <AboutStatsSection />
 
       {/* ── Our Story ── */}
       <section className="py-16 sm:py-24">

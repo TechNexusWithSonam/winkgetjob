@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import FaqsSection from "../components/FaqsSection";
 
 /* ── Icons ─────────────────────────────────────────────────────────── */
 
@@ -133,29 +134,6 @@ const SUPPORT_HIGHLIGHTS = [
   { icon: ICONS.shield, value: "24/7", label: "Priority issue monitoring" },
 ];
 
-const FAQS = [
-  {
-    q: "How quickly will I hear back after submitting the form?",
-    a: "Our team reviews every message and typically responds within 4 business hours on weekdays. Urgent account or payment issues raised via WhatsApp or phone are prioritised and usually answered within minutes during business hours.",
-  },
-  {
-    q: "Can I call instead of filling out the contact form?",
-    a: "Absolutely — you can reach us directly at +91 80-4567-8910, Monday to Friday, 9 AM to 9 PM IST. For faster async help, WhatsApp is monitored throughout the day, including weekends.",
-  },
-  {
-    q: "I have a technical or billing issue — should I use this form?",
-    a: "For account, payment, or escrow issues you'll get faster help through our Support Centre, which routes tickets directly to the right specialist team. Use this form for general enquiries, partnerships, and feedback.",
-  },
-  {
-    q: "Do you offer support in regional languages?",
-    a: "Yes, our support team can assist in English, Hindi, and several regional languages. Mention your preferred language in the message field and we'll match you with the right teammate.",
-  },
-  {
-    q: "Can I schedule a call with your team?",
-    a: "For partnership or enterprise hiring discussions, select 'Partnerships' as the department and mention your preferred time — our team will follow up with a scheduling link.",
-  },
-];
-
 const DEPARTMENT_API: Record<string, string> = {
   general: "General",
   support: "Technical Support",
@@ -217,7 +195,6 @@ export default function ContactPage() {
   const [ticketId, setTicketId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const errors = useMemo(() => validate(form), [form]);
 
@@ -632,36 +609,7 @@ export default function ContactPage() {
             <p className="text-xs font-semibold text-green-600 uppercase tracking-widest mb-3">FAQs</p>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900">Common questions</h2>
           </div>
-          <div className="space-y-3">
-            {FAQS.map(({ q, a }, i) => {
-              const open = openFaq === i;
-              return (
-                <div
-                  key={q}
-                  className={`bg-white border rounded-2xl overflow-hidden transition-colors ${open ? "border-green-200 shadow-sm" : "border-gray-100"}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(open ? null : i)}
-                    aria-expanded={open}
-                    className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
-                  >
-                    <span className="font-semibold text-gray-900 text-sm">{q}</span>
-                    <span className={`shrink-0 w-7 h-7 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 transition-transform duration-300 ${open ? "rotate-180 bg-green-50 text-green-600" : ""}`}>
-                      <Icon path={ICONS.chevron} className="w-4 h-4" />
-                    </span>
-                  </button>
-                  <div
-                    className={`grid transition-all duration-300 ease-in-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-                  >
-                    <div className="overflow-hidden">
-                      <p className="px-5 pb-4 text-sm text-gray-500 leading-relaxed">{a}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <FaqsSection variant="contact" />
         </div>
       </section>
 

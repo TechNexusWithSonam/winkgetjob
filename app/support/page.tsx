@@ -2,89 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-
-const faqs = [
-  {
-    category: "Getting Started",
-    icon: "🚀",
-    color: "bg-green-50 text-green-700",
-    questions: [
-      {
-        q: "How do I create an account?",
-        a: "Click 'Get Started' and choose your account type — Job Seeker or Employer. Fill in your details across two quick steps. You can also sign up with Google or LinkedIn for faster onboarding.",
-      },
-      {
-        q: "Is WinkGetJob free to join?",
-        a: "Yes, creating an account is completely free. WinkGetJob charges a platform service fee only on completed project transactions. There are no upfront costs to browse jobs or post listings.",
-      },
-      {
-        q: "Can I switch between Job Seeker and Employer roles?",
-        a: "Currently each account is tied to one role. If you need both, you can create two separate accounts using different email addresses. We're building multi-role support for a future release.",
-      },
-    ],
-  },
-  {
-    category: "Payments & Escrow",
-    icon: "💳",
-    color: "bg-blue-50 text-blue-700",
-    questions: [
-      {
-        q: "How does escrow work?",
-        a: "When an employer accepts a proposal, they fund an escrow account before work begins. The funds are held securely and released to the freelancer when the employer approves the completed work — protecting both parties.",
-      },
-      {
-        q: "When do I get paid as a freelancer?",
-        a: "Payment is released from escrow within 24–48 hours after the employer marks work as complete or approves a milestone. If the employer doesn't respond within 7 days of delivery, funds are auto-released.",
-      },
-      {
-        q: "What payment methods are accepted?",
-        a: "We accept UPI, Net Banking, credit/debit cards (Visa, Mastercard, RuPay), and major digital wallets. International employers can pay via Stripe or wire transfer.",
-      },
-      {
-        q: "What is the platform service fee?",
-        a: "WinkGetJob charges a competitive service fee on successful transactions. The exact rate depends on your plan and transaction volume. Visit our Pricing page for the current fee schedule.",
-      },
-    ],
-  },
-  {
-    category: "Disputes & Refunds",
-    icon: "⚖️",
-    color: "bg-amber-50 text-amber-700",
-    questions: [
-      {
-        q: "How do I raise a dispute?",
-        a: "Go to your Dashboard → Active Jobs → the relevant project → 'Raise a Dispute'. Describe the issue clearly and attach any supporting evidence (screenshots, messages, deliverables). Our team will review within 3 business days.",
-      },
-      {
-        q: "What happens to escrow during a dispute?",
-        a: "Funds in escrow are frozen while a dispute is open — neither party can access them. This ensures a fair resolution. Funds are released or refunded based on the dispute outcome.",
-      },
-      {
-        q: "Can I get a refund?",
-        a: "Refunds are processed according to the outcome of our dispute resolution process. If work was not delivered as agreed, you may be eligible for a full or partial refund. Service fees are non-refundable once a transaction is complete.",
-      },
-    ],
-  },
-  {
-    category: "Account & Profile",
-    icon: "👤",
-    color: "bg-purple-50 text-purple-700",
-    questions: [
-      {
-        q: "How do I reset my password?",
-        a: "On the Sign In page, click 'Forgot password?' and enter your email. You'll receive a reset link within 2 minutes. Check your spam folder if it doesn't arrive. The link expires after 30 minutes.",
-      },
-      {
-        q: "How do I delete my account?",
-        a: "Go to Settings → Privacy → Delete Account. You'll need to confirm your identity and close any active contracts first. Account deletion is permanent — data is removed within 30 days per our Privacy Policy.",
-      },
-      {
-        q: "Why was my account suspended?",
-        a: "Accounts may be suspended for violations of our Terms of Service, suspicious activity, or fraud detection. You'll receive an email explaining the reason. Contact support@winkgetjob.com to appeal.",
-      },
-    ],
-  },
-];
+import FaqsSection from "../components/FaqsSection";
 
 const contactOptions = [
   {
@@ -133,7 +51,6 @@ const TICKET_CATEGORIES = [
 ];
 
 export default function SupportPage() {
-  const [openFaq, setOpenFaq] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState<TicketForm>({
@@ -151,16 +68,6 @@ export default function SupportPage() {
     e.preventDefault();
     setSubmitted(true);
   }
-
-  const filteredFaqs = faqs.map((cat) => ({
-    ...cat,
-    questions: cat.questions.filter(
-      (q) =>
-        search.trim() === "" ||
-        q.q.toLowerCase().includes(search.toLowerCase()) ||
-        q.a.toLowerCase().includes(search.toLowerCase())
-    ),
-  })).filter((cat) => cat.questions.length > 0);
 
   return (
     <div className="min-h-screen bg-white font-sans">
@@ -248,52 +155,7 @@ export default function SupportPage() {
             )}
           </div>
 
-          {filteredFaqs.length === 0 ? (
-            <div className="text-center py-16 text-gray-500">
-              <p className="text-4xl mb-4">🔍</p>
-              <p className="font-semibold text-gray-700">No results for &quot;{search}&quot;</p>
-              <p className="text-sm mt-1">Try a different search term or contact our support team.</p>
-            </div>
-          ) : (
-            <div className="space-y-10">
-              {filteredFaqs.map((cat) => (
-                <div key={cat.category}>
-                  <div className="flex items-center gap-3 mb-5">
-                    <span className={`text-lg px-3 py-1.5 rounded-xl font-medium ${cat.color}`}>
-                      {cat.icon}
-                    </span>
-                    <h3 className="text-lg font-bold text-gray-900">{cat.category}</h3>
-                  </div>
-                  <div className="space-y-2">
-                    {cat.questions.map((faq) => {
-                      const key = `${cat.category}:${faq.q}`;
-                      const isOpen = openFaq === key;
-                      return (
-                        <div key={key} className={`rounded-2xl border transition-all ${isOpen ? "border-green-200 bg-green-50" : "border-gray-100 bg-white hover:border-gray-200"}`}>
-                          <button
-                            onClick={() => setOpenFaq(isOpen ? null : key)}
-                            className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
-                          >
-                            <span className={`text-sm font-semibold ${isOpen ? "text-green-700" : "text-gray-800"}`}>
-                              {faq.q}
-                            </span>
-                            <span className={`text-lg shrink-0 transition-transform duration-200 ${isOpen ? "rotate-45 text-green-600" : "text-gray-400"}`}>
-                              +
-                            </span>
-                          </button>
-                          {isOpen && (
-                            <div className="px-5 pb-5">
-                              <p className="text-sm text-gray-600 leading-relaxed">{faq.a}</p>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <FaqsSection variant="support" search={search} />
         </section>
 
         {/* Support ticket form */}

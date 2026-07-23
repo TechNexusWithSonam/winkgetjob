@@ -295,15 +295,15 @@ export default function BlogPageClient() {
         <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-green-500/20 rounded-full blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -left-16 w-96 h-96 bg-emerald-400/10 rounded-full blur-3xl" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur text-green-200 text-xs font-semibold px-3 py-1.5 rounded-full mb-5 ring-1 ring-white/10">
+            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur text-green-200 text-xs font-semibold px-3 py-1 rounded-full mb-3 ring-1 ring-white/10">
               ✍️ WinkGetJob Blog
             </div>
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight mb-5 leading-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2 leading-tight">
               Insights, stories &amp; guides for the future of work
             </h1>
-            <p className="text-green-100/80 text-base sm:text-lg leading-relaxed mb-8">
+            <p className="text-green-100/80 text-sm leading-relaxed mb-4">
               Tips, playbooks, product updates, and real stories from the WinkGetJob freelancer &amp; employer community.
             </p>
 
@@ -318,32 +318,32 @@ export default function BlogPageClient() {
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search articles, guides, topics…"
                   aria-label="Search blog articles"
-                  className="w-full pl-11 pr-4 py-3.5 rounded-2xl text-sm text-gray-900 placeholder-gray-400 bg-white shadow-lg focus:outline-none focus:ring-2 focus:ring-green-400"
+                  className="w-full pl-11 pr-4 py-2.5 rounded-xl text-sm text-gray-900 placeholder-gray-400 bg-white shadow-lg focus:outline-none focus:ring-2 focus:ring-green-400"
                 />
               </div>
               <button
                 type="submit"
-                className="bg-green-500 hover:bg-green-400 text-emerald-950 font-semibold text-sm px-6 py-3.5 rounded-2xl transition-colors shadow-lg shrink-0"
+                className="bg-green-500 hover:bg-green-400 text-emerald-950 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-lg shrink-0"
               >
                 Search
               </button>
             </form>
 
-            <div className="flex items-center gap-8 mt-10">
+            <div className="flex items-center gap-6 mt-5">
               <div>
-                <p className="text-2xl font-extrabold">
+                <p className="text-lg font-extrabold">
                   <AnimatedCounter value={allPosts.length || 40} suffix="+" />
                 </p>
                 <p className="text-xs text-green-200/70 mt-0.5">Articles</p>
               </div>
               <div>
-                <p className="text-2xl font-extrabold">
+                <p className="text-lg font-extrabold">
                   <AnimatedCounter value={categoryMeta.filter((c) => c.name !== "All").length || 5} />
                 </p>
                 <p className="text-xs text-green-200/70 mt-0.5">Categories</p>
               </div>
               <div>
-                <p className="text-2xl font-extrabold">
+                <p className="text-lg font-extrabold">
                   <AnimatedCounter value={25} suffix="k+" />
                 </p>
                 <p className="text-xs text-green-200/70 mt-0.5">Monthly readers</p>
@@ -352,31 +352,31 @@ export default function BlogPageClient() {
           </div>
 
           {/* Featured article */}
-          <div className="mt-12">
+          <div className="mt-6">
             {loading ? (
-              <div className="bg-white/5 backdrop-blur rounded-3xl ring-1 ring-white/10 p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8 animate-pulse">
-                <div className="h-64 bg-white/10 rounded-2xl" />
-                <div className="space-y-4 py-2">
-                  <div className="h-4 bg-white/10 rounded w-24" />
-                  <div className="h-7 bg-white/10 rounded w-full" />
-                  <div className="h-4 bg-white/10 rounded w-3/4" />
-                  <div className="h-4 bg-white/10 rounded w-1/2" />
+              <div className="bg-white/5 backdrop-blur rounded-2xl ring-1 ring-white/10 p-4 md:p-5 grid grid-cols-1 md:grid-cols-2 gap-5 animate-pulse">
+                <div className="h-40 bg-white/10 rounded-xl" />
+                <div className="space-y-3 py-2">
+                  <div className="h-3 bg-white/10 rounded w-24" />
+                  <div className="h-5 bg-white/10 rounded w-full" />
+                  <div className="h-3 bg-white/10 rounded w-3/4" />
+                  <div className="h-3 bg-white/10 rounded w-1/2" />
                 </div>
               </div>
             ) : featured ? (
-              <div className="bg-white/5 backdrop-blur rounded-3xl ring-1 ring-white/10 p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                <div className="relative h-56 md:h-72 rounded-2xl overflow-hidden shadow-2xl order-1 md:order-2">
+              <div className="bg-white/5 backdrop-blur rounded-2xl ring-1 ring-white/10 p-4 md:p-5 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+                <div className="relative h-36 md:h-48 rounded-xl overflow-hidden shadow-2xl order-1 md:order-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={coverImageFor(featured)} alt={featured.title} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                 </div>
                 <div className="order-2 md:order-1">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full mb-4 bg-green-400/20 text-green-200 ring-1 ring-green-400/30">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full mb-2 bg-green-400/20 text-green-200 ring-1 ring-green-400/30">
                     ⭐ Featured · {featured.category}
                   </span>
-                  <h2 className="text-2xl md:text-3xl font-extrabold mb-4 leading-tight text-white">{featured.title}</h2>
-                  <p className="text-green-100/80 text-sm leading-relaxed mb-6 line-clamp-3">{featured.excerpt}</p>
-                  <div className="flex items-center gap-3 mb-7">
+                  <h2 className="text-lg md:text-xl font-extrabold mb-2 leading-tight text-white">{featured.title}</h2>
+                  <p className="text-green-100/80 text-sm leading-relaxed mb-3 line-clamp-2">{featured.excerpt}</p>
+                  <div className="flex items-center gap-3 mb-4">
                     <AuthorBadge post={featured} size="md" />
                     <div>
                       <p className="text-sm font-semibold text-white">{featured.author}</p>
@@ -385,7 +385,7 @@ export default function BlogPageClient() {
                       </p>
                     </div>
                   </div>
-                  <button className="bg-green-500 hover:bg-green-400 text-emerald-950 text-sm font-semibold px-6 py-2.5 rounded-xl transition-colors">
+                  <button className="bg-green-500 hover:bg-green-400 text-emerald-950 text-sm font-semibold px-5 py-2 rounded-xl transition-colors">
                     Read Article →
                   </button>
                 </div>
