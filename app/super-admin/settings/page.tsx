@@ -21,11 +21,19 @@ interface SecuritySettings {
   ip_whitelist: string[];
 }
 
+interface PaymentGatewaySettings {
+  razorpay_key_id: string;
+  razorpay_key_secret: string;
+  razorpay_key_secret_set: boolean;
+  razorpay_source: "env" | "database" | "none";
+}
+
 interface AllSettings {
   general: GeneralSettings;
   features: ToggleSetting[];
   security: SecuritySettings;
   integrations: ToggleSetting[];
+  payment_gateway: PaymentGatewaySettings;
 }
 
 function Toggle({ enabled, onChange }: { enabled: boolean; onChange: () => void }) {
@@ -123,6 +131,10 @@ export default function SettingsPage() {
     setSettings((prev) => prev ? { ...prev, integrations: prev.integrations.map((i) => i.id === id ? { ...i, enabled: !i.enabled } : i) } : prev);
   }
 
+  function setPaymentGateway(key: "razorpay_key_id" | "razorpay_key_secret", value: string) {
+    setSettings((prev) => prev ? { ...prev, payment_gateway: { ...prev.payment_gateway, [key]: value } } : prev);
+  }
+
   if (loading || !settings) {
     return (
       <div className="space-y-6">
@@ -132,7 +144,7 @@ export default function SettingsPage() {
     );
   }
 
-  const { general, features, security, integrations } = settings;
+  const { general, features, security, integrations, payment_gateway } = settings;
 
   return (
     <div className="space-y-6">
@@ -265,6 +277,46 @@ export default function SettingsPage() {
               <Toggle enabled={intg.enabled} onChange={() => toggleIntegration(intg.id)} />
             </div>
           ))}
+        </div>
+
+        <div className="mt-6 pt-6 border-t border-slate-100">
+          <div className="flex items-center justify-between mb-1">
+            <h3 className="text-sm font-bold text-slate-800">Razorpay Credentials</h3>
+            {payment_gateway.razorpay_source === "env" ? (
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Using backend .env</span>
+            ) : payment_gateway.razorpay_source === "database" ? (
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Configured (saved here)</span>
+            ) : (
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-600">Not configured</span>
+            )}
+          </div>
+          <p className="text-xs text-slate-400 mb-4">
+            {payment_gateway.razorpay_source === "env"
+              ? "RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are set in the backend .env and take priority over the values below."
+              : "No RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET found in the backend .env — save keys here instead so wallet recharges work without redeploying."}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Razorpay Key ID</label>
+              <input
+                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                placeholder="rzp_live_xxxxxxxxxxxx"
+                value={payment_gateway.razorpay_key_id}
+                onChange={(e) => setPaymentGateway("razorpay_key_id", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Razorpay Key Secret</label>
+              <input
+                type="password"
+                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                placeholder={payment_gateway.razorpay_key_secret_set ? "•••••••• (unchanged)" : "Enter key secret"}
+                value={payment_gateway.razorpay_key_secret === "••••••••" ? "" : payment_gateway.razorpay_key_secret}
+                onChange={(e) => setPaymentGateway("razorpay_key_secret", e.target.value)}
+              />
+              <p className="text-xs text-slate-400 mt-1">Leave blank to keep the currently saved secret.</p>
+            </div>
+          </div>
         </div>
       </Section>
 
