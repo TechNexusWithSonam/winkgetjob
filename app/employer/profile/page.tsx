@@ -51,6 +51,28 @@ interface HiringDepartment {
   isActive: boolean;
 }
 
+interface Benefit {
+  benefitId: string;
+  icon: string;
+  title: string;
+  description: string;
+}
+
+interface HiringStep {
+  stepId: string;
+  title: string;
+  description: string;
+  duration: string;
+  order: number;
+}
+
+interface GalleryItem {
+  mediaId: string;
+  type: "image" | "video";
+  url: string;
+  caption: string;
+}
+
 interface PastJob {
   id: string;
   title: string;
@@ -627,6 +649,159 @@ function HiringDeptModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
   );
 }
 
+function BenefitModal({ onClose, onSaved }: { onClose: () => void; onSaved: (b: Benefit) => void; }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [icon, setIcon] = useState("🎁");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/employer/profile/benefits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description, icon }),
+      });
+      const d = await res.json();
+      if (d.data) onSaved({ benefitId: d.data.benefitId, title, description, icon });
+      onClose();
+    } catch { /* ignore */ } finally { setSaving(false); }
+  }
+
+  return (
+    <ModalShell title="Add Employee Benefit" subtitle="Perks shown on your public profile" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Title</label>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Health Insurance" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Description</label>
+          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Comprehensive medical cover for you & family" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Icon (emoji)</label>
+          <input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={4} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50">
+          {saving ? "Saving…" : "Add Benefit"}
+        </button>
+      </form>
+    </ModalShell>
+  );
+}
+
+function HiringStepModal({ onClose, onSaved, nextOrder }: { onClose: () => void; onSaved: (s: HiringStep) => void; nextOrder: number; }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [duration, setDuration] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/employer/profile/hiring-process", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description, duration, order: nextOrder }),
+      });
+      const d = await res.json();
+      if (d.data) onSaved({ stepId: d.data.stepId, title, description, duration, order: nextOrder });
+      onClose();
+    } catch { /* ignore */ } finally { setSaving(false); }
+  }
+
+  return (
+    <ModalShell title="Add Hiring Process Step" subtitle="Shown as a timeline to candidates" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Step Title</label>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Technical Interview" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Description</label>
+          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="1:1 call with the hiring manager" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Typical Duration</label>
+          <input value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="2-3 days" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50">
+          {saving ? "Saving…" : "Add Step"}
+        </button>
+      </form>
+    </ModalShell>
+  );
+}
+
+function GalleryModal({ onClose, onSaved }: { onClose: () => void; onSaved: (g: GalleryItem) => void; }) {
+  const [type, setType] = useState<"image" | "video">("image");
+  const [url, setUrl] = useState("");
+  const [caption, setCaption] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setUrl(reader.result as string);
+    reader.readAsDataURL(file);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/employer/profile/gallery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, url, caption }),
+      });
+      const d = await res.json();
+      if (d.data) onSaved({ mediaId: d.data.mediaId, type, url, caption });
+      onClose();
+    } catch { /* ignore */ } finally { setSaving(false); }
+  }
+
+  return (
+    <ModalShell title="Add Gallery Media" subtitle="Photos & videos of your workplace" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <div className="flex gap-2">
+          {(["image", "video"] as const).map((t) => (
+            <button key={t} type="button" onClick={() => setType(t)}
+              className={`flex-1 py-2 rounded-xl border text-sm font-semibold capitalize transition ${type === t ? "border-green-500 bg-green-50 text-green-700" : "border-gray-200 text-gray-600"}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {type === "image" ? (
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Upload Image</label>
+            <input type="file" accept="image/*" onChange={handleFile} className="w-full text-sm" />
+            {url && <img src={url} alt="Preview" className="mt-2 h-24 rounded-lg object-cover" />}
+          </div>
+        ) : (
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Video URL (YouTube/Vimeo)</label>
+            <input value={url} onChange={(e) => setUrl(e.target.value)} required placeholder="https://youtube.com/watch?v=..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+          </div>
+        )}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Caption (optional)</label>
+          <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Our Bengaluru office" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+        <button type="submit" disabled={saving || !url.trim()} className="w-full py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50">
+          {saving ? "Saving…" : "Add to Gallery"}
+        </button>
+      </form>
+    </ModalShell>
+  );
+}
+
 /* ── Edit Profile Modal ── */
 
 function EditProfileModal({ onClose, company, onSave }: { onClose: () => void; company: CompanyProfile; onSave: (updated: CompanyProfile) => void; }) {
@@ -808,6 +983,9 @@ export default function EmployerProfilePage() {
   const [keyPersons, setKeyPersons] = useState<KeyPerson[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [hiringDepartments, setHiringDepartments] = useState<HiringDepartment[]>([]);
+  const [benefits, setBenefits] = useState<Benefit[]>([]);
+  const [hiringProcess, setHiringProcess] = useState<HiringStep[]>([]);
+  const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [pastJobs, setPastJobs] = useState<PastJob[]>([]);
   const [ratingCategories, setRatingCategories] = useState<RatingCategory[]>([]);
   const [ratingSummary, setRatingSummary] = useState({ avgRating: 0, totalReviews: 0 });
@@ -823,6 +1001,9 @@ export default function EmployerProfilePage() {
   const [showKeyPersonModal, setShowKeyPersonModal] = useState(false);
   const [showAchievementModal, setShowAchievementModal] = useState(false);
   const [showHiringDeptModal, setShowHiringDeptModal] = useState(false);
+  const [showBenefitModal, setShowBenefitModal] = useState(false);
+  const [showHiringStepModal, setShowHiringStepModal] = useState(false);
+  const [showGalleryModal, setShowGalleryModal] = useState(false);
 
   const loadProfile = useCallback(() => {
     Promise.all([
@@ -876,6 +1057,9 @@ export default function EmployerProfilePage() {
         if (Array.isArray(data.keyPersons)) setKeyPersons(data.keyPersons as KeyPerson[]);
         if (Array.isArray(data.achievements)) setAchievements(data.achievements as Achievement[]);
         if (Array.isArray(data.hiringDepartments)) setHiringDepartments(data.hiringDepartments as HiringDepartment[]);
+        if (Array.isArray(data.benefits)) setBenefits(data.benefits as Benefit[]);
+        if (Array.isArray(data.hiringProcess)) setHiringProcess((data.hiringProcess as HiringStep[]).slice().sort((a, b) => (a.order || 0) - (b.order || 0)));
+        if (Array.isArray(data.gallery)) setGallery(data.gallery as GalleryItem[]);
       })
       .catch(() => {});
   }, []);
@@ -934,6 +1118,21 @@ export default function EmployerProfilePage() {
   async function removeHiringDept(deptId: string) {
     await fetch(`/api/employer/profile/hiring-departments/${deptId}`, { method: "DELETE" });
     setHiringDepartments((prev) => prev.filter((d) => d.deptId !== deptId));
+  }
+
+  async function removeBenefit(benefitId: string) {
+    await fetch(`/api/employer/profile/benefits/${benefitId}`, { method: "DELETE" });
+    setBenefits((prev) => prev.filter((b) => b.benefitId !== benefitId));
+  }
+
+  async function removeHiringStep(stepId: string) {
+    await fetch(`/api/employer/profile/hiring-process/${stepId}`, { method: "DELETE" });
+    setHiringProcess((prev) => prev.filter((s) => s.stepId !== stepId));
+  }
+
+  async function removeGalleryItem(mediaId: string) {
+    await fetch(`/api/employer/profile/gallery/${mediaId}`, { method: "DELETE" });
+    setGallery((prev) => prev.filter((g) => g.mediaId !== mediaId));
   }
 
   const socialPlatforms = [
@@ -1313,6 +1512,102 @@ export default function EmployerProfilePage() {
         </div>
       </div>
 
+      {/* ══ 4b. EMPLOYEE BENEFITS ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Employee Benefits</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Perks shown on your public profile</p>
+          </div>
+          <button type="button" onClick={() => setShowBenefitModal(true)} className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+            Add Benefit
+          </button>
+        </div>
+        <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {benefits.length === 0 ? (
+            <p className="col-span-full text-sm text-slate-400 text-center py-6">No benefits added yet.</p>
+          ) : benefits.map((b) => (
+            <div key={b.benefitId} className="relative flex items-start gap-3 p-4 rounded-xl border border-slate-100 bg-slate-50/60 group">
+              <button type="button" onClick={() => removeBenefit(b.benefitId)} className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition-opacity" aria-label="Remove">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+              <div className="text-2xl shrink-0">{b.icon}</div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-slate-800">{b.title}</p>
+                {b.description && <p className="text-xs text-slate-500 mt-0.5">{b.description}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ══ 4c. HIRING PROCESS TIMELINE ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Hiring Process</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Shown as a timeline to candidates</p>
+          </div>
+          <button type="button" onClick={() => setShowHiringStepModal(true)} className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+            Add Step
+          </button>
+        </div>
+        <div className="px-6 py-5">
+          {hiringProcess.length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-6">No hiring process steps added yet.</p>
+          ) : (
+            <ol className="space-y-4">
+              {hiringProcess.map((s, i) => (
+                <li key={s.stepId} className="relative flex items-start gap-3 group">
+                  <span className="w-7 h-7 rounded-full bg-green-100 text-green-700 text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold text-slate-800">{s.title}</p>
+                      {s.duration && <span className="text-[10px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{s.duration}</span>}
+                    </div>
+                    {s.description && <p className="text-xs text-slate-500 mt-0.5">{s.description}</p>}
+                  </div>
+                  <button type="button" onClick={() => removeHiringStep(s.stepId)} className="opacity-0 group-hover:opacity-100 text-xs text-red-500 hover:text-red-600 shrink-0">Remove</button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+
+      {/* ══ 4d. COMPANY GALLERY ══ */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-slate-900">Company Gallery</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Photos & videos of your workplace</p>
+          </div>
+          <button type="button" onClick={() => setShowGalleryModal(true)} className="text-xs font-semibold text-green-600 hover:text-green-700 flex items-center gap-1">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+            Add Media
+          </button>
+        </div>
+        <div className="px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {gallery.length === 0 ? (
+            <p className="col-span-full text-sm text-slate-400 text-center py-6">No gallery media added yet.</p>
+          ) : gallery.map((g) => (
+            <div key={g.mediaId} className="relative rounded-xl overflow-hidden border border-slate-100 aspect-square bg-slate-100 group">
+              {g.type === "image" ? (
+                <img src={g.url} alt={g.caption || "Gallery"} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-slate-400 text-3xl">▶</div>
+              )}
+              <button type="button" onClick={() => removeGalleryItem(g.mediaId)} className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity" aria-label="Remove">
+                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+              {g.caption && <p className="absolute bottom-0 left-0 right-0 text-[10px] text-white bg-black/50 px-2 py-1 truncate">{g.caption}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* ══ 5. POSTS — hidden per product request (keep code, do not delete) ══ */}
       {false && (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1489,6 +1784,15 @@ export default function EmployerProfilePage() {
       {showKeyPersonModal && <KeyPersonModal onClose={() => setShowKeyPersonModal(false)} onSaved={(p) => setKeyPersons((prev) => [...prev, p])} />}
       {showAchievementModal && <AchievementModal onClose={() => setShowAchievementModal(false)} onSaved={(a) => setAchievements((prev) => [...prev, a])} />}
       {showHiringDeptModal && <HiringDeptModal onClose={() => setShowHiringDeptModal(false)} onSaved={(d) => setHiringDepartments((prev) => [...prev, d])} />}
+      {showBenefitModal && <BenefitModal onClose={() => setShowBenefitModal(false)} onSaved={(b) => setBenefits((prev) => [...prev, b])} />}
+      {showHiringStepModal && (
+        <HiringStepModal
+          onClose={() => setShowHiringStepModal(false)}
+          onSaved={(s) => setHiringProcess((prev) => [...prev, s])}
+          nextOrder={hiringProcess.length}
+        />
+      )}
+      {showGalleryModal && <GalleryModal onClose={() => setShowGalleryModal(false)} onSaved={(g) => setGallery((prev) => [...prev, g])} />}
     </div>
   );
 }
