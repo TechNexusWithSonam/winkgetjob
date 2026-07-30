@@ -54,6 +54,7 @@ interface Job {
   id: string;
   employerId?: string;
   employer?: EmployerSummary;
+  postingType: "job" | "task";
   title: string;
   company: string;
   location: string;
@@ -200,6 +201,7 @@ function mapJobFromApi(raw: Record<string, unknown>): Job {
   return {
     id: String(raw.id),
     employerId: (employer.id as string) || (raw.companyId as string),
+    postingType: raw.postingType === "task" ? "task" : "job",
     title: String(raw.title || ""),
     company,
     location: (raw.location as string) || (raw.area as string) || (employer.location as string) || "Remote",
@@ -672,6 +674,8 @@ export default function JobDetailPage() {
   }
 
   const salaryDisplay = formatBudgetRange(job.budget, job.budgetMax, `/${budgetSuffix(job)}`);
+  const isTask = job.postingType === "task";
+  const applyLabel = isTask ? "Apply for Task" : "Apply Now";
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans pb-32 lg:pb-0">
@@ -693,11 +697,16 @@ export default function JobDetailPage() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* HERO */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-7 mb-4 sm:mb-6">
-          {job.isFeatured && (
-            <span className="inline-block text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200 mb-3">
-              ✦ Featured
+          <div className="flex items-center gap-2 mb-3 flex-wrap">
+            <span className={`inline-block text-xs font-bold px-2.5 py-1 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+              {job.postingType === "task" ? "TASK" : "JOB"}
             </span>
-          )}
+            {job.isFeatured && (
+              <span className="inline-block text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200">
+                ✦ Featured
+              </span>
+            )}
+          </div>
           <div className="flex items-start gap-3 sm:gap-4">
             <ProfileAvatar
               avatarUrl={job.companyLogoUrl}
@@ -742,7 +751,7 @@ export default function JobDetailPage() {
                     {job.jobType}
                   </span>
                 )}
-                {job.employmentType && (
+                {!isTask && job.employmentType && (
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">{job.employmentType}</span>
                 )}
                 {job.experience && (
@@ -768,7 +777,7 @@ export default function JobDetailPage() {
                     onClick={openApplyModal}
                     className="px-6 py-2.5 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-200"
                   >
-                    Apply Now
+                    {applyLabel}
                   </button>
                 )
               ) : (
@@ -808,26 +817,27 @@ export default function JobDetailPage() {
         <div className="grid lg:grid-cols-3 gap-4 sm:gap-8 min-w-0">
           {/* Main content */}
           <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
-            {/* Job at a Glance */}
+            {/* Job/Task at a Glance */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-              <h2 className="font-bold text-gray-900 text-base mb-4">Job at a Glance</h2>
+              <h2 className="font-bold text-gray-900 text-base mb-4">{isTask ? "Task at a Glance" : "Job at a Glance"}</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                <GlanceCard icon="💰" label="Salary" value={salaryDisplay} emphasize />
+                <GlanceCard icon="💰" label={isTask ? "Budget" : "Salary"} value={salaryDisplay} emphasize />
+                {isTask && <GlanceCard icon="📅" label="Deadline" value={job.deadline} />}
                 <GlanceCard icon="💼" label="Job Type" value={job.jobType || job.salaryType} />
                 <GlanceCard icon="📍" label="Location" value={job.location} />
-                <GlanceCard icon="⏱️" label="Duration" value={job.duration} />
+                <GlanceCard icon="⏱️" label={isTask ? "Est. Duration" : "Duration"} value={job.duration} />
                 <GlanceCard icon="📈" label="Experience" value={job.experience} />
                 <GlanceCard icon="🏠" label="Work Mode" value={job.workMode} />
-                <GlanceCard icon="👥" label="Vacancies" value={`${job.vacanciesFilled} / ${job.jobVacancy}`} />
+                <GlanceCard icon="👥" label={isTask ? "People Needed" : "Vacancies"} value={`${job.vacanciesFilled} / ${job.jobVacancy}`} />
                 <GlanceCard icon="📋" label="Applicants" value={`${job.applicants} applied`} />
-                <GlanceCard icon="📅" label="Posted" value={job.postedAt} />
+                {!isTask && <GlanceCard icon="📅" label="Posted" value={job.postedAt} />}
               </div>
             </div>
 
-            {/* About the Role */}
+            {/* About the Role / Task Description */}
             {aboutText && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 min-w-0">
-                <h2 className="font-bold text-gray-900 text-base mb-4">About the Role</h2>
+                <h2 className="font-bold text-gray-900 text-base mb-4">{isTask ? "Task Description" : "About the Role"}</h2>
                 {looksLikeHtml(aboutText) ? (
                   <RichTextView html={aboutText} />
                 ) : (
@@ -927,7 +937,7 @@ export default function JobDetailPage() {
 
             {job.perks.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-                <h2 className="font-bold text-gray-900 text-base mb-4">Perks & Benefits</h2>
+                <h2 className="font-bold text-gray-900 text-base mb-4">{isTask ? "Deliverables" : "Perks & Benefits"}</h2>
                 <div className="flex flex-wrap gap-3">
                   {job.perks.map((perk) => (
                     <div key={perk} className="flex items-center gap-2 bg-gray-50 border border-gray-100 px-3 py-2 rounded-xl">
@@ -948,10 +958,10 @@ export default function JobDetailPage() {
                 <DetailRow label="Department" value={job.department} />
                 <DetailRow label="Salary Type" value={job.salaryType} />
                 {salaryMaxDisplay && <DetailRow label="Salary Max" value={salaryMaxDisplay} />}
-                <DetailRow label="Work Shift" value={job.shift} />
-                <DetailRow label="Education" value={job.education !== "Any" ? job.education : ""} />
-                <DetailRow label="Gender Preference" value={job.gender} />
-                <DetailRow label="Application Deadline" value={job.deadline} />
+                {!isTask && <DetailRow label="Work Shift" value={job.shift} />}
+                {!isTask && <DetailRow label="Education" value={job.education !== "Any" ? job.education : ""} />}
+                {!isTask && <DetailRow label="Gender Preference" value={job.gender} />}
+                <DetailRow label={isTask ? "Task Deadline" : "Application Deadline"} value={job.deadline} />
               </div>
               {/* Rendered full-width — this field can hold long free-form text */}
               <div className="pt-1">
@@ -1052,7 +1062,7 @@ export default function JobDetailPage() {
             <div className="hidden lg:block bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <div className="text-center mb-5">
                 <p className="text-2xl font-extrabold text-gray-900">{salaryDisplay}</p>
-                <p className="text-sm text-gray-400 mt-1">Application deadline: {job.deadline}</p>
+                <p className="text-sm text-gray-400 mt-1">{isTask ? "Task deadline" : "Application deadline"}: {job.deadline}</p>
               </div>
 
               {isSeeker ? (
@@ -1070,7 +1080,7 @@ export default function JobDetailPage() {
                     onClick={openApplyModal}
                     className="w-full py-3.5 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-200 mb-3"
                   >
-                    Apply Now
+                    {applyLabel}
                   </button>
                 )
               ) : (
@@ -1136,8 +1146,8 @@ export default function JobDetailPage() {
                   { icon: "📍", label: "Location", value: job.area || job.location },
                   { icon: "🏢", label: "Department", value: job.department },
                   { icon: "⏱", label: "Duration", value: job.duration },
-                  { icon: "🕐", label: "Shift", value: job.shift },
-                  { icon: "🎓", label: "Education", value: job.education !== "Any" ? job.education : "" },
+                  { icon: "🕐", label: "Shift", value: isTask ? "" : job.shift },
+                  { icon: "🎓", label: "Education", value: isTask || job.education === "Any" ? "" : job.education },
                   { icon: "👥", label: "Vacancies", value: `${job.vacanciesFilled} / ${job.jobVacancy} filled` },
                   { icon: "📋", label: "Applicants", value: `${job.applicants} applied` },
                   { icon: "📅", label: "Deadline", value: job.deadline },

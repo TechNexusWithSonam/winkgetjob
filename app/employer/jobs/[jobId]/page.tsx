@@ -32,6 +32,7 @@ interface JobDetailData {
   job: {
     id: string;
     title: string;
+    postingType?: "job" | "task";
     description: string;
     category: string;
     budget: string;
@@ -158,6 +159,9 @@ export default function EmployerJobDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                {job.postingType === "task" ? "TASK" : "JOB"}
+              </span>
               <h1 className="text-2xl font-extrabold text-slate-900">{job.title}</h1>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">{job.status}</span>
             </div>

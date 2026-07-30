@@ -5,6 +5,7 @@ import HeroImageSlider from "./components/HeroImageSlider";
 import TopRatedFreelancers from "./components/TopRatedFreelancers";
 import TrustedCompanies from "./components/TrustedCompanies";
 import BrowseCategories from "./components/BrowseCategories";
+import DiscoverPaths from "./components/DiscoverPaths";
 import { getPublicStats } from "./lib/data";
 
 const features = [
@@ -201,6 +202,9 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── Discover: Hire or Find Work ── */}
+      <DiscoverPaths />
 
       {/* ── Trusted By ── */}
       <TrustedCompanies />

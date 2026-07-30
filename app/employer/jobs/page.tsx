@@ -9,6 +9,7 @@ type JobStatus = "Active" | "Paused" | "Closed";
 interface Job {
   id: string;
   title: string;
+  postingType?: "job" | "task";
   category: string;
   budget: string;
   type: string;
@@ -36,6 +37,7 @@ export default function MyJobsPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [filter, setFilter] = useState<"All" | JobStatus>("All");
+  const [typeFilter, setTypeFilter] = useState<"All" | "job" | "task">("All");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -61,11 +63,17 @@ export default function MyJobsPage() {
 
   const filtered = jobs.filter((j) => {
     const matchFilter = filter === "All" || j.status === filter;
+    const matchType = typeFilter === "All" || (j.postingType ?? "job") === typeFilter;
     const matchSearch = j.title.toLowerCase().includes(search.toLowerCase()) || j.category.toLowerCase().includes(search.toLowerCase());
-    return matchFilter && matchSearch;
+    return matchFilter && matchType && matchSearch;
   });
 
   const counts = { All: jobs.length, Active: jobs.filter((j) => j.status === "Active").length, Paused: jobs.filter((j) => j.status === "Paused").length, Closed: jobs.filter((j) => j.status === "Closed").length };
+  const typeCounts = {
+    All: jobs.length,
+    job: jobs.filter((j) => (j.postingType ?? "job") === "job").length,
+    task: jobs.filter((j) => (j.postingType ?? "job") === "task").length,
+  };
 
   return (
     <div className="space-y-6 max-w-[1200px]">
@@ -80,6 +88,18 @@ export default function MyJobsPage() {
             <button key={f} onClick={() => setFilter(f)}
               className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${filter === f ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-800"}`}>
               {f} <span className="opacity-60">({counts[f]})</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-sm overflow-x-auto max-w-full">
+          {([
+            { key: "All", label: "All" },
+            { key: "job", label: "Jobs" },
+            { key: "task", label: "Tasks" },
+          ] as const).map(({ key, label }) => (
+            <button key={key} onClick={() => setTypeFilter(key)}
+              className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${typeFilter === key ? "bg-green-600 text-white" : "text-slate-500 hover:text-slate-800"}`}>
+              {label} <span className="opacity-60">({typeCounts[key]})</span>
             </button>
           ))}
         </div>
@@ -111,6 +131,9 @@ export default function MyJobsPage() {
               <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start gap-3 flex-wrap mb-2">
+                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                      {job.postingType === "task" ? "TASK" : "JOB"}
+                    </span>
                     <h3 className="font-bold text-slate-900 text-base">{job.title}</h3>
                     <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLE[job.status]}`}>{job.status}</span>
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">

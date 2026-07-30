@@ -405,42 +405,79 @@ function FreelancersContent() {
       <Navbar />
 
       {/* Page Header */}
-      <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <nav className="flex items-center gap-2 text-slate-400 text-sm mb-4">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+      <div className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-green-900 text-white overflow-hidden">
+        <div className="absolute inset-0 opacity-10 pointer-events-none">
+          <div className="absolute -top-10 left-16 w-72 h-72 bg-green-400 rounded-full filter blur-3xl" />
+          <div className="absolute -bottom-16 right-10 w-56 h-56 bg-blue-400 rounded-full filter blur-3xl" />
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 relative z-10">
+          <nav className="flex items-center gap-2 text-slate-400 text-sm mb-6">
+            <Link href="/" className="hover:text-white transition-colors flex items-center gap-1.5">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+              Home
+            </Link>
+            <svg className="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <Link href="/hire-talent" className="hover:text-white transition-colors">Hire Talent</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            <span className="text-white font-medium">{selectedCategories.length === 1 ? selectedCategories[0] : "All Freelancers"}</span>
+            <svg className="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            <span className="text-white font-medium truncate max-w-[160px] sm:max-w-none">{selectedCategories.length === 1 ? selectedCategories[0] : "All Freelancers"}</span>
           </nav>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-extrabold mb-1">{selectedCategories.length === 1 ? selectedCategories[0] : "Browse Freelancers"}</h1>
-              <p className="text-slate-300 text-sm">
-                {loading ? "Loading..." : `${total} freelancers found`}
-                {urlName && !loading && (
-                  <span className="ml-2 text-slate-400">· name: &quot;{urlName}&quot;</span>
+
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-2 bg-green-500/15 border border-green-500/30 text-green-300 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
+                <span className={`w-1.5 h-1.5 rounded-full bg-green-400 ${loading ? "" : "animate-pulse"}`} />
+                {loading ? "Searching…" : `${total.toLocaleString()} freelancer${total === 1 ? "" : "s"} found`}
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight mb-2">
+                {selectedCategories.length === 1 ? (
+                  selectedCategories[0]
+                ) : (
+                  <>Browse <span className="text-green-400">Freelancers</span></>
                 )}
-                {urlSearch && !loading && (
-                  <span className="ml-2 text-slate-400">· skill: &quot;{urlSearch}&quot;</span>
-                )}
-                {activeFiltersCount > 0 && <span className="ml-2 text-slate-400">· {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied</span>}
+              </h1>
+              <p className="text-slate-300 text-sm sm:text-base max-w-xl">
+                Find vetted, top-rated professionals ready to start your project today.
               </p>
+
+              {(urlName || urlSearch || activeFiltersCount > 0) && !loading && (
+                <div className="flex items-center gap-2 mt-4 flex-wrap">
+                  {urlName && (
+                    <span className="text-xs font-medium text-green-300 bg-green-500/10 border border-green-500/20 px-3 py-1 rounded-full">
+                      Name: &quot;{urlName}&quot;
+                    </span>
+                  )}
+                  {urlSearch && (
+                    <span className="text-xs font-medium text-green-300 bg-green-500/10 border border-green-500/20 px-3 py-1 rounded-full">
+                      Skill: &quot;{urlSearch}&quot;
+                    </span>
+                  )}
+                  {activeFiltersCount > 0 && (
+                    <span className="text-xs font-medium text-slate-300 bg-white/10 border border-white/10 px-3 py-1 rounded-full">
+                      {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            <div className="flex items-center gap-3">
+
+            <div className="flex items-center gap-2.5 bg-white/5 border border-white/10 rounded-2xl p-2 shrink-0">
               <button
                 onClick={() => setShowMobileFilter(true)}
-                className="lg:hidden flex items-center gap-2 bg-white/15 border border-white/30 text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-white/25 transition-colors"
+                className="lg:hidden flex items-center gap-2 bg-white/10 border border-white/20 text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-white/20 transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
                 Filters{activeFiltersCount > 0 && ` (${activeFiltersCount})`}
               </button>
-              <span className="text-sm text-slate-300 whitespace-nowrap hidden sm:block">Sort by:</span>
+              <div className="hidden sm:flex items-center gap-2 pl-1">
+                <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9M3 12h9m0 0l3-3m-3 3l3 3M17 20V8" /></svg>
+                <span className="text-sm text-slate-300 whitespace-nowrap">Sort by</span>
+              </div>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="appearance-none bg-white/15 border border-white/30 text-white text-sm font-medium px-4 py-2.5 pr-9 rounded-xl focus:outline-none cursor-pointer hover:bg-white/25 transition-colors"
+                className="appearance-none bg-white/10 border border-white/20 text-white text-sm font-medium px-4 py-2.5 pr-9 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-400/40 cursor-pointer hover:bg-white/20 transition-colors"
               >
                 <option value="rating" className="text-gray-900 bg-white">Top Rated</option>
                 <option value="rate-low" className="text-gray-900 bg-white">Rate/Hour: Low to High</option>

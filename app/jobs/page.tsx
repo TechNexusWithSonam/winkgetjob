@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
@@ -22,6 +22,7 @@ type SortOption = "latest" | "budget-high" | "budget-low" | "rating";
 interface Job {
   id: string;
   title: string;
+  postingType?: "job" | "task";
   company: string;
   location: string;
   description: string;
@@ -36,6 +37,7 @@ interface Job {
   skills: string[];
   postedAt: string;
   duration: string;
+  deadline?: string | null;
   initials: string;
   avatarColor: string;
   companyLogoUrl?: string | null;
@@ -145,17 +147,20 @@ function JobCard({
   onApplied: (jobId: string) => void;
 }) {
   return (
-    <div className={`relative bg-white rounded-2xl border transition-all duration-200 hover:shadow-md hover:border-green-200 group cursor-pointer ${job.isFeatured ? "border-green-200 shadow-sm" : "border-gray-100"}`}>
+    <div className={`relative bg-white rounded-2xl border transition-all duration-200 hover:shadow-lg hover:shadow-green-900/5 hover:border-green-200 hover:-translate-y-0.5 group cursor-pointer ${job.isFeatured ? "border-green-200 shadow-sm" : "border-gray-100"}`}>
       <Link
         href={`/jobs/${job.id}`}
         className="absolute inset-0 z-0 rounded-2xl"
         aria-label={`View job: ${job.title}`}
       />
-      {job.isFeatured && (
-        <div className="relative z-[1] px-5 pt-3 pb-0 pointer-events-none">
+      <div className="relative z-[1] px-5 pt-4 pb-0 pointer-events-none flex items-center gap-2">
+        <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+          {job.postingType === "task" ? "TASK" : "JOB"}
+        </span>
+        {job.isFeatured && (
           <span className="text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200">✦ Featured</span>
-        </div>
-      )}
+        )}
+      </div>
       <div className="relative z-[1] p-5 pointer-events-none">
         <div className="flex gap-4">
           <ProfileAvatar
@@ -216,6 +221,10 @@ function JobCard({
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   {job.duration}
                 </span>
+                <span className="text-xs text-gray-400 flex items-center gap-1">
+                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                  {job.experience}
+                </span>
                 <div className="flex items-center gap-1.5">
                   <StarRating rating={job.rating} />
                   <span className="text-xs text-gray-500 font-medium">{job.rating}</span>
@@ -224,6 +233,10 @@ function JobCard({
               </div>
               <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
                 <span className="text-xs text-gray-400">{job.postedAt}</span>
+                <span className="text-xs font-semibold text-green-700 group-hover:text-green-800 flex items-center gap-1">
+                  {job.postingType === "task" ? "View Task" : "View Job"}
+                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
+                </span>
                 <div className="pointer-events-auto relative z-[2]">
                   <JobApplyActions
                   job={{ id: job.id, title: job.title, company: job.company, budget: job.budget, budgetType: job.budgetType }}
@@ -280,8 +293,11 @@ function JobsPageContent() {
   });
   const [selectedJobTypes, setSelectedJobTypes] = useState<JobType[]>([]);
   const [selectedWorkModes, setSelectedWorkModes] = useState<WorkMode[]>([]);
+  const [postingTypeFilter, setPostingTypeFilter] = useState<"All" | "job" | "task">("All");
   const [sortBy, setSortBy] = useState<SortOption>("latest");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const locationInputRef = useRef<HTMLInputElement>(null);
   const [userRole, setUserRole] = useState<"seeker" | "employer" | null>(null);
   const isSeeker = userRole === "seeker";
   const { hasApplied, markApplied } = useSeekerAppliedJobs(isSeeker);
@@ -299,7 +315,7 @@ function JobsPageContent() {
 
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, locationFilter, selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy]);
+  }, [searchQuery, locationFilter, selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, postingTypeFilter, sortBy]);
 
   const fetchJobs = useCallback(() => {
     const params = new URLSearchParams();
@@ -314,6 +330,7 @@ function JobsPageContent() {
     if (selectedExperience.length) params.set("experience", selectedExperience.join(","));
     if (selectedJobTypes.length) params.set("budgetType", selectedJobTypes.join(","));
     if (selectedWorkModes.length) params.set("workMode", selectedWorkModes.join(","));
+    if (postingTypeFilter !== "All") params.set("postingType", postingTypeFilter);
     params.set("sortBy", sortBy);
     params.set("page", String(page));
     params.set("limit", String(PAGE_SIZE));
@@ -338,9 +355,15 @@ function JobsPageContent() {
         }
       })
       .finally(() => setLoading(false));
-  }, [searchQuery, locationFilter, selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, sortBy, page]);
+  }, [searchQuery, locationFilter, selectedBudget, selectedExperience, selectedJobTypes, selectedWorkModes, postingTypeFilter, sortBy, page]);
 
   useEffect(() => { fetchJobs(); }, [fetchJobs]);
+
+  function handleHeroSearch(e?: FormEvent) {
+    e?.preventDefault();
+    setSearchQuery((searchInputRef.current?.value ?? "").trim());
+    setLocationFilter((locationInputRef.current?.value ?? "").trim());
+  }
 
   function toggleExperience(level: ExperienceLevel) {
     setSelectedExperience((prev) => prev.includes(level) ? prev.filter((x) => x !== level) : [...prev, level]);
@@ -374,92 +397,198 @@ function JobsPageContent() {
     <div className="min-h-screen bg-gray-50 font-sans">
       <Navbar />
 
-      {/* ── Category Hero ── */}
-      <div className="bg-gradient-to-r from-green-700 to-emerald-600 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-green-200 text-xs sm:text-sm mb-2 sm:mb-4">
+      {/* ── Hero ── */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-green-700 via-green-600 to-emerald-600 text-white">
+        {/* Decorative glow shapes — purely visual, clipped to the hero */}
+        <div className="pointer-events-none absolute -top-24 -right-16 w-80 h-80 bg-white/10 rounded-full blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 w-96 h-96 bg-emerald-400/20 rounded-full blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute top-1/3 right-1/4 w-40 h-40 bg-white/5 rounded-full blur-2xl hidden lg:block" aria-hidden />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 lg:pt-10 pb-8 sm:pb-12 lg:pb-14">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-green-200 text-xs sm:text-sm mb-5 sm:mb-6">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <span className="text-white font-medium">Browse Jobs</span>
           </nav>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold mb-1 sm:mb-2">Browse Jobs</h1>
-              <p className="text-green-100 text-sm">
-                {loading ? "Loading..." : `${total} jobs found`}
-                {activeFiltersCount > 0 && <span className="ml-2 text-green-200">· {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied</span>}
+
+          <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-10">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight max-w-xl">Find Your Next Opportunity</h1>
+              <p className="text-green-50/90 text-sm sm:text-base mt-2.5 sm:mt-3 max-w-lg">
+                Explore opportunities from companies looking for talented professionals like you.
               </p>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-              <button
-                onClick={() => setShowMobileFilter(true)}
-                className="lg:hidden flex flex-1 sm:flex-none items-center justify-center gap-2 bg-white/15 border border-white/30 text-white text-sm font-semibold px-3 sm:px-4 py-2.5 rounded-xl hover:bg-white/25 transition-colors"
+
+              {/* Search bar */}
+              <form
+                onSubmit={handleHeroSearch}
+                className="mt-6 bg-white rounded-2xl shadow-xl shadow-black/10 p-1.5 sm:p-2 flex flex-col sm:flex-row items-stretch gap-1.5 sm:gap-1 max-w-2xl"
               >
-                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
-                Filters{activeFiltersCount > 0 && ` (${activeFiltersCount})`}
-              </button>
-              <span className="text-sm text-green-200 whitespace-nowrap hidden sm:block">Sort by:</span>
-              <div className="relative flex-1 sm:flex-none min-w-0">
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className="appearance-none w-full sm:w-auto bg-white/15 border border-white/30 text-white text-sm font-medium px-3 sm:px-4 py-2.5 pr-8 sm:pr-9 rounded-xl focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer hover:bg-white/25 transition-colors">
-                  <option value="latest" className="text-gray-900 bg-white">Latest First</option>
-                  <option value="budget-high" className="text-gray-900 bg-white">Budget: High to Low</option>
-                  <option value="budget-low" className="text-gray-900 bg-white">Budget: Low to High</option>
-                  <option value="rating" className="text-gray-900 bg-white">Highest Rated</option>
-                </select>
-                <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5">
+                  <svg className="w-4.5 h-4.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                  <input
+                    key={`search-${searchQuery}`}
+                    ref={searchInputRef}
+                    defaultValue={searchQuery}
+                    placeholder="Job title, skills or keywords"
+                    className="flex-1 min-w-0 text-sm text-gray-800 placeholder:text-gray-400 outline-none bg-transparent"
+                  />
+                </div>
+                <div className="hidden sm:block w-px bg-gray-100 my-1.5" />
+                <div className="flex-1 sm:flex-none sm:w-52 flex items-center gap-2.5 px-3.5 py-2.5 border-t sm:border-t-0 border-gray-100">
+                  <svg className="w-4.5 h-4.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  <input
+                    key={`location-${locationFilter}`}
+                    ref={locationInputRef}
+                    defaultValue={locationFilter}
+                    placeholder="City, state or remote"
+                    className="flex-1 min-w-0 text-sm text-gray-800 placeholder:text-gray-400 outline-none bg-transparent"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="shrink-0 inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                  Search Jobs
+                </button>
+              </form>
+
+              {/* Trust indicators */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs sm:text-sm text-green-50/90">
+                <span className="inline-flex items-center gap-1.5">
+                  <svg className="w-4 h-4 text-green-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V7a2 2 0 00-2-2h-3V4a2 2 0 00-2-2h-2a2 2 0 00-2 2v1H6a2 2 0 00-2 2v6m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0H4m6-2h4" /></svg>
+                  {loading ? "…" : total} Jobs Available
+                </span>
+                <span className="hidden sm:inline text-white/30">•</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <svg className="w-4 h-4 text-green-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                  Verified Companies
+                </span>
+                <span className="hidden sm:inline text-white/30">•</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <svg className="w-4 h-4 text-green-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  Remote &amp; On-site Opportunities
+                </span>
+              </div>
+            </div>
+
+            {/* Abstract hiring illustration — decorative, hidden below lg */}
+            <div className="relative hidden lg:flex items-center justify-center w-64 h-64 shrink-0">
+              <div className="absolute inset-4 bg-white/10 rounded-[2.5rem] rotate-6" aria-hidden />
+              <div className="absolute w-40 rotate-[-8deg] -translate-x-7 -translate-y-10 bg-white rounded-2xl shadow-2xl p-3.5">
+                <div className="w-9 h-9 rounded-xl bg-green-100 flex items-center justify-center mb-2.5">
+                  <svg className="w-5 h-5 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V7a2 2 0 00-2-2h-3V4a2 2 0 00-2-2h-2a2 2 0 00-2 2v1H6a2 2 0 00-2 2v6m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0H4m6-2h4" /></svg>
+                </div>
+                <div className="h-2 bg-gray-200 rounded-full w-full mb-1.5" />
+                <div className="h-2 bg-gray-100 rounded-full w-2/3" />
+              </div>
+              <div className="absolute w-44 rotate-3 translate-x-9 translate-y-14 bg-white rounded-2xl shadow-2xl p-3.5 flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-green-600 flex items-center justify-center shrink-0">
+                  <svg className="w-4.5 h-4.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="h-2 bg-gray-200 rounded-full w-full mb-1.5" />
+                  <div className="h-2 bg-gray-100 rounded-full w-1/2" />
+                </div>
+              </div>
+              <div className="absolute -top-3 right-4 w-12 h-12 rounded-2xl bg-yellow-300 shadow-lg rotate-12 flex items-center justify-center">
+                <svg className="w-5 h-5 text-yellow-800" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
               </div>
             </div>
           </div>
-
-          {/* Active filter chips */}
-          {activeFiltersCount > 0 && (
-            <div className="flex items-center gap-2 mt-4 flex-wrap">
-              {searchQuery.trim() && (
-                <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
-                  &ldquo;{searchQuery.trim()}&rdquo;
-                  <button onClick={() => setSearchQuery("")}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                </span>
-              )}
-              {locationFilter && (
-                <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
-                  {locationFilter}
-                  <button onClick={() => setLocationFilter("")}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                </span>
-              )}
-              {selectedBudget !== null && (
-                <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
-                  {BUDGET_RANGES[selectedBudget].label}
-                  <button onClick={() => setSelectedBudget(null)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                </span>
-              )}
-              {selectedExperience.map((lvl) => (
-                <span key={lvl} className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
-                  {lvl}<button onClick={() => toggleExperience(lvl)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                </span>
-              ))}
-              {selectedJobTypes.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
-                  {t}<button onClick={() => toggleJobType(t)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                </span>
-              ))}
-              {selectedWorkModes.map((m) => (
-                <span key={m} className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/30">
-                  {m}<button onClick={() => toggleWorkMode(m)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                </span>
-              ))}
-              <button onClick={clearAll} className="text-xs text-green-200 hover:text-white underline transition-colors">Clear all</button>
-            </div>
-          )}
         </div>
       </div>
 
       {/* ── Main Content ── */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+        {/* Results toolbar */}
+        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm px-4 sm:px-5 py-3.5 mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3 flex-wrap min-w-0">
+            <p className="text-sm text-gray-600 shrink-0">
+              <span className="font-bold text-gray-900">{loading ? "…" : total}</span> job{total === 1 ? "" : "s"} found
+            </p>
+            <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg p-1 shrink-0">
+              {([
+                { key: "All", label: "All" },
+                { key: "job", label: "Jobs" },
+                { key: "task", label: "Tasks" },
+              ] as const).map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => setPostingTypeFilter(key)}
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${
+                    postingTypeFilter === key ? "bg-green-600 text-white" : "text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {activeFiltersCount > 0 && (
+              <div className="flex items-center gap-2 flex-wrap">
+                {searchQuery.trim() && (
+                  <span className="inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-200">
+                    &ldquo;{searchQuery.trim()}&rdquo;
+                    <button onClick={() => setSearchQuery("")}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                  </span>
+                )}
+                {locationFilter && (
+                  <span className="inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-200">
+                    {locationFilter}
+                    <button onClick={() => setLocationFilter("")}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                  </span>
+                )}
+                {selectedBudget !== null && (
+                  <span className="inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-200">
+                    {BUDGET_RANGES[selectedBudget].label}
+                    <button onClick={() => setSelectedBudget(null)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                  </span>
+                )}
+                {selectedExperience.map((lvl) => (
+                  <span key={lvl} className="inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-200">
+                    {lvl}<button onClick={() => toggleExperience(lvl)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                  </span>
+                ))}
+                {selectedJobTypes.map((t) => (
+                  <span key={t} className="inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-200">
+                    {t}<button onClick={() => toggleJobType(t)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                  </span>
+                ))}
+                {selectedWorkModes.map((m) => (
+                  <span key={m} className="inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-200">
+                    {m}<button onClick={() => toggleWorkMode(m)}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                  </span>
+                ))}
+                <button onClick={clearAll} className="text-xs text-green-600 hover:text-green-700 font-semibold underline underline-offset-2 transition-colors">Clear all</button>
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
+            <button
+              onClick={() => setShowMobileFilter(true)}
+              className="lg:hidden flex flex-1 sm:flex-none items-center justify-center gap-2 bg-gray-50 border border-gray-200 text-gray-700 text-sm font-semibold px-3 sm:px-4 py-2.5 rounded-xl hover:bg-gray-100 transition-colors"
+            >
+              <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+              Filters{activeFiltersCount > 0 && ` (${activeFiltersCount})`}
+            </button>
+            <span className="text-xs text-gray-400 whitespace-nowrap hidden sm:block">Sort by:</span>
+            <div className="relative flex-1 sm:flex-none min-w-0">
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className="appearance-none w-full sm:w-auto bg-gray-50 border border-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2.5 pr-8 sm:pr-9 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-200 cursor-pointer hover:bg-gray-100 transition-colors">
+                <option value="latest">Latest First</option>
+                <option value="budget-high">Budget: High to Low</option>
+                <option value="budget-low">Budget: Low to High</option>
+                <option value="rating">Highest Rated</option>
+              </select>
+              <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+            </div>
+          </div>
+        </div>
+
         <div className="flex gap-6 items-start">
           {/* ── Sidebar ── */}
-          <aside className="hidden lg:block w-72 shrink-0 sticky top-20">
+          <aside className="hidden lg:block w-64 shrink-0 sticky top-20">
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+              <div className="flex items-center justify-between px-4 py-3.5 border-b border-gray-100">
                 <h2 className="font-bold text-gray-900 text-sm">Filters</h2>
                 {activeFiltersCount > 0 && (
                   <button onClick={clearAll} className="text-xs text-green-600 font-semibold hover:text-green-700 flex items-center gap-1">
@@ -470,11 +599,11 @@ function JobsPageContent() {
               </div>
 
               {/* Budget Range */}
-              <div className="px-5 py-4 border-b border-gray-50">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Budget Range</h3>
-                <div className="space-y-1">
+              <div className="px-4 py-3.5 border-b border-gray-50">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2.5">Budget Range</h3>
+                <div className="space-y-0.5">
                   {BUDGET_RANGES.map((range, idx) => (
-                    <label key={idx} className="flex items-center gap-3 cursor-pointer group py-1">
+                    <label key={idx} className="flex items-center gap-2.5 cursor-pointer group py-1">
                       <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${selectedBudget === idx ? "border-green-600 bg-green-600" : "border-gray-300 group-hover:border-green-400"}`}>
                         {selectedBudget === idx && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                       </div>
@@ -486,9 +615,9 @@ function JobsPageContent() {
               </div>
 
               {/* Experience Level */}
-              <div className="px-5 py-4 border-b border-gray-50">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Experience Level</h3>
-                <div className="space-y-0.5">
+              <div className="px-4 py-3.5 border-b border-gray-50">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2.5">Experience Level</h3>
+                <div className="space-y-0">
                   {EXPERIENCE_LEVELS.map((lvl) => (
                     <CheckboxItem key={lvl} checked={selectedExperience.includes(lvl)} onChange={() => toggleExperience(lvl)} label={lvl} count={filterMeta.experienceCounts?.[lvl]} />
                   ))}
@@ -496,9 +625,9 @@ function JobsPageContent() {
               </div>
 
               {/* Job Type */}
-              <div className="px-5 py-4 border-b border-gray-50">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Job Type</h3>
-                <div className="space-y-0.5">
+              <div className="px-4 py-3.5 border-b border-gray-50">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2.5">Job Type</h3>
+                <div className="space-y-0">
                   {JOB_TYPES.map((t) => (
                     <CheckboxItem key={t} checked={selectedJobTypes.includes(t)} onChange={() => toggleJobType(t)} label={t} count={filterMeta.jobTypeCounts?.[t]} />
                   ))}
@@ -506,9 +635,9 @@ function JobsPageContent() {
               </div>
 
               {/* Work Mode */}
-              <div className="px-5 py-4">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Work Mode</h3>
-                <div className="space-y-0.5">
+              <div className="px-4 py-3.5">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2.5">Work Mode</h3>
+                <div className="space-y-0">
                   {WORK_MODES.map((m) => (
                     <CheckboxItem key={m} checked={selectedWorkModes.includes(m)} onChange={() => toggleWorkMode(m)} label={m} count={filterMeta.workModeCounts?.[m]} />
                   ))}

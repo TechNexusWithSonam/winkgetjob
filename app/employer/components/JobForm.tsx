@@ -10,6 +10,7 @@ type EmploymentType = "Full Time" | "Part Time" | "Contract" | "Internship";
 type ShiftType = "Day" | "Night" | "Rotational" | "Flexible";
 type GenderPref = "Any" | "Male" | "Female";
 type ExperienceLevel = "Fresher" | "0-1 Years" | "1-2 Years" | "2-5 Years" | "5-10 Years" | "10+ Years";
+type PostingType = "job" | "task";
 
 const EXPERIENCE_OPTIONS: ExperienceLevel[] = [
   "Fresher", "0-1 Years", "1-2 Years", "2-5 Years", "5-10 Years", "10+ Years",
@@ -41,6 +42,7 @@ const EDUCATION_OPTIONS = [
 ];
 
 const DURATION_OPTIONS = [
+  "1–3 days", "3–5 days", "1–2 weeks",
   "Less than 1 month", "1–3 months", "3–6 months", "6+ months", "Ongoing",
 ];
 
@@ -62,6 +64,7 @@ interface JobFormProps {
 }
 
 function buildRequestBody(state: {
+  postingType: PostingType;
   title: string;
   category: string;
   department: string;
@@ -82,6 +85,8 @@ function buildRequestBody(state: {
   faqs: FAQItem[];
   duration: string;
   jobVacancy: string;
+  deadline: string;
+  deliverables: string[];
 }) {
   const budgetTypeMap: Record<string, string> = {
     Monthly: "Monthly",
@@ -89,7 +94,9 @@ function buildRequestBody(state: {
     Hourly: "Hourly",
     "Project Wise": "Project",
   };
+  const isTask = state.postingType === "task";
   return {
+    postingType: state.postingType,
     title: state.title,
     category: state.category,
     department: state.department,
@@ -103,17 +110,19 @@ function buildRequestBody(state: {
     salaryType: state.salaryType,
     jobType: state.jobType,
     workMode: state.jobType,
-    employmentType: state.employmentType,
-    shift: state.shift,
+    employmentType: isTask ? "" : state.employmentType,
+    shift: isTask ? "" : state.shift,
     experience: state.experience,
-    education: state.education,
-    gender: state.gender,
+    education: isTask ? "" : state.education,
+    gender: isTask ? "Any" : state.gender,
     skills: state.skills,
     description: state.description,
     responsibilities: state.responsibilities,
     duration: state.duration,
     jobVacancy: Number(state.jobVacancy),
     faqs: state.faqs.filter((f) => f.q.trim()),
+    deadline: state.deadline || undefined,
+    perks: isTask ? state.deliverables : [],
   };
 }
 
@@ -147,6 +156,8 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
   }, []);
 
   /* ── form state ── */
+  const [postingType, setPostingType] = useState<PostingType>("job");
+  const isTask = postingType === "task";
   const [title, setTitle] = useState("");
   const [area, setArea] = useState("");
   const [category, setCategory] = useState("");
@@ -169,6 +180,9 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
   const [gender, setGender] = useState<GenderPref>("Any");
   const [duration, setDuration] = useState("1–3 months");
   const [jobVacancy, setJobVacancy] = useState("1");
+  const [deadline, setDeadline] = useState("");
+  const [deliverables, setDeliverables] = useState<string[]>([]);
+  const [customDeliverable, setCustomDeliverable] = useState("");
 
   const [faqs, setFaqs] = useState<FAQItem[]>([{ q: "", a: "" }]);
   const [jobStatus, setJobStatus] = useState<JobStatus>("Active");
@@ -188,6 +202,14 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
     if (s && !skills.includes(s)) setSkills((p) => [...p, s]);
     setCustomSkill("");
   }
+  function addDeliverable() {
+    const d = customDeliverable.trim();
+    if (d && !deliverables.includes(d)) setDeliverables((p) => [...p, d]);
+    setCustomDeliverable("");
+  }
+  function removeDeliverable(d: string) {
+    setDeliverables((p) => p.filter((x) => x !== d));
+  }
   function addFAQ() { setFaqs((p) => [...p, { q: "", a: "" }]); }
   function removeFAQ(i: number) { setFaqs((p) => p.filter((_, idx) => idx !== i)); }
   function updateFAQ(i: number, field: "q" | "a", val: string) {
@@ -205,6 +227,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
           setLoadError("Job not found.");
           return;
         }
+        setPostingType(job.postingType === "task" ? "task" : "job");
         setTitle(job.title || "");
         setArea(job.area || job.location || "");
         setCategory(job.category || "");
@@ -224,6 +247,8 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
         setSkills(job.skills || []);
         setDuration(job.duration || "1–3 months");
         setJobVacancy(job.jobVacancy != null ? String(job.jobVacancy) : "1");
+        setDeadline(job.deadlineIso || "");
+        setDeliverables(Array.isArray(job.perks) ? job.perks : []);
         setFaqs(job.faqs?.length ? job.faqs : [{ q: "", a: "" }]);
         const loadedStatus = job.status === "Closed" ? "Closed" : "Active";
         setJobStatus(loadedStatus);
@@ -249,6 +274,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
       return;
     }
     const body = buildRequestBody({
+      postingType,
       title,
       category,
       department,
@@ -269,6 +295,8 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
       faqs,
       duration,
       jobVacancy,
+      deadline,
+      deliverables,
     });
     try {
       const url = isEdit ? `/api/employer/jobs/${jobId}` : "/api/employer/jobs";
@@ -306,15 +334,16 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
 
   /* ── checklist ── */
   const checks = [
-    { label: "Job title", done: title.length > 3 },
+    { label: isTask ? "Task title" : "Job title", done: title.length > 3 },
     { label: "Location / Area", done: area.length > 0 },
     { label: "Category selected", done: category.length > 0 },
-    { label: "Job description added", done: description.trim().length > 0 },
-    { label: "Salary set", done: !!salaryMin },
-    { label: "Job vacancy set", done: !!jobVacancy && parseInt(jobVacancy, 10) >= 1 },
-    { label: "Job role defined", done: jobRole.length > 0 },
-    { label: "Responsibilities (50+ chars)", done: responsibilities.replace(/<[^>]*>/g, "").length >= 50 },
+    { label: isTask ? "Task description added" : "Job description added", done: description.trim().length > 0 },
+    { label: isTask ? "Budget set" : "Salary set", done: !!salaryMin },
+    { label: isTask ? "People needed set" : "Job vacancy set", done: !!jobVacancy && parseInt(jobVacancy, 10) >= 1 },
+    ...(isTask ? [] : [{ label: "Job role defined", done: jobRole.length > 0 }]),
+    { label: isTask ? "Task details (50+ chars)" : "Responsibilities (50+ chars)", done: responsibilities.replace(/<[^>]*>/g, "").length >= 50 },
     { label: "Skills added", done: skills.length > 0 },
+    ...(isTask ? [{ label: "Deliverables added", done: deliverables.length > 0 }] : []),
   ];
   const pct = Math.round((checks.filter((c) => c.done).length / checks.length) * 100);
 
@@ -324,19 +353,19 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
       <div className="max-w-lg mx-auto mt-16 text-center">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-12">
           <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-4xl mx-auto mb-6">✅</div>
-          <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Job Posted!</h2>
+          <h2 className="text-2xl font-extrabold text-slate-900 mb-2">{isTask ? "Task Posted!" : "Job Posted!"}</h2>
           <p className="text-slate-500 mb-8">
-            <strong className="text-slate-800">&ldquo;{title || "Untitled Job"}&rdquo;</strong> is now live. Candidates can start applying right away.
+            <strong className="text-slate-800">&ldquo;{title || (isTask ? "Untitled Task" : "Untitled Job")}&rdquo;</strong> is now live. {isTask ? "Freelancers can start submitting proposals right away." : "Candidates can start applying right away."}
           </p>
           <div className="flex gap-3 justify-center">
             <Link href="/employer" className="text-sm font-semibold text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors">
               Back to Dashboard
             </Link>
             <button
-              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setCategory(""); setJobRole(""); setDescription(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); setFaqs([{ q: "", a: "" }]); setSubmitError(""); }}
+              onClick={() => { setSubmitted(false); setTitle(""); setArea(""); setCategory(""); setJobRole(""); setDescription(""); setSkills([]); setResponsibilities(""); setSalaryMin(""); setSalaryMax(""); setFaqs([{ q: "", a: "" }]); setDeadline(""); setDeliverables([]); setSubmitError(""); }}
               className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors"
             >
-              Post Another Job
+              {isTask ? "Post Another Task" : "Post Another Job"}
             </button>
           </div>
         </div>
@@ -367,9 +396,20 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">{isEdit ? "Edit Job" : "Post a Job"}</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-extrabold text-slate-900">
+              {isEdit ? (isTask ? "Edit Task" : "Edit Job") : (isTask ? "Post a Task" : "Post a Job")}
+            </h1>
+            {isEdit && (
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${isTask ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                {isTask ? "TASK" : "JOB"}
+              </span>
+            )}
+          </div>
           <p className="text-sm text-slate-400 mt-0.5">
-            {isEdit ? "Update job details and keep your listing accurate" : "Fill in all details to attract the right candidates"}
+            {isEdit
+              ? (isTask ? "Update task details and keep your listing accurate" : "Update job details and keep your listing accurate")
+              : "Fill in all details to attract the right candidates"}
           </p>
         </div>
         <Link href={isEdit ? "/employer/jobs" : "/employer"} className="text-sm text-slate-500 hover:text-slate-700 flex items-center gap-1.5 transition-colors">
@@ -384,11 +424,54 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
         {/* ════════════════ FORM ════════════════ */}
         <form onSubmit={handleSubmit} className="space-y-5">
 
+          {/* ── 0. Posting Type (create only — locked after posting) ── */}
+          {!isEdit && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+                <h2 className="font-bold text-slate-800 text-sm">What are you posting?</h2>
+              </div>
+              <div className="px-6 py-5 grid sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPostingType("job")}
+                  className={`text-left p-4 rounded-xl border-2 transition-all ${
+                    postingType === "job" ? "border-green-500 bg-green-50/60" : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 mb-1.5">
+                    <span className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">💼</span>
+                    <span className="font-bold text-slate-900 text-sm">Job</span>
+                    {postingType === "job" && (
+                      <svg className="w-4 h-4 text-green-600 ml-auto shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 leading-relaxed">Looking for someone for an ongoing role or long-term project.</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPostingType("task")}
+                  className={`text-left p-4 rounded-xl border-2 transition-all ${
+                    postingType === "task" ? "border-green-500 bg-green-50/60" : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 mb-1.5">
+                    <span className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg shrink-0">✅</span>
+                    <span className="font-bold text-slate-900 text-sm">Task</span>
+                    {postingType === "task" && (
+                      <svg className="w-4 h-4 text-green-600 ml-auto shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 leading-relaxed">Need someone to complete a specific task or short-term assignment.</p>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ── 1. Job Basics ── */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">1</div>
-              <h2 className="font-bold text-slate-800 text-sm">Job Basics</h2>
+              <h2 className="font-bold text-slate-800 text-sm">{isTask ? "Task Basics" : "Job Basics"}</h2>
             </div>
 
             {/* Company logo strip */}
@@ -406,13 +489,13 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
               {/* Title */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Job Title <span className="text-red-400">*</span>
+                  {isTask ? "Task Title" : "Job Title"} <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Senior React Developer"
+                  placeholder={isTask ? "e.g. Build a React Landing Page" : "e.g. Senior React Developer"}
                   className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                   required
                 />
@@ -471,48 +554,54 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
               </div>
 
               {/* Job Role */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Job Role</label>
-                <input
-                  type="text"
-                  value={jobRole}
-                  onChange={(e) => setJobRole(e.target.value)}
-                  placeholder="e.g. Frontend Developer, Sales Executive, Content Writer"
-                  className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
-                />
-              </div>
+              {!isTask && (
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Job Role</label>
+                  <input
+                    type="text"
+                    value={jobRole}
+                    onChange={(e) => setJobRole(e.target.value)}
+                    placeholder="e.g. Frontend Developer, Sales Executive, Content Writer"
+                    className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                  />
+                </div>
+              )}
 
               {/* Description */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Job Description <span className="text-red-400">*</span>
+                  {isTask ? "Task Description" : "Job Description"} <span className="text-red-400">*</span>
                 </label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Give candidates a short overview of the role, the team, and what success looks like."
+                  placeholder={isTask
+                    ? "What needs to be completed, what should be delivered, and by when?"
+                    : "Give candidates a short overview of the role, the team, and what success looks like."}
                   rows={4}
                   className="w-full text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all resize-none leading-relaxed"
                   required
                 />
                 <p className="text-xs text-slate-400 mt-1.5">
-                  A brief summary of the role — use the Responsibilities section below for a detailed task list.
+                  {isTask
+                    ? "A brief summary of the task — use the section below for detailed requirements and deliverables."
+                    : "A brief summary of the role — use the Responsibilities section below for a detailed task list."}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* ── 2. Compensation & Job Type ── */}
+          {/* ── 2. Compensation & Timeline ── */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">2</div>
-              <h2 className="font-bold text-slate-800 text-sm">Compensation & Job Type</h2>
+              <h2 className="font-bold text-slate-800 text-sm">{isTask ? "Budget & Timeline" : "Compensation & Job Type"}</h2>
             </div>
             <div className="px-6 py-5 space-y-5">
 
-              {/* Salary */}
+              {/* Salary / Budget */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Salary (₹)</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">{isTask ? "Budget (₹)" : "Salary (₹)"}</label>
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="flex items-center gap-2 flex-1 min-w-[130px]">
                     <span className="text-slate-500 text-sm font-semibold shrink-0">₹</span>
@@ -538,10 +627,10 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                     />
                   </div>
                   <div className="flex rounded-xl border border-slate-200 overflow-hidden shrink-0 flex-wrap">
-                    {(["Monthly", "Annual", "Hourly", "Project Wise"] as const).map((t) => (
+                    {(isTask ? (["Project Wise", "Hourly"] as const) : (["Monthly", "Annual", "Hourly", "Project Wise"] as const)).map((t) => (
                       <button key={t} type="button" onClick={() => setSalaryType(t)}
                         className={`px-3 py-2 text-xs font-semibold transition-all ${salaryType === t ? "bg-green-600 text-white" : "bg-white text-slate-500 hover:bg-slate-50"}`}>
-                        {t === "Project Wise" ? "Project" : t}
+                        {t === "Project Wise" ? "Fixed" : t}
                       </button>
                     ))}
                   </div>
@@ -551,7 +640,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
               {/* Job Vacancy */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Job Vacancy <span className="text-red-500">*</span>
+                  {isTask ? "People Needed" : "Job Vacancy"} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -566,13 +655,15 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                   className="w-full max-w-[200px] text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
                 />
                 <p className="text-xs text-slate-400 mt-1.5">
-                  Number of positions to fill. Job closes automatically when this many applicants are accepted.
+                  {isTask
+                    ? "Number of freelancers needed. The task closes automatically once this many are accepted."
+                    : "Number of positions to fill. Job closes automatically when this many applicants are accepted."}
                 </p>
               </div>
 
-              {/* Job Type */}
+              {/* Work Mode */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Job Type</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">{isTask ? "Work Mode" : "Job Type"}</label>
                 <div className="flex gap-2 flex-wrap">
                   {([
                     { val: "Office", icon: "🏢" },
@@ -589,53 +680,66 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                 </div>
               </div>
 
-              {/* Duration */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Project Duration</label>
-                <select
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
-                >
-                  {DURATION_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
-              </div>
-
-              {/* Employment Type + Shift */}
+              {/* Duration + Deadline */}
               <div className="grid sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Employment Type</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["Full Time", "Part Time", "Contract", "Internship"] as const).map((opt) => (
-                      <button key={opt} type="button" onClick={() => setEmploymentType(opt)}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
-                          employmentType === opt ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"
-                        }`}>
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">{isTask ? "Estimated Duration" : "Project Duration"}</label>
+                  <select
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
+                  >
+                    {DURATION_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
                 </div>
-
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Work Shift</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {([
-                      { val: "Day", label: "☀️ Day" },
-                      { val: "Night", label: "🌙 Night" },
-                      { val: "Rotational", label: "🔁 Rotating" },
-                      { val: "Flexible", label: "🕐 Flexible" },
-                    ] as { val: ShiftType; label: string }[]).map(({ val, label }) => (
-                      <button key={val} type="button" onClick={() => setShift(val)}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
-                          shift === val ? "bg-amber-500 text-white border-amber-500" : "bg-white text-slate-600 border-slate-200 hover:border-amber-300"
-                        }`}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">{isTask ? "Task Deadline" : "Application Deadline"}</label>
+                  <input
+                    type="date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
+                  />
                 </div>
               </div>
+
+              {/* Employment Type + Shift — job only */}
+              {!isTask && (
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Employment Type</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["Full Time", "Part Time", "Contract", "Internship"] as const).map((opt) => (
+                        <button key={opt} type="button" onClick={() => setEmploymentType(opt)}
+                          className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                            employmentType === opt ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"
+                          }`}>
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Work Shift</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([
+                        { val: "Day", label: "☀️ Day" },
+                        { val: "Night", label: "🌙 Night" },
+                        { val: "Rotational", label: "🔁 Rotating" },
+                        { val: "Flexible", label: "🕐 Flexible" },
+                      ] as { val: ShiftType; label: string }[]).map(({ val, label }) => (
+                        <button key={val} type="button" onClick={() => setShift(val)}
+                          className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                            shift === val ? "bg-amber-500 text-white border-amber-500" : "bg-white text-slate-600 border-slate-200 hover:border-amber-300"
+                          }`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -643,7 +747,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">3</div>
-              <h2 className="font-bold text-slate-800 text-sm">Candidate Requirements</h2>
+              <h2 className="font-bold text-slate-800 text-sm">{isTask ? "Task Requirements" : "Candidate Requirements"}</h2>
             </div>
             <div className="px-6 py-5 space-y-5">
 
@@ -662,33 +766,35 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                 </div>
               </div>
 
-              {/* Education + Gender */}
-              <div className="grid sm:grid-cols-2 gap-5">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Education</label>
-                  <select
-                    value={education}
-                    onChange={(e) => setEducation(e.target.value)}
-                    className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
-                  >
-                    {EDUCATION_OPTIONS.map((e) => <option key={e}>{e}</option>)}
-                  </select>
-                </div>
+              {/* Education + Gender — job only */}
+              {!isTask && (
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Education</label>
+                    <select
+                      value={education}
+                      onChange={(e) => setEducation(e.target.value)}
+                      className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 transition-all cursor-pointer"
+                    >
+                      {EDUCATION_OPTIONS.map((e) => <option key={e}>{e}</option>)}
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Gender Preference</label>
-                  <div className="flex gap-2">
-                    {(["Any", "Male", "Female"] as const).map((opt) => (
-                      <button key={opt} type="button" onClick={() => setGender(opt)}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-semibold border transition-all ${
-                          gender === opt ? "bg-purple-600 text-white border-purple-600" : "bg-white text-slate-600 border-slate-200 hover:border-purple-300"
-                        }`}>
-                        {opt === "Male" ? "♂ Male" : opt === "Female" ? "♀ Female" : "⚥ Any"}
-                      </button>
-                    ))}
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Gender Preference</label>
+                    <div className="flex gap-2">
+                      {(["Any", "Male", "Female"] as const).map((opt) => (
+                        <button key={opt} type="button" onClick={() => setGender(opt)}
+                          className={`flex-1 py-2.5 rounded-xl text-xs font-semibold border transition-all ${
+                            gender === opt ? "bg-purple-600 text-white border-purple-600" : "bg-white text-slate-600 border-slate-200 hover:border-purple-300"
+                          }`}>
+                          {opt === "Male" ? "♂ Male" : opt === "Female" ? "♀ Female" : "⚥ Any"}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Skills */}
               <div>
@@ -737,18 +843,58 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">4</div>
-              <h2 className="font-bold text-slate-800 text-sm">Responsibilities</h2>
+              <h2 className="font-bold text-slate-800 text-sm">{isTask ? "Task Details & Deliverables" : "Responsibilities"}</h2>
             </div>
             <div className="px-6 py-5">
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                {isTask ? "Detailed Requirements" : "Responsibilities"}
+              </label>
               <RichTextEditor
                 value={responsibilities}
                 onChange={setResponsibilities}
-                placeholder="• Develop and maintain React-based web applications&#10;• Collaborate with designers to implement UI/UX&#10;• Write clean, scalable, and documented code&#10;• Participate in code reviews and agile ceremonies"
+                placeholder={isTask
+                  ? "• Build a responsive landing page from the provided design&#10;• Ensure mobile support across common breakpoints&#10;• Hand over clean, documented source code"
+                  : "• Develop and maintain React-based web applications&#10;• Collaborate with designers to implement UI/UX&#10;• Write clean, scalable, and documented code&#10;• Participate in code reviews and agile ceremonies"}
               />
               <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
                 <span>Use the toolbar to format text with bold, lists, and headings</span>
                 <span>{responsibilities.replace(/<[^>]*>/g, "").length} chars</span>
               </p>
+
+              {isTask && (
+                <div className="mt-5 pt-5 border-t border-slate-100">
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Deliverables</label>
+                  <p className="text-xs text-slate-400 mb-3">What should the freelancer hand over when the task is done?</p>
+                  {deliverables.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-3 p-3 bg-slate-50 rounded-xl border border-slate-100 min-h-[44px]">
+                      {deliverables.map((d) => (
+                        <span key={d} className="inline-flex items-center gap-1.5 bg-green-100 text-green-800 text-xs font-semibold px-3 py-1.5 rounded-lg border border-green-200">
+                          ✓ {d}
+                          <button type="button" onClick={() => removeDeliverable(d)} className="text-green-600 hover:text-green-800 transition-colors">
+                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={customDeliverable}
+                      onChange={(e) => setCustomDeliverable(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addDeliverable(); } }}
+                      placeholder="e.g. Responsive landing page, Source code, Deployment-ready build"
+                      className="flex-1 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500 placeholder-slate-400 transition-all"
+                    />
+                    <button type="button" onClick={addDeliverable}
+                      className="text-sm font-semibold text-white bg-slate-700 hover:bg-slate-800 px-4 py-2 rounded-xl transition-colors">
+                      Add
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -875,7 +1021,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                 <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">7</div>
-                <h2 className="font-bold text-slate-800 text-sm">Job Opening Status</h2>
+                <h2 className="font-bold text-slate-800 text-sm">{isTask ? "Task Status" : "Job Opening Status"}</h2>
               </div>
               <div className="px-6 py-5">
                 <label className="block text-sm font-semibold text-slate-700 mb-2">Opening Status</label>
@@ -897,7 +1043,9 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                   ))}
                 </div>
                 <p className="text-xs text-slate-400 mt-2">
-                  Active jobs appear on the public job list. Closed jobs are hidden from seekers.
+                  {isTask
+                    ? "Active tasks appear on the public listings. Closed tasks are hidden from freelancers."
+                    : "Active jobs appear on the public job list. Closed jobs are hidden from seekers."}
                 </p>
               </div>
             </div>
@@ -927,7 +1075,7 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                   </svg>
-                  {isEdit ? "Save Changes" : "Publish Job"}
+                  {isEdit ? "Save Changes" : (isTask ? "Publish Task" : "Publish Job")}
                 </>
               )}
             </button>
@@ -956,9 +1104,14 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
                   </div>
                 </div>
 
+                {/* Posting type */}
+                <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${isTask ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                  {isTask ? "TASK" : "JOB"}
+                </span>
+
                 {/* Title */}
                 <p className={`font-bold text-sm leading-snug ${title ? "text-slate-900" : "text-slate-300 italic"}`}>
-                  {title || "Your job title here"}
+                  {title || (isTask ? "Your task title here" : "Your job title here")}
                 </p>
 
                 {/* Category + Dept + Role */}
@@ -968,10 +1121,15 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
 
                 {/* Badges */}
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{employmentType}</span>
+                  {!isTask && <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{employmentType}</span>}
                   <span className="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{jobType}</span>
-                  <span className="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">{shift} Shift</span>
+                  {!isTask && <span className="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">{shift} Shift</span>}
                   <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{experience}</span>
+                  {isTask && deadline && (
+                    <span className="text-[10px] font-bold bg-red-50 text-red-600 px-2 py-0.5 rounded-full">
+                      Due {new Date(deadline).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    </span>
+                  )}
                 </div>
 
                 {/* Salary */}
