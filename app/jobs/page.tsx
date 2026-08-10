@@ -154,8 +154,22 @@ function JobCard({
         aria-label={`View job: ${job.title}`}
       />
       <div className="relative z-[1] px-5 pt-4 pb-0 pointer-events-none flex items-center gap-2">
-        <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
-          {job.postingType === "task" ? "TASK" : "JOB"}
+        <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border ${
+          job.postingType === "task"
+            ? "bg-purple-100 text-purple-700 border-purple-200"
+            : "bg-blue-100 text-blue-700 border-blue-200"
+        }`}>
+          {job.postingType === "task" ? (
+            <>
+              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+              Task
+            </>
+          ) : (
+            <>
+              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+              Job
+            </>
+          )}
         </span>
         {job.isFeatured && (
           <span className="text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200">✦ Featured</span>
