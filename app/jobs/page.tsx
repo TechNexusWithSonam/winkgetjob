@@ -397,104 +397,92 @@ function JobsPageContent() {
     <div className="min-h-screen bg-gray-50 font-sans">
       <Navbar />
 
-      {/* ── Hero ── */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-green-700 via-green-600 to-emerald-600 text-white">
-        {/* Decorative glow shapes — purely visual, clipped to the hero */}
-        <div className="pointer-events-none absolute -top-24 -right-16 w-80 h-80 bg-white/10 rounded-full blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 w-96 h-96 bg-emerald-400/20 rounded-full blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute top-1/3 right-1/4 w-40 h-40 bg-white/5 rounded-full blur-2xl hidden lg:block" aria-hidden />
+      {/* ── Hero (styled to match /hire-talent) ── */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-green-900 text-white pt-5 sm:pt-8 lg:pt-10 pb-10 sm:pb-14 lg:pb-16">
+        <div className="absolute inset-0 opacity-10" aria-hidden>
+          <div className="absolute top-10 left-20 w-64 h-64 bg-green-400 rounded-full filter blur-3xl" />
+          <div className="absolute bottom-10 right-20 w-48 h-48 bg-blue-400 rounded-full filter blur-3xl" />
+        </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 lg:pt-10 pb-8 sm:pb-12 lg:pb-14">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-green-200 text-xs sm:text-sm mb-5 sm:mb-6">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-slate-400 text-xs sm:text-sm mb-5 sm:mb-6">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
             <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <span className="text-white font-medium">Browse Jobs</span>
           </nav>
 
-          <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-10">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight max-w-xl">Find Your Next Opportunity</h1>
-              <p className="text-green-50/90 text-sm sm:text-base mt-2.5 sm:mt-3 max-w-lg">
-                Explore opportunities from companies looking for talented professionals like you.
-              </p>
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 bg-green-500/20 border border-green-500/30 text-green-300 text-sm font-medium px-4 py-2 rounded-full mb-6">
+              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+              {loading ? "New opportunities" : `${total}+ open opportunities`} waiting for you
+            </div>
 
-              {/* Search bar */}
-              <form
-                onSubmit={handleHeroSearch}
-                className="mt-6 bg-white rounded-2xl shadow-xl shadow-black/10 p-1.5 sm:p-2 flex flex-col sm:flex-row items-stretch gap-1.5 sm:gap-1 max-w-2xl"
-              >
-                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5">
-                  <svg className="w-4.5 h-4.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
-                  <input
-                    key={`search-${searchQuery}`}
-                    ref={searchInputRef}
-                    defaultValue={searchQuery}
-                    placeholder="Job title, skills or keywords"
-                    className="flex-1 min-w-0 text-sm text-gray-800 placeholder:text-gray-400 outline-none bg-transparent"
-                  />
-                </div>
-                <div className="hidden sm:block w-px bg-gray-100 my-1.5" />
-                <div className="flex-1 sm:flex-none sm:w-52 flex items-center gap-2.5 px-3.5 py-2.5 border-t sm:border-t-0 border-gray-100">
-                  <svg className="w-4.5 h-4.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                  <input
-                    key={`location-${locationFilter}`}
-                    ref={locationInputRef}
-                    defaultValue={locationFilter}
-                    placeholder="City, state or remote"
-                    className="flex-1 min-w-0 text-sm text-gray-800 placeholder:text-gray-400 outline-none bg-transparent"
-                  />
-                </div>
+            <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight mb-5">
+              Find your next<br />
+              <span className="text-green-400">career opportunity</span>
+            </h1>
+            <p className="text-slate-300 text-lg mb-8 leading-relaxed">
+              Explore opportunities from companies looking for talented professionals like you.
+            </p>
+
+            {/* Search */}
+            <form onSubmit={handleHeroSearch} className="bg-white rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-2xl">
+              <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
+                <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                <input
+                  key={`search-${searchQuery}`}
+                  ref={searchInputRef}
+                  defaultValue={searchQuery}
+                  placeholder="Job title or keywords"
+                  className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
+                />
+              </div>
+              <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
+                <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <input
+                  key={`location-${locationFilter}`}
+                  ref={locationInputRef}
+                  defaultValue={locationFilter}
+                  placeholder="City or remote"
+                  className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
+                />
+              </div>
+              <button type="submit" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors whitespace-nowrap">
+                Search
+              </button>
+            </form>
+
+            <div className="flex items-center gap-2 mt-4 flex-wrap">
+              <span className="text-sm text-slate-400">Popular:</span>
+              {["React Developer", "UI/UX Designer", "Content Writer", "Python Developer"].map((tag) => (
                 <button
-                  type="submit"
-                  className="shrink-0 inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors"
+                  key={tag}
+                  type="button"
+                  onClick={() => setSearchQuery(tag)}
+                  className="text-sm text-green-300 bg-green-500/10 border border-green-500/20 hover:bg-green-500/20 px-3 py-1 rounded-full transition-colors"
                 >
-                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
-                  Search Jobs
+                  {tag}
                 </button>
-              </form>
-
-              {/* Trust indicators */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs sm:text-sm text-green-50/90">
-                <span className="inline-flex items-center gap-1.5">
-                  <svg className="w-4 h-4 text-green-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V7a2 2 0 00-2-2h-3V4a2 2 0 00-2-2h-2a2 2 0 00-2 2v1H6a2 2 0 00-2 2v6m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0H4m6-2h4" /></svg>
-                  {loading ? "…" : total} Jobs Available
-                </span>
-                <span className="hidden sm:inline text-white/30">•</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <svg className="w-4 h-4 text-green-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                  Verified Companies
-                </span>
-                <span className="hidden sm:inline text-white/30">•</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <svg className="w-4 h-4 text-green-200 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  Remote &amp; On-site Opportunities
-                </span>
-              </div>
+              ))}
             </div>
+          </div>
+        </div>
+      </div>
 
-            {/* Abstract hiring illustration — decorative, hidden below lg */}
-            <div className="relative hidden lg:flex items-center justify-center w-64 h-64 shrink-0">
-              <div className="absolute inset-4 bg-white/10 rounded-[2.5rem] rotate-6" aria-hidden />
-              <div className="absolute w-40 rotate-[-8deg] -translate-x-7 -translate-y-10 bg-white rounded-2xl shadow-2xl p-3.5">
-                <div className="w-9 h-9 rounded-xl bg-green-100 flex items-center justify-center mb-2.5">
-                  <svg className="w-5 h-5 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V7a2 2 0 00-2-2h-3V4a2 2 0 00-2-2h-2a2 2 0 00-2 2v1H6a2 2 0 00-2 2v6m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0H4m6-2h4" /></svg>
-                </div>
-                <div className="h-2 bg-gray-200 rounded-full w-full mb-1.5" />
-                <div className="h-2 bg-gray-100 rounded-full w-2/3" />
+      {/* Stats strip — full width, styled to match /hire-talent */}
+      <div className="bg-white border-y border-gray-100 py-4 sm:py-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-3 sm:divide-x divide-gray-100 gap-y-4">
+            {[
+              { value: loading ? "…" : String(total), label: "Jobs Available" },
+              { value: "✓", label: "Verified Companies" },
+              { value: "🌐", label: "Remote & On-site" },
+            ].map((s) => (
+              <div key={s.label} className="text-center sm:px-4">
+                <p className="text-lg sm:text-xl font-extrabold text-gray-900">{s.value}</p>
+                <p className="text-xs sm:text-sm text-gray-600 mt-0.5">{s.label}</p>
               </div>
-              <div className="absolute w-44 rotate-3 translate-x-9 translate-y-14 bg-white rounded-2xl shadow-2xl p-3.5 flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-green-600 flex items-center justify-center shrink-0">
-                  <svg className="w-4.5 h-4.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="h-2 bg-gray-200 rounded-full w-full mb-1.5" />
-                  <div className="h-2 bg-gray-100 rounded-full w-1/2" />
-                </div>
-              </div>
-              <div className="absolute -top-3 right-4 w-12 h-12 rounded-2xl bg-yellow-300 shadow-lg rotate-12 flex items-center justify-center">
-                <svg className="w-5 h-5 text-yellow-800" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>
