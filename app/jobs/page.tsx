@@ -397,90 +397,92 @@ function JobsPageContent() {
     <div className="min-h-screen bg-gray-50 font-sans">
       <Navbar />
 
-      {/* ── Hero (styled to match /hire-talent) ── */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-green-900 text-white pt-5 sm:pt-8 lg:pt-10 pb-10 sm:pb-14 lg:pb-16">
+      {/* ── Hero (compact, styled to match /hire-talent) ── */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-green-900 text-white pt-4 sm:pt-5 pb-5 sm:pb-6">
         <div className="absolute inset-0 opacity-10" aria-hidden>
           <div className="absolute top-10 left-20 w-64 h-64 bg-green-400 rounded-full filter blur-3xl" />
           <div className="absolute bottom-10 right-20 w-48 h-48 bg-blue-400 rounded-full filter blur-3xl" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-slate-400 text-xs sm:text-sm mb-5 sm:mb-6">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-slate-400 text-xs sm:text-sm mb-3">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
             <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <span className="text-white font-medium">Browse Jobs</span>
           </nav>
 
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 bg-green-500/20 border border-green-500/30 text-green-300 text-sm font-medium px-4 py-2 rounded-full mb-6">
-              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              {loading ? "New opportunities" : `${total}+ open opportunities`} waiting for you
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="lg:max-w-md">
+              <div className="inline-flex items-center gap-2 bg-green-500/20 border border-green-500/30 text-green-300 text-xs font-medium px-3 py-1 rounded-full mb-2.5">
+                <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
+                {loading ? "New opportunities" : `${total}+ open opportunities`}
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">
+                Find your next <span className="text-green-400">career opportunity</span>
+              </h1>
+              <p className="text-slate-300 text-sm mt-1.5">
+                Explore opportunities from companies looking for talent like you.
+              </p>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight mb-5">
-              Find your next<br />
-              <span className="text-green-400">career opportunity</span>
-            </h1>
-            <p className="text-slate-300 text-lg mb-8 leading-relaxed">
-              Explore opportunities from companies looking for talented professionals like you.
-            </p>
-
-            {/* Search */}
-            <form onSubmit={handleHeroSearch} className="bg-white rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-2xl">
-              <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
-                <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
-                <input
-                  key={`search-${searchQuery}`}
-                  ref={searchInputRef}
-                  defaultValue={searchQuery}
-                  placeholder="Job title or keywords"
-                  className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
-                />
-              </div>
-              <div className="flex items-center gap-3 flex-1 px-4 py-3 bg-gray-50 rounded-xl">
-                <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                <input
-                  key={`location-${locationFilter}`}
-                  ref={locationInputRef}
-                  defaultValue={locationFilter}
-                  placeholder="City or remote"
-                  className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
-                />
-              </div>
-              <button type="submit" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors whitespace-nowrap">
-                Search
-              </button>
-            </form>
-
-            <div className="flex items-center gap-2 mt-4 flex-wrap">
-              <span className="text-sm text-slate-400">Popular:</span>
-              {["React Developer", "UI/UX Designer", "Content Writer", "Python Developer"].map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setSearchQuery(tag)}
-                  className="text-sm text-green-300 bg-green-500/10 border border-green-500/20 hover:bg-green-500/20 px-3 py-1 rounded-full transition-colors"
-                >
-                  {tag}
+            <div className="lg:flex-1 lg:max-w-xl">
+              {/* Search */}
+              <form onSubmit={handleHeroSearch} className="bg-white rounded-xl p-1.5 flex flex-col sm:flex-row gap-1.5">
+                <div className="flex items-center gap-2.5 flex-1 px-3.5 py-2 bg-gray-50 rounded-lg">
+                  <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                  <input
+                    key={`search-${searchQuery}`}
+                    ref={searchInputRef}
+                    defaultValue={searchQuery}
+                    placeholder="Job title or keywords"
+                    className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-2.5 flex-1 px-3.5 py-2 bg-gray-50 rounded-lg">
+                  <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  <input
+                    key={`location-${locationFilter}`}
+                    ref={locationInputRef}
+                    defaultValue={locationFilter}
+                    placeholder="City or remote"
+                    className="bg-transparent w-full text-sm text-gray-700 placeholder-gray-400 outline-none"
+                  />
+                </div>
+                <button type="submit" className="bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-5 py-2 rounded-lg transition-colors whitespace-nowrap">
+                  Search
                 </button>
-              ))}
+              </form>
+
+              <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                <span className="text-xs text-slate-400 shrink-0">Popular:</span>
+                {["React Developer", "UI/UX Designer", "Content Writer", "Python Developer"].map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setSearchQuery(tag)}
+                    className="text-xs text-green-300 bg-green-500/10 border border-green-500/20 hover:bg-green-500/20 px-2.5 py-0.5 rounded-full transition-colors"
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Stats strip — full width, styled to match /hire-talent */}
-      <div className="bg-white border-y border-gray-100 py-4 sm:py-5">
+      <div className="bg-white border-y border-gray-100 py-2.5 sm:py-3">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-3 sm:divide-x divide-gray-100 gap-y-4">
+          <div className="grid grid-cols-3 sm:divide-x divide-gray-100">
             {[
               { value: loading ? "…" : String(total), label: "Jobs Available" },
               { value: "✓", label: "Verified Companies" },
               { value: "🌐", label: "Remote & On-site" },
             ].map((s) => (
-              <div key={s.label} className="text-center sm:px-4">
-                <p className="text-lg sm:text-xl font-extrabold text-gray-900">{s.value}</p>
-                <p className="text-xs sm:text-sm text-gray-600 mt-0.5">{s.label}</p>
+              <div key={s.label} className="flex items-center justify-center gap-1.5 sm:px-4">
+                <span className="text-sm font-extrabold text-gray-900">{s.value}</span>
+                <span className="text-xs text-gray-500">{s.label}</span>
               </div>
             ))}
           </div>
