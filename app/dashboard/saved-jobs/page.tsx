@@ -10,6 +10,7 @@ import { useSeekerSavedJobs } from "@/lib/hooks/useSeekerSavedJobs";
 interface SavedJob {
   id: string;
   title: string;
+  postingType?: "job" | "task";
   company: string;
   location: string;
   budget: number;
@@ -142,9 +143,14 @@ export default function SavedJobsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="min-w-0">
-                      <Link href={`/jobs/${job.id}`} className="text-base font-semibold text-gray-900 hover:text-green-700 transition-colors line-clamp-2">
-                        {job.title}
-                      </Link>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                          {job.postingType === "task" ? "TASK" : "JOB"}
+                        </span>
+                        <Link href={`/jobs/${job.id}`} className="text-base font-semibold text-gray-900 hover:text-green-700 transition-colors line-clamp-2">
+                          {job.title}
+                        </Link>
+                      </div>
                       <p className="text-sm text-gray-500 mt-0.5">{job.company} · {job.location}</p>
                       <div className="flex flex-wrap gap-2 mt-2">
                         <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{job.workMode}</span>
