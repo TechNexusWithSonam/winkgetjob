@@ -116,7 +116,7 @@ function LoginForm() {
             </div>
 
             <p className="text-green-200 text-xs">
-              Trusted by 50,000+ professionals across India
+              Trusted by 5,000+ professionals across India
             </p>
           </div>
 

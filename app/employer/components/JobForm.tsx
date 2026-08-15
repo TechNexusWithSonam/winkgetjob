@@ -424,48 +424,49 @@ export default function JobForm({ mode, jobId }: JobFormProps) {
         {/* ════════════════ FORM ════════════════ */}
         <form onSubmit={handleSubmit} className="space-y-5">
 
-          {/* ── 0. Posting Type (create only — locked after posting) ── */}
-          {!isEdit && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-                <h2 className="font-bold text-slate-800 text-sm">What are you posting?</h2>
-              </div>
-              <div className="px-6 py-5 grid sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPostingType("job")}
-                  className={`text-left p-4 rounded-xl border-2 transition-all ${
-                    postingType === "job" ? "border-green-500 bg-green-50/60" : "border-slate-200 hover:border-slate-300"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <span className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">💼</span>
-                    <span className="font-bold text-slate-900 text-sm">Job</span>
-                    {postingType === "job" && (
-                      <svg className="w-4 h-4 text-green-600 ml-auto shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 leading-relaxed">Looking for someone for an ongoing role or long-term project.</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPostingType("task")}
-                  className={`text-left p-4 rounded-xl border-2 transition-all ${
-                    postingType === "task" ? "border-green-500 bg-green-50/60" : "border-slate-200 hover:border-slate-300"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <span className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg shrink-0">✅</span>
-                    <span className="font-bold text-slate-900 text-sm">Task</span>
-                    {postingType === "task" && (
-                      <svg className="w-4 h-4 text-green-600 ml-auto shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 leading-relaxed">Need someone to complete a specific task or short-term assignment.</p>
-                </button>
-              </div>
+          {/* ── 0. Posting Type ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <h2 className="font-bold text-slate-800 text-sm">What are you posting?</h2>
+              {isEdit && (
+                <p className="text-xs text-slate-400 mt-0.5">Switching this updates which fields below apply — save to confirm the change.</p>
+              )}
             </div>
-          )}
+            <div className="px-6 py-5 grid sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPostingType("job")}
+                className={`text-left p-4 rounded-xl border-2 transition-all ${
+                  postingType === "job" ? "border-green-500 bg-green-50/60" : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 mb-1.5">
+                  <span className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">💼</span>
+                  <span className="font-bold text-slate-900 text-sm">Job</span>
+                  {postingType === "job" && (
+                    <svg className="w-4 h-4 text-green-600 ml-auto shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 leading-relaxed">Looking for someone for an ongoing role or long-term project.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPostingType("task")}
+                className={`text-left p-4 rounded-xl border-2 transition-all ${
+                  postingType === "task" ? "border-green-500 bg-green-50/60" : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 mb-1.5">
+                  <span className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg shrink-0">✅</span>
+                  <span className="font-bold text-slate-900 text-sm">Task</span>
+                  {postingType === "task" && (
+                    <svg className="w-4 h-4 text-green-600 ml-auto shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 leading-relaxed">Need someone to complete a specific task or short-term assignment.</p>
+              </button>
+            </div>
+          </div>
 
           {/* ── 1. Job Basics ── */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
