@@ -14,6 +14,8 @@ import {
 const navLinks = [
   { href: "/jobs", label: "Find Work" },
   { href: "/hire-talent", label: "Hire Talent" },
+  { href: "/how-it-works", label: "How It Works" },
+  { href: "/help-center", label: "Help Center" },
   { href: "/about", label: "About Us" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" }
@@ -195,7 +197,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
             {navLinks.map((link) => {
               const active = pathname === link.href || pathname.startsWith(link.href + "/");
               return (
@@ -249,7 +251,7 @@ export default function Navbar() {
               onClick={() => setOpen(!open)}
               aria-label="Toggle navigation menu"
               aria-expanded={open}
-              className="md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+              className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
             >
               {open ? (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -266,7 +268,7 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="md:hidden border-t border-gray-100 bg-white shadow-lg">
+        <div className="lg:hidden border-t border-gray-100 bg-white shadow-lg">
           <nav className="px-4 pt-3 pb-2 flex flex-col">
             {navLinks.map((link) => {
               const active = pathname === link.href || pathname.startsWith(link.href + "/");

@@ -124,7 +124,7 @@ export default function ApplicationsPage() {
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${a.clientBg}`}>{a.clientInitials}</div>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-1">
-                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${a.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                          <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-sm ${a.postingType === "task" ? "bg-purple-600 text-white" : "bg-blue-600 text-white"}`}>
                             {a.postingType === "task" ? "TASK" : "JOB"}
                           </span>
                           <h3 className="font-bold text-gray-900 text-base leading-snug">{a.jobTitle}</h3>

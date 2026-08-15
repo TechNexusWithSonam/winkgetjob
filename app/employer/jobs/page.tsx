@@ -131,7 +131,7 @@ export default function MyJobsPage() {
               <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start gap-3 flex-wrap mb-2">
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                    <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full shadow-sm ${job.postingType === "task" ? "bg-purple-600 text-white" : "bg-blue-600 text-white"}`}>
                       {job.postingType === "task" ? "TASK" : "JOB"}
                     </span>
                     <h3 className="font-bold text-slate-900 text-base">{job.title}</h3>

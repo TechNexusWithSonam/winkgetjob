@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import AnimatedCounter from "../components/AnimatedCounter";
 import ListPagination from "../components/ListPagination";
 
@@ -653,55 +654,7 @@ export default function BlogPageClient() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-gray-950 text-gray-400 py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
-            <div className="col-span-2 md:col-span-1">
-              <Link href="/" className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-                  <span className="text-white font-extrabold text-sm">W</span>
-                </div>
-                <span className="text-lg font-extrabold text-white">Wink<span className="text-green-500">GetJob</span></span>
-              </Link>
-              <p className="text-sm leading-relaxed">India&apos;s leading freelance hiring platform — connecting talent with opportunity.</p>
-            </div>
-            <div>
-              <h4 className="text-white font-semibold text-sm mb-4">For Clients</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Browse Freelancers</Link></li>
-                <li><Link href="/register" className="hover:text-green-400 transition-colors">Post a Job</Link></li>
-                <li><Link href="/employer" className="hover:text-green-400 transition-colors">Employer Dashboard</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-white font-semibold text-sm mb-4">For Freelancers</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Find Work</Link></li>
-                <li><Link href="/register" className="hover:text-green-400 transition-colors">Create Profile</Link></li>
-                <li><Link href="/dashboard" className="hover:text-green-400 transition-colors">Dashboard</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-white font-semibold text-sm mb-4">Company</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/about" className="hover:text-green-400 transition-colors">About Us</Link></li>
-                <li><Link href="/blog" className="hover:text-green-400 transition-colors">Blog</Link></li>
-                <li><Link href="/contact" className="hover:text-green-400 transition-colors">Contact</Link></li>
-                <li><Link href="/support" className="hover:text-green-400 transition-colors">Support</Link></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <p>© 2026 WinkGetJob Technologies Pvt. Ltd. All rights reserved.</p>
-            <div className="flex items-center gap-6">
-              <Link href="/privacy-policy" className="hover:text-green-400 transition-colors">Privacy Policy</Link>
-              <Link href="/terms-of-service" className="hover:text-green-400 transition-colors">Terms of Service</Link>
-              <Link href="/support" className="hover:text-green-400 transition-colors">Support</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, Suspense, type FormEvent } fr
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import JobApplyActions from "../components/JobApplyActions";
 import ListPagination from "../components/ListPagination";
 import { useSeekerAppliedJobs } from "@/lib/hooks/useSeekerAppliedJobs";
@@ -18,6 +19,16 @@ type JobType = "Hourly" | "Weekly" | "Monthly" | "Fixed" | "Project";
 type WorkMode = "Remote" | "On-site" | "Hybrid";
 type ExperienceLevel = "Entry" | "Mid" | "Senior" | "Expert";
 type SortOption = "latest" | "budget-high" | "budget-low" | "rating";
+
+// The backend's sortBy enum uses underscores (budget_high/budget_low); the UI
+// keeps hyphenated option values, so map at the request boundary instead of
+// changing the backend's contract or the dropdown's values.
+const SORT_PARAM: Record<SortOption, string> = {
+  latest: "latest",
+  "budget-high": "budget_high",
+  "budget-low": "budget_low",
+  rating: "rating",
+};
 
 interface Job {
   id: string;
@@ -51,11 +62,15 @@ interface FilterMeta {
   workModeCounts: Record<string, number>;
 }
 
+// Matches the $bucket boundaries the backend's filterMeta aggregation already
+// uses (see budgetRangeCounts in jobsController.listJobs), so buckets line up
+// with how real job budgets (₹500–₹5L+) are actually distributed.
 const BUDGET_RANGES = [
-  { label: "Under ₹1,000", min: 0, max: 999 },
-  { label: "₹1,000 – ₹2,500", min: 1000, max: 2500 },
-  { label: "₹2,500 – ₹5,000", min: 2501, max: 5000 },
-  { label: "₹5,000+", min: 5001, max: Infinity },
+  { label: "Under ₹10,000", min: 0, max: 9999 },
+  { label: "₹10,000 – ₹50,000", min: 10000, max: 49999 },
+  { label: "₹50,000 – ₹1,00,000", min: 50000, max: 99999 },
+  { label: "₹1,00,000 – ₹5,00,000", min: 100000, max: 499999 },
+  { label: "₹5,00,000+", min: 500000, max: Infinity },
 ];
 
 const EXPERIENCE_LEVELS: ExperienceLevel[] = ["Entry", "Mid", "Senior", "Expert"];
@@ -154,19 +169,19 @@ function JobCard({
         aria-label={`View job: ${job.title}`}
       />
       <div className="relative z-[1] px-5 pt-4 pb-0 pointer-events-none flex items-center gap-2">
-        <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border ${
+        <span className={`inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-3 py-1.5 rounded-full shadow-sm ${
           job.postingType === "task"
-            ? "bg-purple-100 text-purple-700 border-purple-200"
-            : "bg-blue-100 text-blue-700 border-blue-200"
+            ? "bg-purple-600 text-white"
+            : "bg-blue-600 text-white"
         }`}>
           {job.postingType === "task" ? (
             <>
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
               Task
             </>
           ) : (
             <>
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
               Job
             </>
           )}
@@ -345,7 +360,7 @@ function JobsPageContent() {
     if (selectedJobTypes.length) params.set("budgetType", selectedJobTypes.join(","));
     if (selectedWorkModes.length) params.set("workMode", selectedWorkModes.join(","));
     if (postingTypeFilter !== "All") params.set("postingType", postingTypeFilter);
-    params.set("sortBy", sortBy);
+    params.set("sortBy", SORT_PARAM[sortBy]);
     params.set("page", String(page));
     params.set("limit", String(PAGE_SIZE));
 
@@ -762,44 +777,7 @@ function JobsPageContent() {
         </div>
       )}
 
-      {/* Footer */}
-      <footer className="bg-gray-950 text-gray-400 py-10 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-            <div className="col-span-2 md:col-span-1">
-              <Link href="/" className="flex items-center gap-2 mb-3">
-                <div className="w-7 h-7 rounded-lg bg-green-600 flex items-center justify-center"><span className="text-white font-extrabold text-xs">W</span></div>
-                <span className="text-base font-extrabold text-white">Wink<span className="text-green-500">GetJob</span></span>
-              </Link>
-              <p className="text-sm leading-relaxed">India&apos;s leading freelance hiring platform.</p>
-            </div>
-            <div>
-              <h4 className="text-white font-semibold text-sm mb-3">For Clients</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Browse Jobs</Link></li>
-                <li><Link href="/register" className="hover:text-green-400 transition-colors">Post a Job</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-white font-semibold text-sm mb-3">For Freelancers</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/jobs" className="hover:text-green-400 transition-colors">Find Work</Link></li>
-                <li><Link href="/register" className="hover:text-green-400 transition-colors">Create Profile</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-white font-semibold text-sm mb-3">Legal & Help</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/support" className="hover:text-green-400 transition-colors">Support</Link></li>
-                <li><Link href="/privacy-policy" className="hover:text-green-400 transition-colors">Privacy Policy</Link></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <p>© 2026 WinkGetJob Technologies Pvt. Ltd. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

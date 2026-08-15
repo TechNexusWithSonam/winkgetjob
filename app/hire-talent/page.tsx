@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import FreelancerCarousel, { type Freelancer } from "../components/FreelancerCarousel";
 
 const CATEGORIES = [
@@ -234,25 +235,7 @@ export default function HireTalentPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-gray-950 text-gray-400 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-green-600 flex items-center justify-center">
-                <span className="text-white font-extrabold text-xs">W</span>
-              </div>
-              <span className="text-base font-extrabold text-white">Wink<span className="text-green-500">GetJob</span></span>
-            </Link>
-            <div className="flex items-center gap-6 text-sm">
-              <Link href="/privacy-policy" className="hover:text-green-400 transition-colors">Privacy Policy</Link>
-              <Link href="/terms-of-service" className="hover:text-green-400 transition-colors">Terms</Link>
-              <Link href="/support" className="hover:text-green-400 transition-colors">Support</Link>
-            </div>
-            <p className="text-xs">© 2026 WinkGetJob Technologies Pvt. Ltd.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

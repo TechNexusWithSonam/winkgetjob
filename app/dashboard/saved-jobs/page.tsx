@@ -144,7 +144,7 @@ export default function SavedJobsPage() {
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${job.postingType === "task" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                        <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-sm ${job.postingType === "task" ? "bg-purple-600 text-white" : "bg-blue-600 text-white"}`}>
                           {job.postingType === "task" ? "TASK" : "JOB"}
                         </span>
                         <Link href={`/jobs/${job.id}`} className="text-base font-semibold text-gray-900 hover:text-green-700 transition-colors line-clamp-2">

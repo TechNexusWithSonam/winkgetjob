@@ -1,4 +1,13 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy | WinkGetJob",
+  description:
+    "How WinkGetJob collects, uses, shares, and protects your personal data — including cookies, retention, your rights, and how to delete your account.",
+};
 
 const LAST_UPDATED = "May 2, 2026";
 
@@ -122,27 +131,7 @@ const sections = [
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-white font-sans">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center">
-              <span className="text-white font-extrabold text-sm">W</span>
-            </div>
-            <span className="text-xl font-extrabold text-gray-900">
-              Wink<span className="text-green-600">GetJob</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-green-600 transition-colors px-3 py-2">
-              Sign In
-            </Link>
-            <Link href="/register" className="text-sm font-semibold bg-green-600 text-white px-5 py-2.5 rounded-xl hover:bg-green-700 transition-colors">
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Hero */}
       <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-16 border-b border-gray-100">
@@ -241,17 +230,7 @@ export default function PrivacyPolicyPage() {
         </div>
       </div>
 
-      {/* Footer */}
-      <footer className="border-t border-gray-100 bg-gray-50 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-gray-500">© 2026 WinkGetJob Technologies Pvt. Ltd.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/terms-of-service" className="text-sm text-gray-500 hover:text-green-600 transition-colors">Terms of Service</Link>
-            <Link href="/privacy-policy" className="text-sm text-green-600 font-medium">Privacy Policy</Link>
-            <Link href="/support" className="text-sm text-gray-500 hover:text-green-600 transition-colors">Support</Link>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
