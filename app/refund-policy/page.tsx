@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { CreditCardIcon, ChatBubbleIcon } from "../components/Icon";
 
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy | WinkGetJob",
@@ -92,7 +93,7 @@ export default function RefundPolicyPage() {
       <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-16 border-b border-gray-100">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-            💳 Fair and transparent
+            <CreditCardIcon className="w-3.5 h-3.5" /> Fair and transparent
           </div>
           <h1 className="text-4xl font-extrabold text-gray-900 mb-4">Refund &amp; Cancellation Policy</h1>
           <p className="text-gray-500 text-base">
@@ -161,7 +162,9 @@ export default function RefundPolicyPage() {
             ))}
 
             <div className="bg-green-50 border border-green-100 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <div className="text-3xl">💬</div>
+              <div className="w-11 h-11 rounded-xl bg-white text-green-700 border border-green-200 flex items-center justify-center shrink-0">
+                <ChatBubbleIcon className="w-5 h-5" />
+              </div>
               <div>
                 <p className="font-semibold text-gray-900 text-sm">Have a payment issue?</p>
                 <p className="text-sm text-gray-600 mt-0.5">

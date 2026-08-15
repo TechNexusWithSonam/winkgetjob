@@ -4,6 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import {
+  BookOpenIcon, RocketIcon, BriefcaseIcon, LaptopCodeIcon, ClipboardListIcon,
+  UserIcon, CreditCardIcon, ShieldCheckIcon, QuestionMarkCircleIcon, SearchIcon,
+  type IconComponent,
+} from "../components/Icon";
 
 interface FaqItem {
   id: string;
@@ -16,15 +21,15 @@ interface FaqItem {
 
 const CATEGORY_ORDER = ["Getting Started", "Clients", "Freelancers", "Jobs", "Account", "Payments", "Safety", "General"];
 
-const CATEGORY_META: Record<string, { icon: string; color: string }> = {
-  "Getting Started": { icon: "🚀", color: "bg-green-50 text-green-700 border-green-100" },
-  Clients:           { icon: "💼", color: "bg-amber-50 text-amber-700 border-amber-100" },
-  Freelancers:       { icon: "🧑‍💻", color: "bg-blue-50 text-blue-700 border-blue-100" },
-  Jobs:              { icon: "📋", color: "bg-purple-50 text-purple-700 border-purple-100" },
-  Account:           { icon: "👤", color: "bg-pink-50 text-pink-700 border-pink-100" },
-  Payments:          { icon: "💳", color: "bg-teal-50 text-teal-700 border-teal-100" },
-  Safety:            { icon: "🛡️", color: "bg-red-50 text-red-700 border-red-100" },
-  General:           { icon: "❓", color: "bg-gray-50 text-gray-700 border-gray-100" },
+const CATEGORY_META: Record<string, { Icon: IconComponent; color: string }> = {
+  "Getting Started": { Icon: RocketIcon, color: "bg-green-50 text-green-700 border-green-100" },
+  Clients:           { Icon: BriefcaseIcon, color: "bg-amber-50 text-amber-700 border-amber-100" },
+  Freelancers:       { Icon: LaptopCodeIcon, color: "bg-blue-50 text-blue-700 border-blue-100" },
+  Jobs:              { Icon: ClipboardListIcon, color: "bg-purple-50 text-purple-700 border-purple-100" },
+  Account:           { Icon: UserIcon, color: "bg-pink-50 text-pink-700 border-pink-100" },
+  Payments:          { Icon: CreditCardIcon, color: "bg-teal-50 text-teal-700 border-teal-100" },
+  Safety:            { Icon: ShieldCheckIcon, color: "bg-red-50 text-red-700 border-red-100" },
+  General:           { Icon: QuestionMarkCircleIcon, color: "bg-gray-50 text-gray-700 border-gray-100" },
 };
 
 // The Faq collection's `category` field is free text managed by admins; older
@@ -116,7 +121,7 @@ export default function HelpCenterClient() {
       <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-14 sm:py-20 border-b border-gray-100">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-            📚 Help Center
+            <BookOpenIcon className="w-3.5 h-3.5" /> Help Center
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">How can we help?</h1>
           <p className="text-gray-600 leading-relaxed mb-8 max-w-xl mx-auto">
@@ -164,7 +169,7 @@ export default function HelpCenterClient() {
                     isActive ? "bg-green-600 text-white border-green-600" : `${meta.color} hover:opacity-80`
                   }`}
                 >
-                  <span>{meta.icon}</span>
+                  <meta.Icon className="w-4 h-4" />
                   {cat}
                 </button>
               );
@@ -177,7 +182,7 @@ export default function HelpCenterClient() {
           <Skeleton />
         ) : totalResults === 0 ? (
           <div className="text-center py-16 text-gray-500">
-            <p className="text-4xl mb-4">🔍</p>
+            <SearchIcon className="w-10 h-10 mx-auto mb-4 text-gray-300" />
             <p className="font-semibold text-gray-700">
               {search ? `No results for "${search}"` : "No FAQs available in this category yet."}
             </p>
@@ -190,7 +195,7 @@ export default function HelpCenterClient() {
               return (
                 <div key={group.category}>
                   <div className="flex items-center gap-3 mb-5">
-                    <span className={`text-lg px-3 py-1.5 rounded-xl font-medium border ${meta.color}`}>{meta.icon}</span>
+                    <span className={`p-2 rounded-xl border ${meta.color}`}><meta.Icon className="w-5 h-5" /></span>
                     <h2 className="text-lg font-bold text-gray-900">{group.category}</h2>
                   </div>
                   <div className="space-y-2">

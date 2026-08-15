@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useSession } from "@/lib/hooks/useSession";
+import { AlertTriangleIcon, LockIcon, CheckCircleIcon, ClipboardListIcon, UserIcon } from "../components/Icon";
 
 type TargetType = "Job" | "User";
 
@@ -138,7 +139,7 @@ function ReportContent() {
       <div className="bg-gradient-to-br from-red-50 via-white to-orange-50 py-14 sm:py-16 border-b border-gray-100">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-red-100 text-red-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-            🚨 Trust &amp; Safety
+            <AlertTriangleIcon className="w-3.5 h-3.5" /> Trust &amp; Safety
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Report a Job or User</h1>
           <p className="text-gray-600 leading-relaxed max-w-lg mx-auto">
@@ -152,7 +153,9 @@ function ReportContent() {
           <div className="h-96 bg-gray-50 rounded-3xl animate-pulse" />
         ) : !user ? (
           <div className="bg-white border border-gray-100 rounded-3xl shadow-sm p-10 text-center">
-            <div className="text-4xl mb-4">🔒</div>
+            <div className="w-14 h-14 rounded-2xl bg-gray-100 text-gray-500 flex items-center justify-center mx-auto mb-4">
+              <LockIcon className="w-7 h-7" />
+            </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Sign in to submit a report</h2>
             <p className="text-sm text-gray-500 mb-6 max-w-sm mx-auto">
               We ask reporters to sign in so our Trust &amp; Safety team can follow up if we need more information.
@@ -168,7 +171,9 @@ function ReportContent() {
           </div>
         ) : status === "success" ? (
           <div className="bg-green-50 border border-green-200 rounded-3xl p-10 text-center">
-            <div className="text-5xl mb-4">✅</div>
+            <div className="w-16 h-16 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-4">
+              <CheckCircleIcon className="w-8 h-8" />
+            </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Report submitted</h2>
             <p className="text-gray-600 text-sm mb-6 max-w-sm mx-auto">
               Thanks for helping keep WinkGetJob safe. Our Trust &amp; Safety team will review your report and take action if needed.
@@ -195,7 +200,10 @@ function ReportContent() {
                         : "border-gray-200 text-gray-600 hover:border-gray-300"
                     }`}
                   >
-                    {type === "Job" ? "📋 A Job Posting" : "👤 A User"}
+                    <span className="inline-flex items-center gap-1.5">
+                      {type === "Job" ? <ClipboardListIcon className="w-4 h-4" /> : <UserIcon className="w-4 h-4" />}
+                      {type === "Job" ? "A Job Posting" : "A User"}
+                    </span>
                   </button>
                 ))}
               </div>

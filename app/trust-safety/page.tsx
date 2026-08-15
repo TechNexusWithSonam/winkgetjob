@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import {
+  ShieldCheckIcon, HandshakeIcon, LockIcon, NoSymbolIcon, CreditCardIcon,
+  ScrollTextIcon, AlertTriangleIcon, type IconComponent,
+} from "../components/Icon";
 
 export const metadata: Metadata = {
   title: "Trust & Safety | WinkGetJob",
@@ -9,18 +13,20 @@ export const metadata: Metadata = {
     "How WinkGetJob keeps hiring safe — safe hiring practices, account security, scam prevention, payment safety, community guidelines, and how to report suspicious activity.",
 };
 
-const PILLARS = [
-  { icon: "🤝", title: "Safe Hiring", desc: "Escrow-backed contracts, verified profiles, and clear expectations before work begins." },
-  { icon: "🔐", title: "Account Safety", desc: "Strong authentication, activity monitoring, and account recovery you control." },
-  { icon: "🚫", title: "Scam Prevention", desc: "Active fraud detection and a zero-tolerance policy on off-platform payment requests." },
-  { icon: "💳", title: "Payment Safety", desc: "All payments flow through escrow — funds are never released without your approval." },
+const PILLARS: { Icon: IconComponent; title: string; desc: string }[] = [
+  { Icon: HandshakeIcon, title: "Safe Hiring", desc: "Escrow-backed contracts, verified profiles, and clear expectations before work begins." },
+  { Icon: LockIcon, title: "Account Safety", desc: "Strong authentication, activity monitoring, and account recovery you control." },
+  { Icon: NoSymbolIcon, title: "Scam Prevention", desc: "Active fraud detection and a zero-tolerance policy on off-platform payment requests." },
+  { Icon: CreditCardIcon, title: "Payment Safety", desc: "All payments flow through escrow — funds are never released without your approval." },
 ];
 
-const sections = [
+const sections: {
+  id: string; title: string; Icon: IconComponent; items?: string[]; text?: string;
+}[] = [
   {
     id: "safe-hiring",
     title: "Safe Hiring Practices",
-    icon: "🤝",
+    Icon: HandshakeIcon,
     items: [
       "Fund escrow before work begins — freelancers are never paid until you approve deliverables, and employers can't withhold payment for approved work.",
       "Review verified badges, ratings, and past reviews before hiring or accepting a job.",
@@ -31,7 +37,7 @@ const sections = [
   {
     id: "account-safety",
     title: "Profile & Account Safety",
-    icon: "🔐",
+    Icon: LockIcon,
     items: [
       "Use a strong, unique password and never share your login credentials with anyone, including people claiming to be WinkGetJob staff.",
       "Keep your registered email and phone number up to date — they're used to verify your identity and recover your account.",
@@ -42,7 +48,7 @@ const sections = [
   {
     id: "scam-prevention",
     title: "Scam & Fraud Prevention",
-    icon: "🚫",
+    Icon: NoSymbolIcon,
     items: [
       "Be wary of any employer or freelancer who asks you to move communication or payment off-platform — this is the single most common scam pattern.",
       "Legitimate clients fund escrow through WinkGetJob; they never ask you to pay a fee to \"unlock\" a job or receive payment.",
@@ -53,7 +59,7 @@ const sections = [
   {
     id: "payment-safety",
     title: "Payment Safety",
-    icon: "💳",
+    Icon: CreditCardIcon,
     items: [
       "All contract payments are held in escrow and released only when the employer approves the completed work or milestone.",
       "If an employer doesn't respond within 7 days of delivery, eligible milestones are auto-released to the freelancer.",
@@ -64,7 +70,7 @@ const sections = [
   {
     id: "community-guidelines",
     title: "Community Guidelines",
-    icon: "📜",
+    Icon: ScrollTextIcon,
     items: [
       "Treat every employer and freelancer with professionalism and respect — harassment, discrimination, and abusive language are not tolerated.",
       "Represent your skills, experience, and company accurately. Fake profiles, plagiarised portfolios, and misleading job postings are removed on discovery.",
@@ -75,7 +81,7 @@ const sections = [
   {
     id: "reporting",
     title: "Reporting Suspicious Users or Jobs",
-    icon: "🚨",
+    Icon: AlertTriangleIcon,
     text: "If you encounter a suspicious job posting, a user asking you to bypass escrow, a fake profile, or any behavior that violates our Community Guidelines, report it immediately. Our Trust & Safety team reviews every report and takes action — from warnings to permanent suspension — depending on severity.",
   },
 ];
@@ -89,7 +95,7 @@ export default function TrustSafetyPage() {
       <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 py-14 sm:py-20 border-b border-gray-100">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-            🛡️ Built on trust
+            <ShieldCheckIcon className="w-3.5 h-3.5" /> Built on trust
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Trust &amp; Safety</h1>
           <p className="text-gray-600 leading-relaxed max-w-xl mx-auto">
@@ -104,7 +110,9 @@ export default function TrustSafetyPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {PILLARS.map((p) => (
             <div key={p.title} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-center hover:shadow-md hover:border-green-200 transition-all">
-              <div className="text-3xl mb-3">{p.icon}</div>
+              <div className="w-11 h-11 rounded-xl bg-green-50 text-green-700 flex items-center justify-center mx-auto mb-3">
+                <p.Icon className="w-5 h-5" />
+              </div>
               <h3 className="font-bold text-gray-900 text-sm mb-1.5">{p.title}</h3>
               <p className="text-xs text-gray-500 leading-relaxed">{p.desc}</p>
             </div>
@@ -139,7 +147,7 @@ export default function TrustSafetyPage() {
             {sections.map((s) => (
               <section key={s.id} id={s.id} className="scroll-mt-24">
                 <h2 className="flex items-center gap-2.5 text-xl font-bold text-gray-900 mb-4 pb-3 border-b border-gray-100">
-                  <span>{s.icon}</span> {s.title}
+                  <s.Icon className="w-5 h-5 text-green-600" /> {s.title}
                 </h2>
                 {"text" in s && s.text && (
                   <p className="text-gray-600 leading-relaxed text-sm">{s.text}</p>
