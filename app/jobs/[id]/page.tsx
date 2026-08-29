@@ -169,16 +169,14 @@ function DetailRow({ label, value }: { label: string; value?: string | number | 
   );
 }
 
-function GlanceCard({ icon, label, value, emphasize, accent = "green" }: { icon: string; label: string; value?: string | number | null; emphasize?: boolean; accent?: "green" | "purple" }) {
+function GlanceCard({ icon, label, value, emphasize }: { icon: string; label: string; value?: string | number | null; emphasize?: boolean }) {
   if (value == null || value === "") return null;
-  const border = accent === "purple" ? "border-purple-200 bg-purple-50/60" : "border-green-200 bg-green-50/60";
-  const text = accent === "purple" ? "text-purple-700" : "text-green-700";
   return (
-    <div className={`flex items-start gap-2.5 rounded-xl border p-3 min-w-0 ${emphasize ? border : "border-gray-100 bg-gray-50/60"}`}>
+    <div className={`flex items-start gap-2.5 rounded-xl border p-3 min-w-0 ${emphasize ? "border-green-200 bg-green-50/60" : "border-gray-100 bg-gray-50/60"}`}>
       <span className="text-lg leading-none shrink-0" aria-hidden>{icon}</span>
       <div className="min-w-0">
         <p className="text-[11px] text-gray-400 leading-none mb-1">{label}</p>
-        <p className={`text-sm font-bold leading-tight break-words ${emphasize ? text : "text-gray-900"}`}>{value}</p>
+        <p className={`text-sm font-bold leading-tight break-words ${emphasize ? "text-green-700" : "text-gray-900"}`}>{value}</p>
       </div>
     </div>
   );
@@ -699,18 +697,14 @@ export default function JobDetailPage() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* HERO */}
         <div className="rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-4 sm:mb-6">
-          <div className={`relative overflow-hidden px-4 sm:px-6 lg:px-7 pt-5 sm:pt-6 pb-6 sm:pb-7 text-white ${
-            isTask
-              ? "bg-gradient-to-br from-purple-800 via-purple-900 to-indigo-950"
-              : "bg-gradient-to-br from-slate-900 via-slate-800 to-green-900"
-          }`}>
+          <div className="relative overflow-hidden px-4 sm:px-6 lg:px-7 pt-5 sm:pt-6 pb-6 sm:pb-7 text-white bg-gradient-to-br from-slate-900 via-slate-800 to-green-900">
             <div className="absolute inset-0 opacity-10" aria-hidden>
-              <div className={`absolute -top-12 -left-12 w-56 h-56 rounded-full filter blur-3xl ${isTask ? "bg-fuchsia-400" : "bg-green-400"}`} />
-              <div className={`absolute -bottom-12 -right-12 w-56 h-56 rounded-full filter blur-3xl ${isTask ? "bg-indigo-400" : "bg-blue-400"}`} />
+              <div className="absolute -top-12 -left-12 w-56 h-56 rounded-full filter blur-3xl bg-green-400" />
+              <div className="absolute -bottom-12 -right-12 w-56 h-56 rounded-full filter blur-3xl bg-blue-400" />
             </div>
 
             <div className="relative flex items-center gap-2 mb-3 flex-wrap">
-              <span className={`inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-3 py-1.5 rounded-full shadow-sm ${isTask ? "bg-purple-500 text-white" : "bg-blue-500 text-white"}`}>
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-3 py-1.5 rounded-full shadow-sm bg-blue-500 text-white">
                 {isTask ? (
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
                 ) : (
@@ -782,7 +776,7 @@ export default function JobDetailPage() {
 
           <div className="bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-4 sm:px-6 lg:px-7 py-5">
             <div>
-              <p className={`text-2xl sm:text-[1.75rem] font-extrabold leading-tight break-words ${isTask ? "text-purple-700" : "text-green-700"}`}>
+              <p className="text-2xl sm:text-[1.75rem] font-extrabold leading-tight break-words text-green-700">
                 {salaryDisplay}
               </p>
               {isTask && job.deadline && job.deadline !== "Not specified" && (
@@ -799,7 +793,7 @@ export default function JobDetailPage() {
                   <button
                     type="button"
                     onClick={openApplyModal}
-                    className={`px-6 py-2.5 rounded-xl text-white text-sm font-bold active:scale-[0.99] transition-all shadow-md ${isTask ? "bg-purple-600 hover:bg-purple-700 shadow-purple-200" : "bg-green-600 hover:bg-green-700 shadow-green-200"}`}
+                    className="px-6 py-2.5 rounded-xl text-white text-sm font-bold active:scale-[0.99] transition-all shadow-md bg-green-600 hover:bg-green-700 shadow-green-200"
                   >
                     {applyLabel}
                   </button>
@@ -845,7 +839,7 @@ export default function JobDetailPage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-900 text-base mb-4">{isTask ? "Task at a Glance" : "Job at a Glance"}</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                <GlanceCard icon="💰" label={isTask ? "Budget" : "Salary"} value={salaryDisplay} emphasize accent={isTask ? "purple" : "green"} />
+                <GlanceCard icon="💰" label={isTask ? "Budget" : "Salary"} value={salaryDisplay} emphasize />
                 {isTask && <GlanceCard icon="📅" label="Deadline" value={job.deadline} />}
                 <GlanceCard icon="💼" label="Job Type" value={job.jobType || job.salaryType} />
                 <GlanceCard icon="📍" label="Location" value={job.location} />
@@ -1102,7 +1096,7 @@ export default function JobDetailPage() {
                   <button
                     type="button"
                     onClick={openApplyModal}
-                    className={`w-full py-3.5 rounded-xl text-white text-sm font-bold active:scale-[0.99] transition-all shadow-md mb-3 ${isTask ? "bg-purple-600 hover:bg-purple-700 shadow-purple-200" : "bg-green-600 hover:bg-green-700 shadow-green-200"}`}
+                    className="w-full py-3.5 rounded-xl text-white text-sm font-bold active:scale-[0.99] transition-all shadow-md mb-3 bg-green-600 hover:bg-green-700 shadow-green-200"
                   >
                     {applyLabel}
                   </button>
@@ -1344,7 +1338,7 @@ export default function JobDetailPage() {
             <button
               type="button"
               onClick={openApplyModal}
-              className={`text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl active:scale-[0.99] transition-all shrink-0 shadow-md ${isTask ? "bg-purple-600 hover:bg-purple-700 shadow-purple-200" : "bg-green-600 hover:bg-green-700 shadow-green-200"}`}
+              className="text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl active:scale-[0.99] transition-all shrink-0 shadow-md bg-green-600 hover:bg-green-700 shadow-green-200"
             >
               Apply
             </button>
